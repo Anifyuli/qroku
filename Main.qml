@@ -1674,7 +1674,7 @@ ApplicationWindow {
                                     Layout.rightMargin: 24
                                     horizontalAlignment: Text.AlignHCenter
                                     wrapMode: Text.WordWrap
-                                    text: qsTr("A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.")
+                                    text: qsTr("A notes app for desktop and mobile: Markdown, rich text and whiteboards, synchronised together with Joplin.")
                                     color: win.m3.surfaceVariantInk
                                     font.pixelSize: win.sp(14)
                                 }
