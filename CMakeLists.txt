@@ -10,17 +10,20 @@ if(NOT ANDROID)
 endif()
 qt_standard_project_setup(REQUIRES 6.9)
 
-qt_add_executable(qroku src/main.cpp src/shell.cpp src/store.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/markdown.cpp src/richtext.cpp)
-file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS data/icons/*.svg)
+qt_add_executable(qroku src/main.cpp src/shell.cpp src/store.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/markdown.cpp src/render.cpp src/richtext.cpp src/board.cpp)
+file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS data/icons/*.svg data/emoji/*.png)
 qt_add_qml_module(qroku URI Qroku QML_FILES Main.qml
-    RESOURCES data/qroku.svg data/fonts/Roboto.ttf data/fonts/OFL.txt ${ICONS})
+    RESOURCES data/qroku.svg data/fonts/Roboto.ttf data/fonts/OFL.txt data/emoji/shortcodes.tsv ${ICONS})
 # UI translations, built into the binary (:/i18n/qroku_<lang>.qm).
 qt_add_translations(qroku TS_FILES i18n/qroku_id.ts LUPDATE_OPTIONS -locations none -no-obsolete)
+target_include_directories(qroku PRIVATE src) # for the generated registration of board.h
 target_compile_definitions(qroku PRIVATE QROKU_VERSION="${PROJECT_VERSION}")
 # Svg is linked for its icon plugin: androiddeployqt ships only what the app links.
 target_link_libraries(qroku PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::Sql Qt6::Svg)
 
 if(ANDROID)
+    find_package(Qt6 REQUIRED COMPONENTS CorePrivate)
+    target_link_libraries(qroku PRIVATE Qt6::CorePrivate) # startActivity(), for the camera
     set_target_properties(qroku PROPERTIES
         QT_ANDROID_PACKAGE_NAME "io.github.anifyuli.qroku"
         QT_ANDROID_APP_NAME "Qroku Calmnote"
@@ -40,12 +43,13 @@ install(FILES data/qroku.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/
 install(FILES data/icons/qroku-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
 
 enable_testing()
-add_executable(store_test tests/store_test.cpp src/store.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/markdown.cpp)
+add_executable(store_test tests/store_test.cpp src/store.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/markdown.cpp src/render.cpp src/board.cpp)
+qt_add_resources(store_test emoji PREFIX /qt/qml/Qroku FILES data/emoji/shortcodes.tsv)
 target_compile_definitions(store_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(store_test PRIVATE Qt6::Gui Qt6::Sql)
+target_link_libraries(store_test PRIVATE Qt6::Quick Qt6::Sql)
 target_compile_options(store_test PRIVATE -UNDEBUG) # the test is asserts: keep them in Release builds too
 add_test(NAME store_test COMMAND store_test)
-add_executable(rich_test tests/rich_test.cpp src/richtext.cpp src/markdown.cpp)
+add_executable(rich_test tests/rich_test.cpp src/richtext.cpp src/markdown.cpp src/render.cpp)
 target_link_libraries(rich_test PRIVATE Qt6::Quick)
 add_test(NAME rich_test COMMAND rich_test)
 set_tests_properties(store_test rich_test PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

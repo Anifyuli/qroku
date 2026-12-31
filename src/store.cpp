@@ -4,7 +4,18 @@
 #include "markdown.h"
 #include "publish.h"
 #include "sync.h"
+#include <QBuffer>
+#include <QClipboard>
 #include <QDateTime>
+#include <QDir>
+#include <QGuiApplication>
+#include <QImage>
+#include <QImageReader>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMimeData>
+#include <QMimeDatabase>
+#include <QSaveFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
@@ -14,6 +25,7 @@
 #include <QUuid>
 
 static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
+static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
 static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
 static const int kSchema = 3;
@@ -121,15 +133,41 @@ bool Store::transaction(const std::function<bool()> &work)
     return false;
 }
 
+// A note's own look, out of its "extra" column.
+static const QString kSpace = "io.github.anifyuli.qroku";
+static QVariantMap styleOf(const QString &extra)
+{
+    static const QRegularExpression colour("^#[0-9a-fA-F]{6}$");
+    if (!extra.contains(kSpace)) return {};
+    const auto own = QJsonDocument::fromJson(QJsonDocument::fromJson(extra.toUtf8())["user_data"].toString().toUtf8())[kSpace];
+    const auto get = [&](const char *key) { return own[QLatin1String(key)]["v"].toString(); };
+    QVariantMap out;
+    for (const char *key : {"card", "back"}) if (colour.match(get(key)).hasMatch()) out[key] = get(key);
+    if (const QString icon = get("icon"); !icon.isEmpty() && icon.size() <= 16) out["icon"] = icon;
+    if (const QString pattern = get("pattern"); QStringList{"lines", "grid", "dots"}.contains(pattern)) out["pattern"] = pattern;
+    return out;
+}
+
+// Joplin's icon of a notebook: an emoji, or a small picture as a data: address.
+// ponytail: its third kind, a Font Awesome name (old Evernote imports), shows as the usual folder.
+static QString folderIcon(const QString &extra)
+{
+    if (!extra.contains("\"icon\"")) return {};
+    const auto icon = QJsonDocument::fromJson(QJsonDocument::fromJson(extra.toUtf8())["icon"].toString().toUtf8());
+    const QString emoji = icon["emoji"].toString(), picture = icon["dataUrl"].toString();
+    if (icon["type"].toInt(1) == 1) return emoji.size() <= 16 ? emoji : QString();
+    return picture.startsWith("data:image/") && picture.size() < 1 << 20 ? picture : QString();
+}
+
 QVariantList Store::folders()
 {
-    struct Row { QString id, title, parent; int count; };
+    struct Row { QString id, title, parent; int count; QString icon; };
     QList<Row> rows;
     QSet<QString> ids;
-    auto q = query("SELECT f.id, f.title, f.parent_id, (SELECT count(*) FROM notes n WHERE n.parent_id = f.id AND n.deleted_time = 0)"
+    auto q = query("SELECT f.id, f.title, f.parent_id, (SELECT count(*) FROM notes n WHERE n.parent_id = f.id AND n.deleted_time = 0), f.extra"
                    " FROM folders f WHERE f.deleted_time = 0");
     while (q.next()) {
-        rows.append({q.value(0).toString(), q.value(1).toString(), q.value(2).toString(), q.value(3).toInt()});
+        rows.append({q.value(0).toString(), q.value(1).toString(), q.value(2).toString(), q.value(3).toInt(), folderIcon(q.value(4).toString())});
         ids.insert(rows.last().id);
     }
     std::sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) { return a.title.localeAwareCompare(b.title) < 0; });
@@ -141,7 +179,7 @@ QVariantList Store::folders()
         for (const Row &r : children.value(parent)) {
             if (shown.contains(r.id)) continue;
             shown.insert(r.id);
-            out.append(QVariantMap{{"id", r.id}, {"title", r.title}, {"depth", depth}, {"count", r.count}});
+            out.append(QVariantMap{{"id", r.id}, {"title", r.title}, {"depth", depth}, {"count", r.count}, {"icon", r.icon}});
             add(r.id, depth + 1);
         }
     };
@@ -190,7 +228,6 @@ void Store::inBackground(const QString &what, const std::function<QVariantMap()>
     emit busyChanged();
 }
 
-static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
 
 void Store::importNotes(const QUrl &file, const QString &orphanFolder)
 {
@@ -258,26 +295,26 @@ QVariantList Store::notes(const QString &view, const QString &search, const QStr
     }
     const QString order = sort == "title" ? "n.title COLLATE NOCASE, n.id" : sort == "created" ? "n.user_created_time DESC" : "n.user_updated_time DESC";
     QVariantList out;
-    auto q = query("SELECT n.id, n.title, substr(n.body, 1, 400), n.user_updated_time, n.is_todo, n.todo_completed, coalesce(f.title, '')"
+    auto q = query("SELECT n.id, n.title, substr(n.body, 1, 400), n.user_updated_time, n.is_todo, n.todo_completed, coalesce(f.title, ''), n.extra"
                    " FROM notes n LEFT JOIN folders f ON f.id = n.parent_id WHERE " + where +
                    " ORDER BY (n.is_todo AND n.todo_completed = 0) DESC, " + order, args); // open to-dos first, as Joplin does
     while (q.next()) {
         const QString title = q.value(1).toString(), body = q.value(2).toString();
         out.append(QVariantMap{{"id", q.value(0)}, {"title", title.trimmed().isEmpty() ? Markdown::firstLine(body) : title},
                                {"updated", QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong())},
-                               {"todo", q.value(4).toBool()}, {"done", q.value(5).toLongLong() > 0}, {"folder", q.value(6)}});
+                               {"todo", q.value(4).toBool()}, {"done", q.value(5).toLongLong() > 0}, {"folder", q.value(6)}, {"style", styleOf(q.value(7).toString())}});
     }
     return out;
 }
 
 QVariantMap Store::note(const QString &id)
 {
-    auto q = query("SELECT title, body, parent_id, user_created_time, user_updated_time, is_todo, todo_completed, deleted_time FROM notes WHERE id = ?", {id});
+    auto q = query("SELECT title, body, parent_id, user_created_time, user_updated_time, is_todo, todo_completed, deleted_time, extra FROM notes WHERE id = ?", {id});
     if (!q.next()) return {};
     return {{"id", id}, {"title", q.value(0)}, {"body", q.value(1)}, {"folder", q.value(2)},
             {"created", QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong())},
             {"updated", QDateTime::fromMSecsSinceEpoch(q.value(4).toLongLong())},
-            {"todo", q.value(5).toBool()}, {"done", q.value(6).toLongLong() > 0}, {"trashed", q.value(7).toLongLong() > 0}};
+            {"todo", q.value(5).toBool()}, {"done", q.value(6).toLongLong() > 0}, {"trashed", q.value(7).toLongLong() > 0}, {"style", styleOf(q.value(8).toString())}};
 }
 
 QString Store::newFolder(const QString &title, const QString &parentId)
@@ -335,6 +372,108 @@ bool Store::saveEdited(const QString &id, const QString &title, const QString &b
     });
     if (ok) emit changed();
     return ok;
+}
+
+bool Store::setStyle(const QString &id, const QVariantMap &style)
+{
+    const bool ok = transaction([&] {
+        auto q = query("SELECT extra FROM notes WHERE id = ?", {id});
+        if (!q.next()) return false;
+        auto extra = QJsonDocument::fromJson(q.value(0).toString().toUtf8()).object();
+        q.finish();
+        const qint64 t = now();
+        auto all = QJsonDocument::fromJson(extra["user_data"].toString().toUtf8()).object();
+        auto own = all[kSpace].toObject();
+        for (const char *key : {"icon", "card", "back", "pattern"}) {
+            const QString value = style.value(key).toString();
+            if (value != own.value(QLatin1String(key)).toObject()["v"].toString()) own[QLatin1String(key)] = QJsonObject{{"v", value}, {"t", t}};
+        }
+        all[kSpace] = own;
+        extra["user_data"] = QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact));
+        return write("UPDATE notes SET extra = ?, updated_time = ? WHERE id = ?", {QString::fromUtf8(QJsonDocument(extra).toJson(QJsonDocument::Compact)), t, id});
+    });
+    if (ok) emit changed();
+    return ok;
+}
+
+QString Store::files() const { return QFileInfo(m_db.databaseName()).path() + "/resources"; }
+
+QString Store::attach(const QByteArray &data, const QString &title, const QString &mime, const QString &extension)
+{
+    const QString id = newId();
+    const qint64 t = now();
+    QDir().mkpath(files());
+    QSaveFile f(files() + '/' + id + '.' + extension);
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit()) { emit failed(f.errorString()); return {}; }
+    if (!write("INSERT INTO resources (id, title, mime, file_extension, size, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               {id, title, mime, extension, data.size(), t, t, t, t})) {
+        QFile::remove(f.fileName());
+        return {};
+    }
+    return id;
+}
+
+QString Store::addPicture(const QUrl &file)
+{
+    QFile in(path(file)); // Android: content://…
+    if (!in.open(QIODevice::ReadOnly)) { emit failed(in.errorString()); return {}; }
+    if (in.size() > 200 * 1024 * 1024) { emit failed(tr("This picture is too large.")); return {}; }
+    QByteArray data = in.readAll();
+    QBuffer b(&data);
+    b.open(QIODevice::ReadOnly);
+    QImageReader reader(&b); // by what is in it, not by its name
+    const QString kind = QString::fromLatin1(reader.format());
+    if (!reader.canRead() || kind.isEmpty()) { emit failed(tr("Qroku cannot read this kind of picture.")); return {}; }
+    const QString name = QFileInfo(in.fileName()).fileName();
+    const auto mime = QMimeDatabase().mimeTypeForData(data);
+    return attach(data, name.isEmpty() || !file.isLocalFile() ? tr("Photo") + '.' + mime.preferredSuffix() : name, mime.name(), mime.preferredSuffix().isEmpty() ? kind : mime.preferredSuffix());
+}
+
+bool Store::pictureCopied() const
+{
+    const auto *m = QGuiApplication::clipboard()->mimeData();
+    return m && m->hasImage() && !m->hasText(); // a word processor copies text with a picture of it
+}
+
+QString Store::pastePicture()
+{
+    const QImage image = QGuiApplication::clipboard()->image();
+    if (image.isNull()) return {};
+    QByteArray data;
+    QBuffer b(&data);
+    b.open(QIODevice::WriteOnly);
+    if (!image.save(&b, "PNG")) return {};
+    return attach(data, tr("Photo") + ".png", "image/png", "png");
+}
+
+QString Store::addBoard(const QByteArray &svg, const QString &title) { return attach(svg, title + ".svg", "image/svg+xml", "svg"); }
+
+QVariantList Store::boards(const QString &body)
+{
+    static const QRegularExpression link(":/([0-9a-f]{32})");
+    QVariantList out;
+    QStringList seen;
+    for (auto it = link.globalMatch(body); it.hasNext();) {
+        const QString id = it.next().captured(1);
+        if (seen.contains(id)) continue;
+        seen << id;
+        QFile f(files() + '/' + id + ".svg");
+        if (f.open(QIODevice::ReadOnly) && f.read(1000).contains("qroku-board")) out << QVariantMap{{"id", id}, {"url", QUrl::fromLocalFile(f.fileName())}};
+    }
+    return out;
+}
+
+void Store::dropUnused(const QStringList &ids)
+{
+    for (const QString &id : ids) {
+        if (!Joplin::validId(id)) continue;
+        bool ok = false;
+        auto q = query("SELECT r.file_extension, EXISTS (SELECT 1 FROM notes WHERE instr(body, ?) > 0) FROM resources r WHERE r.id = ?", {":/" + id, id}, &ok);
+        if (!ok || !q.next() || q.value(1).toBool()) continue;
+        const QString ext = q.value(0).toString();
+        q.finish();
+        if (write("DELETE FROM resources WHERE id = ?", {id})) QFile::remove(files() + '/' + (ext.isEmpty() ? id : id + '.' + ext));
+    }
 }
 
 bool Store::setTodo(const QString &id, bool todo)
@@ -396,6 +535,21 @@ bool Store::renameFolder(const QString &id, const QString &title)
     return ok;
 }
 
+bool Store::setFolderIcon(const QString &id, const QString &emoji)
+{
+    const bool ok = transaction([&] {
+        auto q = query("SELECT extra FROM folders WHERE id = ?", {id});
+        if (!q.next()) return false;
+        auto extra = QJsonDocument::fromJson(q.value(0).toString().toUtf8()).object();
+        q.finish();
+        if (emoji.isEmpty()) extra.remove("icon");
+        else extra["icon"] = QString::fromUtf8(QJsonDocument(QJsonObject{{"type", 1}, {"emoji", emoji}, {"name", ""}, {"dataUrl", ""}}).toJson(QJsonDocument::Compact));
+        return write("UPDATE folders SET extra = ?, updated_time = ? WHERE id = ?", {QString::fromUtf8(QJsonDocument(extra).toJson(QJsonDocument::Compact)), now(), id});
+    });
+    if (ok) emit changed();
+    return ok;
+}
+
 bool Store::trashFolder(const QString &id)
 {
     const qint64 t = now();
@@ -418,5 +572,4 @@ bool Store::emptyTrash()
     return ok;
 }
 
-QString Store::preview(const QString &body) const { return Markdown::preview(body); }
 QString Store::toggleCheckbox(const QString &body, int line) const { return Markdown::toggleCheckbox(body, line); }

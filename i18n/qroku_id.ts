@@ -324,6 +324,46 @@
         <translation>Catatan disimpan</translation>
     </message>
     <message>
+        <source>Column</source>
+        <translation>Kolom</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Teks</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Add a photo</source>
+        <translation>Tambah foto</translation>
+    </message>
+    <message>
+        <source>Whiteboard</source>
+        <translation>Papan tulis</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Tidak ada</translation>
+    </message>
+    <message>
+        <source>Indigo</source>
+        <translation>Nila</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>Cokelat</translation>
+    </message>
+    <message>
+        <source>Another colour…</source>
+        <translation>Warna lain…</translation>
+    </message>
+    <message>
+        <source>Another colour</source>
+        <translation>Warna lain</translation>
+    </message>
+    <message>
         <source>Synchronising…</source>
         <translation>Menyinkronkan…</translation>
     </message>
@@ -334,6 +374,42 @@
     <message>
         <source>Synchronise</source>
         <translation>Sinkronkan</translation>
+    </message>
+    <message>
+        <source>Thy thoughts, most finely penned</source>
+        <translation>Buah pikirmu, tersurat seindah-indahnya</translation>
+    </message>
+    <message>
+        <source>A quiet page for a restless mind</source>
+        <translation>Sehelai sunyi bagi benak nan resah</translation>
+    </message>
+    <message>
+        <source>Every fancy, faithfully kept</source>
+        <translation>Tiap angan, setia tersimpan</translation>
+    </message>
+    <message>
+        <source>Pray, set down thy musings here</source>
+        <translation>Sudilah, tuangkan renunganmu di sini</translation>
+    </message>
+    <message>
+        <source>Naught shall be forgotten, I daresay</source>
+        <translation>Tiada yang kan terlupa, hamba kira</translation>
+    </message>
+    <message>
+        <source>Ink most obliging, paper most serene</source>
+        <translation>Tinta nan patuh, kertas nan teduh</translation>
+    </message>
+    <message>
+        <source>A most tranquil contrivance, upon my word</source>
+        <translation>Perkakas nan amat teduh, demi kehormatanku</translation>
+    </message>
+    <message>
+        <source>Whiteboards</source>
+        <translation>Papan tulis</translation>
+    </message>
+    <message>
+        <source>Draw, write and stick notes on endless paper inside a note. Switched off, the ones you have stay as pictures.</source>
+        <translation>Menggambar, menulis, dan menempel catatan di kertas tanpa batas di dalam catatan. Kalau dimatikan, yang sudah ada tetap tampil sebagai gambar.</translation>
     </message>
     <message>
         <source>Synchronisation</source>
@@ -420,6 +496,22 @@
         <translation>Ekspor…</translation>
     </message>
     <message>
+        <source>Version %1</source>
+        <translation>Versi %1</translation>
+    </message>
+    <message>
+        <source>New whiteboard</source>
+        <translation>Papan tulis baru</translation>
+    </message>
+    <message>
+        <source>Look of this note</source>
+        <translation>Tampilan catatan ini</translation>
+    </message>
+    <message>
+        <source>Look of this note…</source>
+        <translation>Tampilan catatan…</translation>
+    </message>
+    <message>
         <source>Save as PDF…</source>
         <translation>Simpan sebagai PDF…</translation>
     </message>
@@ -428,12 +520,44 @@
         <translation>Simpan sebagai HTML…</translation>
     </message>
     <message>
+        <source>Edit the whiteboard</source>
+        <translation>Sunting papan tulis</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Urungkan</translation>
     </message>
     <message>
         <source>Redo</source>
         <translation>Ulangi</translation>
+    </message>
+    <message>
+        <source>Take a photo</source>
+        <translation>Ambil foto</translation>
+    </message>
+    <message>
+        <source>No camera app found</source>
+        <translation>Tidak ada aplikasi kamera</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Pilih gambar</translation>
+    </message>
+    <message>
+        <source>Add a whiteboard</source>
+        <translation>Tambah papan tulis</translation>
+    </message>
+    <message>
+        <source>Heading 1</source>
+        <translation>Judul 1</translation>
+    </message>
+    <message>
+        <source>Heading 2</source>
+        <translation>Judul 2</translation>
+    </message>
+    <message>
+        <source>Heading 3</source>
+        <translation>Judul 3</translation>
     </message>
     <message>
         <source>Bold (Ctrl+B)</source>
@@ -728,6 +852,78 @@
         <translation>Gambar</translation>
     </message>
     <message>
+        <source>Underline</source>
+        <translation>Garis bawah</translation>
+    </message>
+    <message>
+        <source>Strike out (Ctrl+Shift+X)</source>
+        <translation>Coret (Ctrl+Shift+X)</translation>
+    </message>
+    <message>
+        <source>Highlight (Ctrl+Shift+H)</source>
+        <translation>Sorot (Ctrl+Shift+H)</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>Daftar bernomor</translation>
+    </message>
+    <message>
+        <source>Quote</source>
+        <translation>Kutipan</translation>
+    </message>
+    <message>
+        <source>Link (Ctrl+K)</source>
+        <translation>Tautan (Ctrl+K)</translation>
+    </message>
+    <message>
+        <source>Code block</source>
+        <translation>Blok kode</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabel</translation>
+    </message>
+    <message>
+        <source>Line across</source>
+        <translation>Garis pemisah</translation>
+    </message>
+    <message>
+        <source>More to insert</source>
+        <translation>Sisipan lain</translation>
+    </message>
+    <message>
+        <source>Callout</source>
+        <translation>Kotak catatan</translation>
+    </message>
+    <message>
+        <source>Fold-out</source>
+        <translation>Bagian lipat</translation>
+    </message>
+    <message>
+        <source>Footnote</source>
+        <translation>Catatan kaki</translation>
+    </message>
+    <message>
+        <source>Formula</source>
+        <translation>Rumus</translation>
+    </message>
+    <message>
+        <source>Table of contents</source>
+        <translation>Daftar isi</translation>
+    </message>
+    <message>
+        <source>Raised text</source>
+        <translation>Teks naik</translation>
+    </message>
+    <message>
+        <source>Lowered text</source>
+        <translation>Teks turun</translation>
+    </message>
+    <message>
+        <source>Icon…</source>
+        <translation>Ikon…</translation>
+    </message>
+    <message>
         <source>File system</source>
         <translation>Sistem berkas</translation>
     </message>
@@ -776,6 +972,114 @@
         <translation>Pilih folder ini</translation>
     </message>
     <message>
+        <source>No icon</source>
+        <translation>Tanpa ikon</translation>
+    </message>
+    <message>
+        <source>Card colour</source>
+        <translation>Warna kartu</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Latar</translation>
+    </message>
+    <message>
+        <source>Plain</source>
+        <translation>Polos</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Garis</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Kotak</translation>
+    </message>
+    <message>
+        <source>Dots</source>
+        <translation>Titik</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Ikon penanda</translation>
+    </message>
+    <message>
+        <source>No marker</source>
+        <translation>Tanpa ikon</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Selesai</translation>
+    </message>
+    <message>
+        <source>This whiteboard cannot be edited here</source>
+        <translation>Papan tulis ini tidak bisa disunting di sini</translation>
+    </message>
+    <message>
+        <source>Save and go back</source>
+        <translation>Simpan dan kembali</translation>
+    </message>
+    <message>
+        <source>Delete what is selected</source>
+        <translation>Hapus yang dipilih</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>Tampilkan semuanya</translation>
+    </message>
+    <message>
+        <source>Paper: plain, dots or grid</source>
+        <translation>Kertas: polos, titik, atau kotak</translation>
+    </message>
+    <message>
+        <source>Select and move</source>
+        <translation>Pilih dan geser</translation>
+    </message>
+    <message>
+        <source>Move the paper</source>
+        <translation>Geser kertas</translation>
+    </message>
+    <message>
+        <source>Pen</source>
+        <translation>Pena</translation>
+    </message>
+    <message>
+        <source>Highlighter</source>
+        <translation>Stabilo</translation>
+    </message>
+    <message>
+        <source>Eraser</source>
+        <translation>Penghapus</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Garis</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Panah</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Kotak</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elips</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Catatan tempel</translation>
+    </message>
+    <message>
+        <source>Colour %1</source>
+        <translation>Warna %1</translation>
+    </message>
+    <message>
+        <source>Width %1</source>
+        <translation>Tebal %1</translation>
+    </message>
+    <message>
         <source>Address</source>
         <translation>Alamat</translation>
     </message>
@@ -786,6 +1090,45 @@
     <message>
         <source>Importing…</source>
         <translation>Mengimpor…</translation>
+    </message>
+</context>
+<context>
+    <name>Markdown</name>
+    <message>
+        <source>Note</source>
+        <translation>Catatan</translation>
+    </message>
+    <message>
+        <source>Tip</source>
+        <translation>Kiat</translation>
+    </message>
+    <message>
+        <source>Important</source>
+        <translation>Penting</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Peringatan</translation>
+    </message>
+    <message>
+        <source>Caution</source>
+        <translation>Awas</translation>
+    </message>
+    <message>
+        <source>Success</source>
+        <translation>Berhasil</translation>
+    </message>
+    <message>
+        <source>Question</source>
+        <translation>Pertanyaan</translation>
+    </message>
+    <message>
+        <source>Example</source>
+        <translation>Contoh</translation>
+    </message>
+    <message>
+        <source>Quote</source>
+        <translation>Kutipan</translation>
     </message>
 </context>
 <context>
@@ -805,6 +1148,21 @@
     <message>
         <source>Quit</source>
         <translation>Keluar</translation>
+    </message>
+</context>
+<context>
+    <name>Store</name>
+    <message>
+        <source>This picture is too large.</source>
+        <translation>Gambar ini terlalu besar.</translation>
+    </message>
+    <message>
+        <source>Qroku cannot read this kind of picture.</source>
+        <translation>Qroku tidak bisa membaca jenis gambar ini.</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>Foto</translation>
     </message>
 </context>
 </TS>

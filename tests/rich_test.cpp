@@ -40,6 +40,14 @@ static QString typed(const QString &keys)
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    { // a picture without a description is still a picture, and stays as written
+        QTextDocument d;
+        RichText r;
+        r.load(&d, "![](:/0123456789abcdef0123456789abcdef)");
+        if (!d.toHtml().contains("<img")) { fprintf(stderr, "picture lost: %s\n", qPrintable(d.toPlainText())); return 1; }
+        QTextCursor(&d).insertText("x ");
+        SAME(r.markdown(&d), "x ![](:/0123456789abcdef0123456789abcdef)");
+    }
     const QString note = QStringLiteral(
         "\n# Head *x*\nright below\n\nsingle\nbreaks `code *x*`   \n\n\n* star\n* [ ] box\n    * nested\n\n3) three\n4) four\n\n"
         "> quote\n> more\n\n```js\nlet a = 1;\n\n  b\n```\nafter\n\n| a | b |\n|---|--:|\n| 1 | 2 |\n\n"

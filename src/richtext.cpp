@@ -1,5 +1,7 @@
 #include "richtext.h"
 #include "markdown.h"
+#include "render.h"
+#include <QAbstractTextDocumentLayout>
 #include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -68,7 +70,7 @@ QString inlineMarkdown(const QTextBlock &b)
             const auto image = f.toImageFormat();
             const QString source = image.hasProperty(ImageSource) ? image.stringProperty(ImageSource) : image.name();
             const QString title = image.stringProperty(QTextFormat::ImageTitle);
-            const QString text = "![" + image.stringProperty(QTextFormat::ImageAltText) + "](" + source + (title.isEmpty() ? "" : " \"" + title + '"') + ')';
+            const QString text = "![" + image.stringProperty(QTextFormat::ImageAltText).remove(QChar(0x2060)) + "](" + source + (title.isEmpty() ? "" : " \"" + title + '"') + ')';
             for (int n = part.length(); n > 0; --n) spans.append({text, {}, true});
             continue;
         }
@@ -194,7 +196,8 @@ bool beyondQt(const QString &source)
     return plain.remove(code).contains(odd);
 }
 
-QString hardBreaks(const QString &source) { return QString(source).replace('\n', "  \n"); }
+constexpr QChar NoText(0x2060); // Qt drops a picture without a description: this one shows as nothing
+QString hardBreaks(const QString &source) { return QString(source).replace('\n', "  \n").replace("![](", QString("![") + NoText + "]("); }
 
 QString html(const QString &source)
 {
@@ -370,16 +373,17 @@ void RichText::toggle(QTextDocument *doc, int from, int to, const QString &what)
     if (from > to) qSwap(from, to);
     QTextCursor c(doc);
     c.beginEditBlock();
-    if (what == "bold" || what == "italic" || what == "code") {
+    if (what == "bold" || what == "italic" || what == "strike" || what == "code") {
         c.setPosition(from);
         c.setPosition(to, QTextCursor::KeepAnchor);
         QTextCursor probe(doc);
         probe.setPosition(from == to ? from : from + 1);
         QTextCharFormat now = from == to && from == m_nextAt ? m_next : probe.charFormat();
-        const bool off = what == "bold" ? now.fontWeight() > QFont::Medium : what == "italic" ? now.fontItalic() : now.fontFixedPitch();
+        const bool off = what == "bold" ? now.fontWeight() > QFont::Medium : what == "italic" ? now.fontItalic() : what == "strike" ? now.fontStrikeOut() : now.fontFixedPitch();
         const auto change = [&](QTextCharFormat f) {
             if (what == "bold") f.setFontWeight(off ? QFont::Normal : QFont::Bold);
             else if (what == "italic") f.setFontItalic(!off);
+            else if (what == "strike") f.setFontStrikeOut(!off);
             else if (!off) f.merge(mono());
             else for (const auto p : {QTextFormat::FontFamilies, QTextFormat::FontFixedPitch, QTextFormat::FontStyleHint}) f.clearProperty(p);
             return f;
@@ -387,13 +391,24 @@ void RichText::toggle(QTextDocument *doc, int from, int to, const QString &what)
         if (from == to) { m_nextAt = from; m_next = change(now); }
         else if (what == "code" && off) c.setCharFormat(change(now)); // merging cannot take a font off
         else c.mergeCharFormat(change({}));
-    } else if (what == "heading") {
-        const bool off = doc->findBlock(from).blockFormat().headingLevel() > 0;
-        eachBlock(doc, from, to, [&](QTextCursor b) { setHeading(b, off ? 0 : 2); });
-    } else if (what == "list" || what == "checklist") {
+    } else if (what == "heading" || what == "h1" || what == "h2" || what == "h3") {
+        const int level = what == "heading" ? 2 : what.last(1).toInt(), had = doc->findBlock(from).blockFormat().headingLevel();
+        const bool off = what == "heading" ? had > 0 : had == level;
+        eachBlock(doc, from, to, [&](QTextCursor b) { setHeading(b, off ? 0 : level); });
+    } else if (what == "quote") {
+        const bool off = quote(doc->findBlock(from)) > 0;
+        eachBlock(doc, from, to, [&](QTextCursor b) {
+            if (b.blockFormat().headingLevel()) setHeading(b, 0);
+            if (b.currentList()) b.currentList()->remove(b.block());
+            QTextBlockFormat f = plain(b.block());
+            if (!off) { f.setProperty(QTextFormat::BlockQuoteLevel, 1); f.setLeftMargin(24); }
+            b.setBlockFormat(f);
+        });
+    } else if (what == "list" || what == "numbers" || what == "checklist") {
         const auto first = doc->findBlock(from);
         const auto none = QTextBlockFormat::MarkerType::NoMarker;
-        const bool check = what == "checklist", off = first.textList() && (first.blockFormat().marker() != none) == check;
+        const bool check = what == "checklist", numbers = what == "numbers",
+                   off = first.textList() && (first.blockFormat().marker() != none) == check && (first.textList()->format().style() == QTextListFormat::ListDecimal) == numbers;
         QTextList *list = nullptr;
         eachBlock(doc, from, to, [&](QTextCursor b) {
             if (b.blockFormat().headingLevel()) setHeading(b, 0);
@@ -405,9 +420,10 @@ void RichText::toggle(QTextDocument *doc, int from, int to, const QString &what)
             QTextBlockFormat f = b.blockFormat();
             f.setMarker(!check ? none : f.marker() == none ? QTextBlockFormat::MarkerType::Unchecked : f.marker());
             b.setBlockFormat(f);
+            if (b.currentList() && (b.currentList()->format().style() == QTextListFormat::ListDecimal) != numbers) b.currentList()->remove(b.block());
             if (b.currentList()) return;
             if (list) list->add(b.block());
-            else list = b.createList(QTextListFormat::ListDisc);
+            else list = b.createList(numbers ? QTextListFormat::ListDecimal : QTextListFormat::ListDisc);
         });
     }
     c.endEditBlock();
@@ -600,6 +616,13 @@ void Highlighter::highlightBlock(const QString &text)
             for (qsizetype i = bare ? m.capturedStart() : m.capturedStart(2); i < m.capturedEnd(); ++i) rest[i] = ' ';
         }
     }
+    static const Re marked("==(?=[^\\s=]).+?(?<=\\S)==(?!=)");
+    for (auto it = marked.globalMatch(rest); it.hasNext();) {
+        const auto m = it.next();
+        QColor back = accent;
+        back.setAlphaF(0.18f);
+        paint(m.capturedStart(), m.capturedLength(), [&](QTextCharFormat &t) { t.setBackground(back); });
+    }
     static const Re bold("(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1"), strike("(~~)(?=\\S)(.+?)(?<=\\S)\\1"),
         italic("(?<![\\w*\\\\])([*_])(?=[^\\s*_])(.+?)(?<=[^\\s*_])\\1(?![\\w*])");
     int kind = 0;
@@ -628,6 +651,44 @@ void Editor::toggle(QQuickTextDocument *doc, int from, int to, const QString &wh
 void Editor::link(QQuickTextDocument *doc, int from, int to, const QString &url) { RichText::link(doc->textDocument(), from, to, url); }
 void Editor::newLine(QQuickTextDocument *doc, int from, int to) { m_rich.newLine(doc->textDocument(), from, to); }
 bool Editor::autoformat(QQuickTextDocument *doc, int position, int added) { return m_rich.autoformat(doc->textDocument(), position, added); }
+
+void Editor::show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled)
+{
+    Markdown::Look look;
+    look.screen = true;
+    look.dark = dark;
+    look.width = qMax<qreal>(40, width);
+    QColor *const to[] = {&look.ink, &look.dim, &look.line, &look.code, &look.link};
+    for (int i = 0; i < int(std::size(to)) && i < colors.size(); ++i) *to[i] = colors[i].value<QColor>();
+    for (const auto &line : toggled) look.toggled.insert(line.toInt());
+    look.file = [this](const QString &id) {
+        const QDir dir(m_resourceDir);
+        const auto files = dir.entryList({id + ".*", id}, QDir::Files);
+        return files.isEmpty() ? QString() : dir.filePath(files[0]);
+    };
+    Markdown::render(*doc->textDocument(), markdown, look);
+    Markdown::dress(*doc->textDocument(), look);
+}
+QVariantList Editor::grounds(QQuickTextDocument *quick) const
+{
+    const QTextDocument *doc = quick->textDocument();
+    QVariantList out;
+    for (QTextBlock b = doc->begin(); b.isValid();) {
+        const QBrush back = b.blockFormat().background();
+        const int level = quote(b);
+        const QColor bar = b.blockFormat().property(Markdown::BarColor).value<QColor>();
+        QRectF all;
+        const QTextBlock first = b;
+        // As far as it looks the same; a callout's title starts a new one.
+        do { all |= doc->documentLayout()->blockBoundingRect(b); b = b.next(); }
+        while (b.isValid() && b.blockFormat().background() == back && quote(b) == level && isCode(b) == isCode(first) && !b.blockFormat().boolProperty(Markdown::CalloutTitle));
+        if (back.style() == Qt::NoBrush && level == 0) continue;
+        out << QVariantMap{{"y", all.y()}, {"height", all.height()}, {"color", back.style() == Qt::NoBrush ? QColor(Qt::transparent) : back.color()},
+                           {"bar", bar.isValid() ? bar : QColor(Qt::transparent)}, {"quote", level > 0}};
+    }
+    return out;
+}
+int Editor::anchor(QQuickTextDocument *doc, const QString &name) const { return Markdown::anchor(*doc->textDocument(), name); }
 
 void Editor::highlight(QQuickTextDocument *doc, const QColor &accent, const QColor &dim, const QColor &code)
 {

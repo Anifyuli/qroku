@@ -41,7 +41,12 @@ public:
     Q_INVOKABLE QString toPath(const QUrl &file) const { return file.toLocalFile(); }
     Q_INVOKABLE QUrl toUrl(const QString &path) const { return QUrl::fromLocalFile(path); }
 
+    // Android's camera app; photoTaken() if a photo comes of it. False: there is none.
+    Q_INVOKABLE bool takePhoto();
+    Q_INVOKABLE void dropPhoto(); // the camera's own copy, once it is read
+
 signals:
+    void photoTaken(const QUrl &file);
     void changed();
     void languageChanged();
     void showRequested();

@@ -1,12 +1,12 @@
 #include "publish.h"
 #include "connection.h"
 #include "markdown.h"
+#include "render.h"
 #include <QBuffer>
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
-#include <QFontDatabase>
 #include <QImageReader>
 #include <QMimeDatabase>
 #include <QPdfWriter>
@@ -17,8 +17,6 @@
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextDocument>
-#include <QTextFrame>
-#include <QTextTable>
 #include <QTimeZone>
 #include <QUrl>
 
@@ -178,12 +176,12 @@ private:
         QFont font("Roboto");
         font.setPointSizeF(10.5);
         doc.setDefaultFont(font);
-        static const QRegularExpression box("\\[(\\x{2610}\\x{FE0E}|\\x{2611}\\x{FE0E})\\]\\(qroku-check:\\d+\\)");
-        doc.setMarkdown(Markdown::preview(relink(body, own)).replace(box, "\\1"));
+        const Markdown::Look look; // black on white
+        Markdown::render(doc, relink(body, own), look);
         if (!name.isEmpty()) heading(doc, name);
         if (format == Format::Html) { write(path, html(doc, title, alone).toUtf8()); return; }
 
-        dress(doc);
+        Markdown::dress(doc, look);
         QBuffer out;
         out.open(QIODevice::WriteOnly);
         {
@@ -217,58 +215,6 @@ private:
         if (list) list->remove(doc.begin());
         top.setBlockFormat(h);
         top.insertText(title, big);
-    }
-
-    // For paper: lines around tables, a grey ground and fixed width for code.
-    static void dress(QTextDocument &doc)
-    {
-        const QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-        for (QTextBlock b = doc.begin(); b.isValid(); b = b.next()) {
-            QTextCursor c(b);
-            QTextBlockFormat f;
-            const bool code = b.blockFormat().hasProperty(QTextFormat::BlockCodeFence) || b.blockFormat().hasProperty(QTextFormat::BlockCodeLanguage);
-            if (code) { f.setBackground(QColor("#f2f2f2")); f.setNonBreakableLines(false); f.setLeftMargin(6); f.setRightMargin(6); }
-            if (b.blockFormat().headingLevel() > 0) f.setTopMargin(b == doc.begin() ? 0 : 12);
-            c.mergeBlockFormat(f);
-            for (auto it = b.begin(); !it.atEnd(); ++it) {
-                const QTextFragment part = it.fragment();
-                if (!part.charFormat().fontFixedPitch()) continue;
-                QTextCursor p(&doc);
-                p.setPosition(part.position());
-                p.setPosition(part.position() + part.length(), QTextCursor::KeepAnchor);
-                QTextCharFormat mono;
-                mono.setFontFamilies(fixed.families());
-                if (!code) mono.setBackground(QColor("#f2f2f2"));
-                p.mergeCharFormat(mono);
-                if (part.length() >= b.length() - 1) break; // the iterator is stale once fragments change
-            }
-        }
-        tables(doc.rootFrame());
-    }
-    static void tables(QTextFrame *frame)
-    {
-        const auto children = frame->childFrames();
-        for (QTextFrame *child : children) {
-            if (auto *table = qobject_cast<QTextTable *>(child)) {
-                QTextTableFormat f = table->format();
-                f.setBorder(1);
-                f.setBorderStyle(QTextFrameFormat::BorderStyle_Solid);
-                f.setBorderBrush(QColor("#999999"));
-                f.setBorderCollapse(true);
-                f.setCellSpacing(0);
-                f.setCellPadding(4);
-                f.setTopMargin(6);
-                f.setBottomMargin(6);
-                table->setFormat(f);
-                for (int c = 0; c < table->columns(); ++c) {
-                    QTextTableCell cell = table->cellAt(0, c);
-                    QTextCharFormat head = cell.format();
-                    head.setBackground(QColor("#f2f2f2"));
-                    cell.setFormat(head);
-                }
-            }
-            tables(child);
-        }
     }
 
     // Gives the document its pictures, no wider than the page.
@@ -321,7 +267,7 @@ private:
         text = text.mid(text.indexOf('>', from) + 1);
         text.truncate(text.lastIndexOf("</body>"));
         // Qt writes its layout into every tag; keep only what carries meaning.
-        static const QRegularExpression style(" style=\"([^\"]*)\""), keep("(?:font-weight|font-style|text-decoration|vertical-align|white-space|background-color):[^;]*;?|margin-left:(?!0px)[^;]*;?");
+        static const QRegularExpression style(" style=\"([^\"]*)\""), keep("(?:font-weight|font-style|text-decoration|vertical-align|white-space|background-color|(?<![-\\w])color):[^;]*;?|margin-left:(?!0px)[^;]*;?");
         QString out;
         qsizetype at = 0;
         for (auto it = style.globalMatch(text); it.hasNext();) {

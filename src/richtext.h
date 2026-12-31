@@ -7,6 +7,7 @@
 #include <QStringList>
 #include <QSyntaxHighlighter>
 #include <QTextCharFormat>
+#include <QVariantList>
 
 class QQuickTextDocument;
 class QTextDocument;
@@ -17,7 +18,7 @@ public:
     QString markdown(const QTextDocument *doc) const;
 
     // Formatting; "from" and "to" are positions in the document.
-    // what: bold, italic, code (without a selection: for what is typed next), heading, list or checklist.
+    // what: bold, italic, strike, code (without a selection: for what is typed next), heading or h1 to h3, list, numbers, checklist or quote.
     void toggle(QTextDocument *doc, int from, int to, const QString &what);
     static void link(QTextDocument *doc, int from, int to, const QString &url);
     // Enter: leaves an empty list item or a heading, else goes on as before.
@@ -55,6 +56,12 @@ public:
     Q_INVOKABLE void newLine(QQuickTextDocument *doc, int from, int to);
     Q_INVOKABLE bool autoformat(QQuickTextDocument *doc, int position, int added);
     Q_INVOKABLE void highlight(QQuickTextDocument *doc, const QColor &accent, const QColor &dim, const QColor &code);
+
+    // Fills a read-only text with the finished note. colors: ink, dim, line, code, link.
+    Q_INVOKABLE void show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled);
+    // Qt Quick draws no grounds behind paragraphs, so the page does: {y, height, color, bar} for code, quotes and callouts.
+    Q_INVOKABLE QVariantList grounds(QQuickTextDocument *doc) const;
+    Q_INVOKABLE int anchor(QQuickTextDocument *doc, const QString &name) const;
 
 private:
     QString m_resourceDir;

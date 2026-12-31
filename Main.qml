@@ -41,6 +41,10 @@ ApplicationWindow {
     property string savedTitle: "" // the open note's text as it was last read or written
     property string savedBody: ""
     property bool loading: false
+    property var boards: []     // the whiteboards in the open note: {id, url}
+    property var stale: []      // attachments this note has replaced; dropped once it is left
+    property var folds: []      // lines of <details> folded or unfolded in the preview
+    readonly property var style: note.style ?? ({}) // the open note's own look
     property string freshId: "" // a note just made: dropped again if left empty
     property bool closeAnyway: false
     readonly property string viewTitle: search.text.trim() ? qsTr("Search results")
@@ -93,6 +97,8 @@ ApplicationWindow {
         note = {}
         freshId = ""
         if (empty) store.deleteNote(id)
+        if (stale.length) store.dropUnused(stale)
+        stale = []
         return true
     }
     function openNote(id) {
@@ -109,8 +115,11 @@ ApplicationWindow {
         body.cursorPosition = Math.min(cursor, body.length)
         loading = false
         dirty = false
+        if (note.id !== n.id) folds = []
         note = n
+        boards = store.boards(n.body)
         if (mode === "rich") richLoad()
+        preview.draw()
     }
 
     // ---- synchronising
@@ -177,7 +186,8 @@ ApplicationWindow {
             filePicker.fileMode = o.mode === "save" ? FileDialog.SaveFile : FileDialog.OpenFile
             filePicker.defaultSuffix = o.suffix ?? ""
             // Android knows no type for .jex and would grey the files out.
-            filePicker.nameFilters = phone ? [] : o.filters.map(f => f[0] + " (" + f[1].join(" ") + ")")
+            filePicker.nameFilters = phone && !o.typed ? [] : o.filters.map(f => f[0] + " (" + f[1].join(" ") + ")")
+            if (o.folder !== undefined) filePicker.currentFolder = StandardPaths.writableLocation(o.folder)
             if (o.name) filePicker.selectedFile = StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/" + encodeURIComponent(o.name)
         }
         native_.open()
@@ -241,14 +251,15 @@ ApplicationWindow {
         function onStateChanged() {
             if (Qt.application.state === Qt.ApplicationActive) return
             Qt.inputMethod.commit()
+            boardView.save()
             win.flush()
         }
     }
     // Android's Back: one step up. At the top it is off, and Qt puts the app in the background.
     Shortcut {
         sequences: ["Back"]
-        enabled: Qt.platform.os === "android" && (drawer.visible || win.settingsOpen || (win.narrow && win.open) || search.text !== "")
-        onActivated: drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : win.narrow && win.open ? win.leave() : search.clear()
+        enabled: Qt.platform.os === "android" && (boardView.visible || drawer.visible || win.settingsOpen || (win.narrow && win.open) || search.text !== "")
+        onActivated: boardView.visible ? boardView.leave() : drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : win.narrow && win.open ? win.leave() : search.clear()
     }
     // Closing goes to the tray, where there is one.
     onClosing: (close) => {
@@ -259,6 +270,7 @@ ApplicationWindow {
     function hideWindow() { if (flushOrGiveUp()) win.visible = false }
     function flushOrGiveUp() {
         Qt.inputMethod.commit()
+        boardView.save()
         if (flush() || closeAnyway) return true
         closeAnyway = true // toast() told why; a second try gets out
         return false
@@ -277,6 +289,7 @@ ApplicationWindow {
         target: shell
         function onShowRequested() { win.present() }
         function onToggleRequested() { if (win.visible && win.active) win.hideWindow(); else win.present() }
+        function onPhotoTaken(file) { win.addPhoto(store.addPicture(file)); shell.dropPhoto() }
         function onCreateRequested(todo) { win.present(); win.create(todo) }
         function onQuitRequested() { win.quit() }
     }
@@ -292,6 +305,9 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+E"; enabled: win.open && !win.settingsOpen; onActivated: win.nextMode() }
     Shortcut { sequences: [StandardKey.Bold]; enabled: win.writer.activeFocus; onActivated: win.format("bold") }
     Shortcut { sequences: [StandardKey.Italic]; enabled: win.writer.activeFocus; onActivated: win.format("italic") }
+    Shortcut { sequence: "Ctrl+Shift+X"; enabled: win.writer.activeFocus; onActivated: win.format("strike") }
+    Shortcut { sequence: "Ctrl+K"; enabled: win.writer.activeFocus; onActivated: win.format("link") }
+    Shortcut { sequence: "Ctrl+Shift+H"; enabled: win.writer.activeFocus; onActivated: win.format("mark") }
 
     // ------------------------------------------------------------ editing
     readonly property string mode: note.trashed ? "view" : look.mode === "split" && !splitFits ? "edit" : look.mode
@@ -322,12 +338,28 @@ ApplicationWindow {
         loading = false
         richDirty = false
     }
-    function edited() { if (!loading) { dirty = true; saveTimer.restart() } }
+    function edited() { if (!loading) { dirty = true; saveTimer.restart(); boardsTimer.restart() } }
+    Timer { id: boardsTimer; interval: 400; onTriggered: win.boards = store.boards(body.text) }
     // The format bar: marks in the source, or formats in the rich text.
+    readonly property var marks: ({bold: ["**"], italic: ["*"], strike: ["~~"], code: ["`"], mark: ["=="], underline: ["<u>", "</u>"],
+                                   sub: ["~"], sup: ["^"], link: ["[", "](https://)"]})
+    readonly property var prefixes: ({heading: "## ", h1: "# ", h2: "## ", h3: "### ", list: "- ", checklist: "- [ ] ", quote: "> "})
+    readonly property var blocks: ({table: "| " + qsTr("Column") + " 1 | " + qsTr("Column") + " 2 |\n|---|---|\n|  |  |", rule: "---",
+                                    codeblock: "```\n\n```", callout: "> [!NOTE]\n> ", math: "$$\nE = mc^2\n$$",
+                                    details: "<details>\n<summary>" + qsTr("Title") + "</summary>\n\n" + qsTr("Text") + "\n\n</details>", toc: "[TOC]"})
     function format(what) {
+        if (blocks[what]) { insertBlock(blocks[what]); return }
+        if (what === "footnote") { footnote(); return }
         if (mode !== "rich") {
-            ({bold: () => wrap("**"), italic: () => wrap("*"), code: () => wrap("`"), link: () => wrap("[", "](https://)"),
-              heading: () => prefix("## "), list: () => prefix("- "), checklist: () => prefix("- [ ] ")})[what]()
+            if (what === "numbers") number()
+            else if (prefixes[what]) prefix(prefixes[what])
+            else wrap(marks[what][0], marks[what][1])
+            return
+        }
+        if (["mark", "underline", "sub", "sup"].includes(what)) { // no such format there: its source
+            const a = rich.selectionStart, b = rich.selectionEnd
+            if (a === b) return
+            viaSource([[b, marks[what][1] ?? marks[what][0]], [a, marks[what][0]]])
             return
         }
         const a = rich.selectionStart, b = rich.selectionEnd
@@ -350,6 +382,95 @@ ApplicationWindow {
         }
         body.forceActiveFocus()
     }
+    // Puts Markdown into the text behind the rich text, at positions in it from the last to the first.
+    function viaSource(parts) {
+        const keys = parts.map((p, i) => "qrokuhere" + i + "x")
+        parts.forEach((p, i) => rich.insert(p[0], keys[i]))
+        richDirty = true
+        richSave()
+        loading = true
+        let text = body.text
+        parts.forEach((p, i) => text = text.replace(keys[i], () => p[1]))
+        body.text = text
+        loading = false
+        edited()
+        richLoad()
+    }
+    // A picture, a table and so on, in a paragraph of its own.
+    function insertBlock(text) {
+        if (mode === "rich") { viaSource([[rich.cursorPosition, "\n\n" + text + "\n\n"]]); return }
+        const at = mode === "view" ? body.length : body.selectionEnd, before = body.text.slice(0, at), after = body.text.slice(at)
+        const lead = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n"
+        const tail = after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n"
+        body.insert(at, lead + text + tail)
+        body.cursorPosition = at + lead.length + (text.startsWith("```") ? 4 : text.length)
+        if (mode !== "view") body.forceActiveFocus()
+    }
+    function footnote() {
+        richSave()
+        let n = 1
+        while (body.text.includes("[^" + n + "]")) ++n
+        const ref = "[^" + n + "]"
+        if (mode === "rich") viaSource([[rich.cursorPosition, ref]])
+        else body.insert(body.selectionEnd, ref)
+        body.insert(body.length, (body.text.endsWith("\n") ? "\n" : "\n\n") + ref + ": ")
+        if (mode === "rich") richLoad()
+        else { body.cursorPosition = body.length; body.forceActiveFocus() }
+    }
+    // ---- photos
+    function addPhoto(id) { if (id) insertBlock("![" + qsTr("Photo") + "](:/" + id + ")") }
+    function pickPhoto() {
+        const id = note.id
+        pick({mode: "open", title: qsTr("Add a photo"), typed: true, folder: StandardPaths.PicturesLocation,
+              filters: [[qsTr("Pictures"), ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif", "*.svg", "*.bmp"]], [qsTr("All files"), ["*"]]],
+              then: (url) => { if (note.id === id) addPhoto(store.addPicture(url)) }})
+    }
+    // True if the clipboard had a picture and no text.
+    function pastePhoto() {
+        if (!store.pictureCopied()) return false
+        addPhoto(store.pastePicture())
+        return true
+    }
+    // ---- whiteboards
+    function openBoard(id) {
+        const b = id ? boards.find(b => b.id === id) : null
+        if ((id && !b) || !flush()) return
+        boardView.show(id ?? "", b ? b.url : "")
+    }
+    function createBoard() { create(false); if (open) openBoard() }
+    // Attachments never change: an edited whiteboard is a new one in the old one's place, which any sync gets right.
+    function saveBoard(old, svg) {
+        const id = store.addBoard(svg, qsTr("Whiteboard"))
+        if (!id) return ""
+        richSave()
+        if (old && body.text.includes(":/" + old)) {
+            loading = true
+            body.text = body.text.split(":/" + old).join(":/" + id)
+            loading = false
+            stale = stale.concat(old)
+            edited()
+            if (mode === "rich") richLoad()
+        } else insertBlock("![" + qsTr("Whiteboard") + "](:/" + id + ")")
+        richSave()
+        flush()
+        boards = store.boards(body.text)
+        preview.draw()
+        return id
+    }
+    // ---- the note's own look
+    function setStyle(change) {
+        if (flush() && store.setStyle(note.id, Object.assign({}, style, change))) refreshNote()
+    }
+    function emojiFile(e) {
+        const code = []
+        for (let i = 0, c; i < e.length; i += c > 0xffff ? 2 : 1) if ((c = e.codePointAt(i)) !== 0xfe0f) code.push(c.toString(16))
+        return "data/emoji/" + code.join("-") + ".png"
+    }
+    // A colour laid over a surface, thin enough that the text on it stays readable.
+    function tint(surface, colour, much) {
+        for (let t = much; t > 0; t -= 0.04) if (contrast(mix(surface, Qt.color(colour), t), m3.surfaceVariantInk) >= 4.5) return mix(surface, Qt.color(colour), t)
+        return surface
+    }
     // Puts a mark before every selected line, or takes it off if they all have it.
     function prefix(mark) {
         const all = body.text, from = all.lastIndexOf("\n", body.selectionStart - 1) + 1
@@ -364,14 +485,37 @@ ApplicationWindow {
         body.cursorPosition = from + out.length
         body.forceActiveFocus()
     }
+    // "1. ", "2. " … before the selected lines, or off again.
+    function number() {
+        const all = body.text, from = all.lastIndexOf("\n", body.selectionStart - 1) + 1
+        let to = all.indexOf("\n", body.selectionEnd)
+        if (to < 0) to = all.length
+        const lines = all.slice(from, to).split("\n"), off = lines.every(l => !l.trim() || /^\d+\. /.test(l))
+        let n = 0
+        const out = lines.map(l => !l.trim() && lines.length > 1 ? l : off ? l.replace(/^\d+\. /, "") : ++n + ". " + l).join("\n")
+        body.remove(from, to)
+        body.insert(from, out)
+        body.cursorPosition = from + out.length
+        body.forceActiveFocus()
+    }
     function openLink(link) {
-        const check = /^qroku-check:(\d+)$/.exec(link)
-        if (check) {
+        const check = /^qroku-check:(\d+)$/.exec(link), fold = /^qroku-fold:(\d+)$/.exec(link), board = /^qroku-board:(\w+)$/.exec(link)
+        if (fold) {
+            const line = parseInt(fold[1])
+            folds = folds.includes(line) ? folds.filter(f => f !== line) : folds.concat(line)
+            preview.draw()
+        } else if (link.startsWith("qroku-abbr:")) {
+            toast(decodeURIComponent(link.slice(11)))
+        } else if (link.startsWith("#")) {
+            const at = richText.anchor(rendered.textDocument, decodeURIComponent(link.slice(1)))
+            if (at >= 0) preview.contentY = Math.max(0, Math.min(rendered.positionToRectangle(at).y - 8, preview.contentHeight - preview.height))
+        } else if (check) {
             if (note.trashed) return
             const at = preview.contentY
             const pos = body.cursorPosition
             body.text = store.toggleCheckbox(body.text, parseInt(check[1]))
             body.cursorPosition = pos
+            preview.draw()
             preview.contentY = at
         } else if (/^(https?|mailto):/i.test(link)) { // notes may come from others: nothing local
             Qt.openUrlExternally(link)
@@ -389,6 +533,7 @@ ApplicationWindow {
         property string sort: "updated" // updated | created | title
         property string mode: "edit"    // edit (Markdown) | rich | split | view
         property string lastFolder: ""
+        property bool whiteboards: true
         property string fileChooser: "system" // the desktop's dialog, or "qroku" for its own
     }
     SystemPalette { id: sysPalette; colorGroup: SystemPalette.Active }
@@ -507,6 +652,8 @@ ApplicationWindow {
             Behavior on opacity { NumberAnimation { duration: 150 } }
         }
     }
+    // Rows of a list end this far from its edge, so that its scroll bar stands clear of them.
+    function gutter(list) { return list && list.visibleArea.heightRatio < 1 ? 16 : 0 }
     component ThinBar: ScrollBar {
         id: bar
         padding: 2
@@ -531,10 +678,11 @@ ApplicationWindow {
         id: nav
         property string target
         property string name: "folder"
+        property string mark // an emoji in the icon's place
         property int depth: 0
         property int count: -1
         property bool current: target !== "" && win.view === target && !search.text && !win.settingsOpen
-        width: ListView.view ? ListView.view.width : implicitWidth
+        width: ListView.view ? ListView.view.width - win.gutter(ListView.view) : implicitWidth
         implicitHeight: win.sp(48)
         leftPadding: 16 + Math.min(depth, 6) * 16
         rightPadding: 16
@@ -551,7 +699,8 @@ ApplicationWindow {
         }
         contentItem: RowLayout {
             spacing: 12
-            IconImage { source: "data/icons/" + nav.name + ".svg"; sourceSize: Qt.size(win.sp(22), win.sp(22)); color: nav.ink }
+            IconImage { visible: !nav.mark; source: "data/icons/" + nav.name + ".svg"; sourceSize: Qt.size(win.sp(22), win.sp(22)); color: nav.ink }
+            Marker { mark: nav.mark; size: win.sp(22) }
             Label { text: nav.text; color: nav.ink; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
             Label { text: nav.count; visible: nav.count > 0; color: nav.ink; font.pixelSize: win.sp(12) }
         }
@@ -683,14 +832,17 @@ ApplicationWindow {
                             anchors.centerIn: parent
                             spacing: 8
                             IconImage {
-                                visible: segBtn.on
+                                visible: segBtn.on && segBtn.width >= segLabel.implicitWidth + win.sp(26) + 16 // no room: the fill says it
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: "data/icons/check.svg"
                                 sourceSize: Qt.size(win.sp(18), win.sp(18))
                                 color: win.m3.secondaryContainerInk
                             }
                             Label {
+                                id: segLabel
                                 text: segBtn.modelData
+                                width: Math.min(implicitWidth, segBtn.width - 12)
+                                elide: Text.ElideRight
                                 font.pixelSize: win.sp(14)
                                 font.weight: Font.Medium
                                 color: segBtn.on ? win.m3.secondaryContainerInk : win.m3.surfaceInk
@@ -701,6 +853,109 @@ ApplicationWindow {
             }
         }
         Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.color: win.m3.outline }
+    }
+
+    // A note's emoji: the 3D picture, or the letter itself where there is none.
+    component Marker: Item {
+        property string mark
+        property real size: win.sp(32)
+        visible: mark !== ""
+        implicitWidth: size; implicitHeight: size
+        Image { id: markPicture; anchors.fill: parent; source: parent.mark.startsWith("data:") ? parent.mark : parent.mark ? win.emojiFile(parent.mark) : ""; fillMode: Image.PreserveAspectFit; mipmap: true; asynchronous: true }
+        Text { anchors.centerIn: parent; visible: markPicture.status === Image.Error; text: parent.mark; font.pixelSize: parent.size * 0.75 }
+    }
+    component EmojiGrid: GridView {
+        id: emojis
+        property string current
+        signal picked(string emoji)
+        readonly property var all: "🚀 ⭐ 🌟 ✨ 🔥 ❤️ 💙 💚 💛 💜 💔 💡 📌 📍 📎 🔖 📚 📖 📓 📕 📝 ✏️ 🖋️ 🖌️ 🎨 📅 🗓️ ⏰ ⏳ ⏱️ 🔔 📣 📢 ✉️ 📦 🗂️ 📁 📂 📋 📊 📈 📉 💼 💻 🖥️ 📱 ⌨️ 💾 📷 🎞️ 🎵 🎧 🎤 🎮 🕹️ 🧩 🎲 🎯 🏆 🥇 🎉 🎁 🎈 🎂 ☕ 🍵 🍕 🍎 🍌 🍓 🥑 🍳 🍴 🛒 🛍️ 💰 💳 🪙 🏠 🏢 🏫 🏥 🎓 ✈️ 🚗 🚲 🚌 🧳 🗺️ 🌏 🏖️ ⛰️ 🏕️ ☀️ 🌙 ☁️ 🌈 ❄️ ☔ ⚡ 💧 🌱 🪴 🌿 🍀 🌸 🌻 🌹 🌵 🌲 🐱 🐶 🐼 🦊 🦋 🐦 🐙 😀 😎 🤔 🥳 🤖 👻 💎 🔑 🔒 🛡️ 🛠️ ⚙️ 🧪 🔬 🔭 💊 🩺 ⚽ 🏀 🎸 ✅ ❌ ⚠️ ❓ ❗ 🔴 🟠 🟡 🟢 🔵 🟣".split(" ")
+        property bool whole: false // all rows, for a page that scrolls itself
+        readonly property real room: whole ? width : width - 16
+        readonly property int across: Math.max(1, Math.floor(room / win.sp(48)))
+        implicitHeight: win.sp(48) * (whole ? Math.ceil(all.length / across) : 5)
+        interactive: !whole
+        cellWidth: room / across; cellHeight: win.sp(48)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ThinBar {}
+        model: visible ? all : [] // no pictures loaded before they are asked for
+        delegate: AbstractButton {
+            id: emoji
+            required property string modelData
+            readonly property bool on: emojis.current === modelData
+            width: emojis.cellWidth; height: emojis.cellHeight
+            text: modelData
+            onClicked: emojis.picked(modelData)
+            background: Rectangle { radius: 12; color: emoji.on ? win.m3.secondaryContainer : emoji.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: emoji.on || emoji.visualFocus ? 2 : 0; color: win.m3.primary } }
+            Marker { anchors.centerIn: parent; mark: emoji.modelData; size: win.sp(34) }
+        }
+    }
+    // A note's ground: a tint and a pattern, "" for none.
+    component Paper: Rectangle {
+        id: paper
+        property string back
+        property string pattern
+        property int step: win.sp(28)
+        color: back ? win.tint(win.m3.surface, back, 0.42) : win.m3.surface
+        Image {
+            readonly property string stroke: String(win.mix(paper.color, win.m3.surfaceInk, 0.16))
+            readonly property var shapes: ({lines: "<path d='M0 %1.5H%2' stroke='%3'/>", grid: "<path d='M0 .5H%2M.5 0V%2' stroke='%3' fill='none'/>", dots: "<circle cx='3' cy='3' r='1.5' fill='%3'/>"})
+            anchors.fill: parent
+            anchors.margins: paper.border.width
+            fillMode: Image.Tile
+            horizontalAlignment: Image.AlignLeft
+            verticalAlignment: Image.AlignTop
+            source: paper.pattern ? "data:image/svg+xml;base64," + Qt.btoa("<svg xmlns='http://www.w3.org/2000/svg' width='" + paper.step + "' height='" + paper.step + "'>"
+                    + shapes[paper.pattern].replace("%1", paper.step - 1).replace(/%2/g, paper.step).replace("%3", stroke) + "</svg>") : ""
+        }
+    }
+    // Round colours to choose from; "" is none.
+    component Swatches: Flow {
+        id: swatches
+        property string current
+        signal picked(string color)
+        spacing: 8
+        Repeater {
+            model: ["", "#e57373", "#ffb74d", "#fff176", "#81c784", "#4db6ac", "#64b5f6", "#7986cb", "#ba68c8", "#f06292", "#a1887f"]
+            delegate: AbstractButton {
+                id: dot
+                required property string modelData
+                required property int index
+                readonly property bool on: swatches.current === modelData
+                implicitWidth: win.sp(36); implicitHeight: win.sp(36)
+                text: [qsTr("None"), qsTr("Red"), qsTr("Orange"), qsTr("Yellow"), qsTr("Green"), qsTr("Teal"), qsTr("Blue"), qsTr("Indigo"), qsTr("Purple"), qsTr("Pink"), qsTr("Brown")][index]
+                Accessible.role: Accessible.RadioButton
+                Accessible.checkable: true
+                Accessible.checked: on
+                ToolTip.visible: hovered
+                ToolTip.delay: win.tipDelay
+                ToolTip.text: text
+                onClicked: swatches.picked(modelData)
+                background: Rectangle {
+                    radius: width / 2
+                    color: dot.modelData || win.m3.surface
+                    border { width: dot.on || dot.visualFocus ? 3 : 1; color: dot.on || dot.visualFocus ? win.m3.primary : win.m3.outline }
+                    IconImage { anchors.centerIn: parent; visible: !dot.modelData; source: "data/icons/close.svg"; sourceSize: Qt.size(win.sp(18), win.sp(18)); color: win.m3.surfaceVariantInk }
+                }
+            }
+        }
+        AbstractButton {
+            id: other
+            readonly property bool on: swatches.current !== "" && !["#e57373", "#ffb74d", "#fff176", "#81c784", "#4db6ac", "#64b5f6", "#7986cb", "#ba68c8", "#f06292", "#a1887f"].includes(swatches.current)
+            implicitWidth: win.sp(36); implicitHeight: win.sp(36)
+            text: qsTr("Another colour…")
+            ToolTip.visible: hovered
+            ToolTip.delay: win.tipDelay
+            ToolTip.text: text
+            onClicked: { otherDialog.selectedColor = swatches.current || win.m3.primary; otherDialog.open() }
+            background: Rectangle {
+                radius: width / 2
+                color: other.on ? swatches.current : win.m3.surface
+                border { width: other.on || other.visualFocus ? 3 : 1; color: other.on || other.visualFocus ? win.m3.primary : win.m3.outline }
+                IconImage { anchors.centerIn: parent; source: "data/icons/palette.svg"; sourceSize: Qt.size(win.sp(18), win.sp(18)); color: win.m3.surfaceVariantInk; visible: !other.on }
+            }
+            ColorDialog { id: otherDialog; title: qsTr("Another colour"); onAccepted: swatches.picked(String(Qt.rgba(selectedColor.r, selectedColor.g, selectedColor.b, 1))) }
+        }
     }
 
     component Card: Pane {
@@ -719,13 +974,48 @@ ApplicationWindow {
         font.weight: Font.Medium
     }
 
+    component Tagline: Item {
+        id: tag
+        property font font
+        font.family: "serif" // book lettering, whatever the interface font is
+        font.italic: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: quill.line
+        implicitWidth: metrics.advanceWidth(quill.line)
+        implicitHeight: metrics.height
+        FontMetrics { id: metrics; font: tag.font }
+        Repeater {
+            model: Array.from(quill.line)
+            delegate: Label {
+                required property string modelData
+                required property int index
+                readonly property real ink: quill.ink(index)
+                text: modelData
+                x: metrics.advanceWidth(quill.line.slice(0, index)) // as spaced in the whole line
+                font: tag.font
+                color: win.m3.primary
+                opacity: ink
+                transform: Translate { y: (quill.leaving ? -7 : 7) * (1 - ink) } // up from below, off upwards
+                Accessible.ignored: true
+            }
+        }
+    }
+
     component Sidebar: ColumnLayout {
         spacing: 4
         Label {
             text: "Qroku Calmnote"
-            font.pixelSize: win.sp(20)
+            font.pixelSize: win.sp(22)
             font.weight: Font.DemiBold
             Layout.margins: 16
+            Layout.bottomMargin: 0
+        }
+        Item { // a long line shrinks, and does not widen the pane
+            Layout.leftMargin: 16
+            Layout.bottomMargin: 12
+            Layout.fillWidth: true
+            implicitHeight: motto.implicitHeight
+            Tagline { id: motto; font.pixelSize: win.sp(13); transformOrigin: Item.Left; scale: Math.min(1, parent.width / implicitWidth) }
         }
         NavItem { text: qsTr("All notes"); target: "all"; name: "notes"; Layout.fillWidth: true }
         RowLayout {
@@ -735,6 +1025,10 @@ ApplicationWindow {
         }
         ListView {
             id: folderList
+            property real gap: 0 // set afterwards: the footer's width and the list's height hang together
+            function measure() { gap = win.gutter(folderList) }
+            onContentHeightChanged: Qt.callLater(measure)
+            onHeightChanged: Qt.callLater(measure)
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -742,7 +1036,7 @@ ApplicationWindow {
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ThinBar {}
             footer: ColumnLayout {
-                width: ListView.view.width
+                width: folderList.width - folderList.gap
                 spacing: 0
                 visible: win.tags.length > 0
                 Label {
@@ -767,6 +1061,7 @@ ApplicationWindow {
                 text: modelData.title
                 target: modelData.id
                 depth: modelData.depth
+                mark: modelData.icon
                 count: modelData.count
                 onPressAndHold: folderMenu.show(modelData, this)
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: folderMenu.show(modelData, parent) }
@@ -808,6 +1103,43 @@ ApplicationWindow {
         }
     }
 
+    // The tagline, penned letter by letter; after a while the letters drift off the same way
+    // and the next line is written. Every Tagline shows this one state.
+    QtObject {
+        id: quill
+        readonly property var lines: [
+            // Victorian-flavoured phrases (no full stops: taglines, not sentences)
+            qsTr("Thy thoughts, most finely penned"),
+            qsTr("A quiet page for a restless mind"),
+            qsTr("Every fancy, faithfully kept"),
+            qsTr("Pray, set down thy musings here"),
+            qsTr("Naught shall be forgotten, I daresay"),
+            qsTr("Ink most obliging, paper most serene"),
+            qsTr("A most tranquil contrivance, upon my word")
+        ]
+        property int index: 0
+        readonly property string line: lines[index]
+        readonly property int trail: 6 // letters on the move at once
+        readonly property int span: Math.max(...lines.map(l => l.length)) + trail
+        property real pen: 0           // how far along the line it is, in letters
+        property bool leaving: false
+        // 0 = not written yet (or gone again), 1 = in place
+        function ink(i) {
+            const p = Math.max(0, Math.min(1, (pen - i) / trail)), e = p * p * (3 - 2 * p)
+            return leaving ? 1 - e : e
+        }
+    }
+    SequentialAnimation {
+        running: win.visible && Qt.application.state === Qt.ApplicationActive && (win.wide || drawer.visible || win.settingsOpen) // only while one is on show
+        loops: Animation.Infinite
+        ScriptAction { script: { quill.pen = 0; quill.leaving = false } }
+        NumberAnimation { target: quill; property: "pen"; from: 0; to: quill.span; duration: quill.span * 38 } // 38 ms a letter
+        PauseAnimation { duration: 6000 }
+        ScriptAction { script: { quill.pen = 0; quill.leaving = true } }
+        NumberAnimation { target: quill; property: "pen"; from: 0; to: quill.span; duration: quill.span * 16 }
+        ScriptAction { script: { quill.pen = 0; quill.index = (quill.index + 1) % quill.lines.length; quill.leaving = false } }
+    }
+
     // ------------------------------------------------------------ layout
     Drawer {
         id: drawer
@@ -818,8 +1150,6 @@ ApplicationWindow {
         Loader {
             anchors.fill: parent
             anchors.margins: 12
-            anchors.topMargin: 12 + win.contentItem.y
-            anchors.bottomMargin: 12 + win.bottomPadding
             active: !win.wide
             sourceComponent: Sidebar {}
         }
@@ -1014,6 +1344,15 @@ ApplicationWindow {
                                 Switch { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked; Accessible.name: qsTr("Keep running in the system tray") }
                             }
                         }
+                        SectionLabel { text: qsTr("Whiteboard") }
+                        Card {
+                            SettingRow {
+                                width: parent.width
+                                title: qsTr("Whiteboards")
+                                subtitle: qsTr("Draw, write and stick notes on endless paper inside a note. Switched off, the ones you have stay as pictures.")
+                                Switch { checked: look.whiteboards; onToggled: look.whiteboards = checked; Accessible.name: qsTr("Whiteboards") }
+                            }
+                        }
                         SectionLabel { text: qsTr("Synchronisation"); visible: !win.phone }
                         Card {
                             visible: !win.phone // apps cannot reach shared folders there
@@ -1076,9 +1415,11 @@ ApplicationWindow {
                                 }
                             }
                         }
+                        Label { Layout.leftMargin: 4; Layout.topMargin: 8; text: "Qroku Calmnote"; font.pixelSize: win.sp(22); font.weight: Font.DemiBold }
+                        Tagline { Layout.leftMargin: 4; font.pixelSize: win.sp(15) }
                         Label {
                             Layout.leftMargin: 4
-                            text: "Qroku Calmnote " + Application.version + " · GPL-3.0-or-later"
+                            text: qsTr("Version %1").arg(Application.version) + " · GPL-3.0-or-later"
                             color: win.m3.surfaceVariantInk
                             font.pixelSize: win.sp(12)
                         }
@@ -1175,7 +1516,6 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.leftMargin: 8
-                    Layout.rightMargin: 8
                     clip: true
                     spacing: 2
                     bottomMargin: win.sp(88) // clear of the button
@@ -1186,7 +1526,7 @@ ApplicationWindow {
                         id: row
                         required property var modelData
                         readonly property bool current: modelData.id === win.note.id
-                        width: ListView.view.width
+                        width: ListView.view.width - Math.max(8, win.gutter(ListView.view))
                         height: win.sp(64)
                         leftPadding: modelData.todo ? 4 : 16
                         rightPadding: 16
@@ -1196,7 +1536,10 @@ ApplicationWindow {
                         onClicked: win.openNote(modelData.id)
                         background: Rectangle {
                             radius: 16
-                            color: row.current ? win.m3.secondaryContainer : row.hovered ? win.alpha(win.m3.surfaceInk, 0.06) : "transparent"
+                            readonly property string own: row.modelData.style.card ?? ""
+                            color: own ? win.tint(win.m3.surface, own, 0.42) : row.current ? win.m3.secondaryContainer : row.hovered ? win.alpha(win.m3.surfaceInk, 0.06) : "transparent"
+                            border { width: own && row.current ? 2 : 0; color: win.m3.primary }
+                            Rectangle { anchors.fill: parent; radius: 16; visible: parent.own && row.hovered; color: win.alpha(win.m3.surfaceInk, 0.06) }
                             FocusRing { control: row }
                         }
                         contentItem: RowLayout {
@@ -1208,6 +1551,7 @@ ApplicationWindow {
                                 enabled: win.view !== "trash" || search.text
                                 onClicked: win.toggleDone(row.modelData.id, !row.modelData.done)
                             }
+                            Marker { mark: row.modelData.style.icon ?? ""; size: win.sp(32); Layout.rightMargin: 8 }
                             ColumnLayout {
                                 spacing: 2
                                 Label {
@@ -1263,6 +1607,7 @@ ApplicationWindow {
                     id: addMenu
                     Action { text: qsTr("New note"); name: "description"; onTriggered: win.create(false) }
                     Action { text: qsTr("New to-do"); name: "check_box"; onTriggered: win.create(true) }
+                    Action { text: qsTr("New whiteboard"); name: "draw"; visible: look.whiteboards; onTriggered: win.createBoard() }
                 }
             }
         }
@@ -1275,6 +1620,19 @@ ApplicationWindow {
             visible: !win.settingsOpen && (!win.narrow || win.open)
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Paper { // the note's own ground
+                id: ground
+                anchors.fill: parent
+                visible: win.open && (back || pattern) ? true : false
+                back: win.style.back ?? ""
+                pattern: win.style.pattern ?? ""
+            }
+            DropArea { // pictures from a file manager
+                anchors.fill: parent
+                enabled: win.open && !win.note.trashed && win.mode !== "view"
+                keys: ["text/uri-list"]
+                onDropped: (drop) => { for (const url of drop.urls) win.addPhoto(store.addPicture(url)); drop.accept(Qt.CopyAction) }
+            }
             Label {
                 anchors.centerIn: parent
                 visible: !win.open
@@ -1295,6 +1653,14 @@ ApplicationWindow {
                         name: win.note.done ? "check_box" : "check_box_outline_blank"
                         tip: win.note.done ? qsTr("Mark as not done") : qsTr("Mark as done")
                         onClicked: win.toggleDone(win.note.id, !win.note.done)
+                    }
+                    AbstractButton { // the note's emoji; opens its look
+                        visible: titleMark.mark !== ""
+                        enabled: !win.note.trashed
+                        implicitWidth: win.sp(48); implicitHeight: win.sp(48)
+                        text: qsTr("Look of this note")
+                        onClicked: styleDialog.open()
+                        contentItem: Item { Marker { id: titleMark; anchors.centerIn: parent; mark: win.style.icon ?? ""; size: win.sp(36) } }
                     }
                     TextField {
                         id: titleField
@@ -1367,6 +1733,7 @@ ApplicationWindow {
                                 visible: !win.note.trashed
                                 onTriggered: if (win.flush() && store.setTodo(win.note.id, !win.note.todo)) win.refreshNote()
                             }
+                            Action { text: qsTr("Look of this note…"); name: "palette"; visible: !win.note.trashed; onTriggered: styleDialog.open() }
                             Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; visible: !win.note.trashed; onTriggered: moveDialog.open() }
                             Action { text: qsTr("Save as PDF…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("pdf") }
                             Action { text: qsTr("Save as HTML…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("html") }
@@ -1387,6 +1754,32 @@ ApplicationWindow {
                                                          () => { const id = win.note.id; if (win.leave()) store.deleteNote(id) })
                             }
                         }
+                    }
+                }
+                ListView { // the whiteboards in the note
+                    visible: look.whiteboards && count > 0 && !win.note.trashed
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 16
+                    Layout.rightMargin: 16
+                    Layout.bottomMargin: 8
+                    implicitHeight: win.sp(84)
+                    orientation: ListView.Horizontal
+                    spacing: 8
+                    clip: true
+                    model: win.boards
+                    delegate: AbstractButton {
+                        id: boardCard
+                        required property var modelData
+                        width: win.sp(132); height: win.sp(84)
+                        text: qsTr("Edit the whiteboard")
+                        ToolTip.visible: hovered
+                        ToolTip.delay: win.tipDelay
+                        ToolTip.text: text
+                        onClicked: win.openBoard(modelData.id)
+                        background: Rectangle { radius: 12; color: "#ffffff"; border { width: boardCard.visualFocus ? 2 : 1; color: boardCard.visualFocus ? win.m3.primary : win.m3.outlineVariant } }
+                        contentItem: Image { source: boardCard.modelData.url; sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio); fillMode: Image.PreserveAspectFit; asynchronous: true }
+                        padding: 4
+                        IconImage { anchors { right: parent.right; bottom: parent.bottom; margins: 6 } source: "data/icons/draw.svg"; sourceSize: Qt.size(win.sp(18), win.sp(18)); color: "#444444" }
                     }
                 }
                 RowLayout {
@@ -1420,6 +1813,7 @@ ApplicationWindow {
                                 before = length
                                 if (added > 0) richText.autoformat(textDocument, cursorPosition, added)
                             }
+                            Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto() }
                             Keys.onReturnPressed: (e) => newLine(e)
                             Keys.onEnterPressed: (e) => newLine(e)
                             function newLine(e) {
@@ -1453,8 +1847,9 @@ ApplicationWindow {
                             leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, in Markdown")
+                            Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto() }
                             property string before: "" // colouring the text counts as a change, too
-                            onTextChanged: if (text !== before) { before = text; win.edited() }
+                            onTextChanged: if (text !== before) { before = text; win.edited(); if (preview.visible) drawTimer.restart() }
                             readonly property var colors: [win.m3.primary, win.m3.surfaceVariantInk, win.m3.surfaceVariantInk]
                             onColorsChanged: richText.highlight(textDocument, colors[0], win.alpha(colors[1], 0.7), colors[2])
                             Component.onCompleted: colorsChanged()
@@ -1471,6 +1866,18 @@ ApplicationWindow {
                     Rectangle { visible: win.mode === "split"; Layout.preferredWidth: 1; Layout.fillHeight: true; color: win.m3.outlineVariant }
                     Flickable {
                         id: preview
+                        readonly property var colors: [win.m3.surfaceInk, win.m3.surfaceVariantInk, win.m3.outlineVariant, win.m3.surfaceContainerHighest, win.m3.primary]
+                        function draw() {
+                            drawTimer.stop()
+                            if (visible) richText.show(rendered.textDocument, body.text, width - 34, win.dark, colors, win.folds)
+                            Qt.callLater(layGrounds)
+                        }
+                        property var grounds: []
+                        function layGrounds() { grounds = visible ? richText.grounds(rendered.textDocument) : [] }
+                        onVisibleChanged: draw()
+                        onColorsChanged: drawTimer.restart()
+                        onWidthChanged: if (visible) drawTimer.restart() // pictures fit the pane
+                        Timer { id: drawTimer; interval: 60; onTriggered: preview.draw() } // a moment after typing
                         visible: win.mode === "split" || win.mode === "view"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -1479,18 +1886,28 @@ ApplicationWindow {
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         ScrollBar.vertical: ThinBar {}
+                        Repeater { // behind code, quotes and callouts
+                            model: preview.grounds
+                            Rectangle {
+                                required property var modelData
+                                x: modelData.quote ? 24 : 16
+                                y: rendered.topPadding + modelData.y - (modelData.color.a > 0 ? 4 : 0)
+                                width: preview.width - x - 16
+                                height: modelData.height + (modelData.color.a > 0 ? 6 : 0)
+                                radius: 8
+                                color: modelData.color
+                                Rectangle { visible: parent.modelData.quote; width: 4; height: parent.height; radius: 2; color: parent.modelData.bar.a > 0 ? parent.modelData.bar : win.m3.outlineVariant }
+                            }
+                        }
                         TextEdit {
                             id: rendered
+                            onContentSizeChanged: Qt.callLater(preview.layGrounds)
                             width: preview.width
                             leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
                             readOnly: true
                             selectByMouse: true
                             wrapMode: TextEdit.Wrap
-                            textFormat: TextEdit.MarkdownText
-                            text: {
-                                shell.setLinkColor(win.m3.primary) // read here, so a new colour renders again
-                                return preview.visible ? store.preview(body.text) : ""
-                            }
+                            textFormat: TextEdit.RichText
                             font.family: win.font.family
                             font.pixelSize: win.sp(16)
                             color: win.m3.surfaceInk
@@ -1498,6 +1915,8 @@ ApplicationWindow {
                             selectedTextColor: win.m3.primaryInk
                             Accessible.name: qsTr("Preview")
                             onLinkActivated: (link) => win.openLink(link)
+                            ToolTip.visible: hoveredLink.startsWith("qroku-abbr:")
+                            ToolTip.text: ToolTip.visible ? decodeURIComponent(hoveredLink.slice(11)) : ""
                             HoverHandler { cursorShape: rendered.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor }
                         }
                     }
@@ -1505,24 +1924,65 @@ ApplicationWindow {
                 Flickable { // formatting bar
                     visible: win.mode !== "view"
                     Layout.fillWidth: true
-                    implicitHeight: win.sp(48)
+                    implicitHeight: win.sp(48) + (visibleArea.widthRatio < 1 ? 10 : 0) // the scroll bar goes below the buttons
                     contentWidth: tools.width
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     flickableDirection: Flickable.HorizontalFlick
+                    WheelHandler { orientation: Qt.Vertical; onWheel: (e) => parent.contentX = Math.max(0, Math.min(parent.contentWidth - parent.width, parent.contentX - e.angleDelta.y / 2)) }
+                    ScrollBar.horizontal: ThinBar {}
                     Row {
                         id: tools
                         leftPadding: 8
                         component Tool: IconButton { focusPolicy: Qt.NoFocus } // keeps the phone's keyboard up
+                        component Split: Item { width: 9; height: win.sp(48); Rectangle { anchors.centerIn: parent; width: 1; height: win.sp(24); color: win.m3.outlineVariant } }
                         Tool { name: "undo"; tip: qsTr("Undo"); enabled: win.writer.canUndo; onClicked: win.writer.undo() }
                         Tool { name: "redo"; tip: qsTr("Redo"); enabled: win.writer.canRedo; onClicked: win.writer.redo() }
+                        Tool { name: "add_photo_alternate"; tip: qsTr("Add a photo"); onClicked: win.phone ? photoMenu.popup(this, 0, -photoMenu.height) : win.pickPhoto()
+                            Menu {
+                                id: photoMenu
+                                Action { text: qsTr("Take a photo"); name: "photo_camera"; onTriggered: if (!shell.takePhoto()) win.toast(qsTr("No camera app found")) }
+                                Action { text: qsTr("Choose a picture"); name: "image"; onTriggered: win.pickPhoto() }
+                            }
+                        }
+                        Tool { name: "draw"; tip: qsTr("Add a whiteboard"); visible: look.whiteboards; onClicked: win.openBoard() }
+                        Split {}
+                        Tool { name: "title"; tip: qsTr("Heading"); onClicked: headingMenu.popup(this, 0, -headingMenu.height)
+                            Menu {
+                                id: headingMenu
+                                Action { text: qsTr("Heading 1"); font.pixelSize: win.sp(20); onTriggered: win.format("h1") }
+                                Action { text: qsTr("Heading 2"); font.pixelSize: win.sp(17); onTriggered: win.format("h2") }
+                                Action { text: qsTr("Heading 3"); font.pixelSize: win.sp(15); onTriggered: win.format("h3") }
+                            }
+                        }
                         Tool { name: "format_bold"; tip: qsTr("Bold (Ctrl+B)"); onClicked: win.format("bold") }
                         Tool { name: "format_italic"; tip: qsTr("Italic (Ctrl+I)"); onClicked: win.format("italic") }
-                        Tool { name: "title"; tip: qsTr("Heading"); onClicked: win.format("heading") }
+                        Tool { name: "format_underlined"; tip: qsTr("Underline"); onClicked: win.format("underline") }
+                        Tool { name: "format_strikethrough"; tip: qsTr("Strike out (Ctrl+Shift+X)"); onClicked: win.format("strike") }
+                        Tool { name: "ink_highlighter"; tip: qsTr("Highlight (Ctrl+Shift+H)"); onClicked: win.format("mark") }
+                        Split {}
                         Tool { name: "format_list_bulleted"; tip: qsTr("List"); onClicked: win.format("list") }
+                        Tool { name: "format_list_numbered"; tip: qsTr("Numbered list"); onClicked: win.format("numbers") }
                         Tool { name: "checklist"; tip: qsTr("Checklist"); onClicked: win.format("checklist") }
+                        Tool { name: "format_quote"; tip: qsTr("Quote"); onClicked: win.format("quote") }
+                        Split {}
+                        Tool { name: "link"; tip: qsTr("Link (Ctrl+K)"); onClicked: win.format("link") }
                         Tool { name: "code"; tip: qsTr("Code"); onClicked: win.format("code") }
-                        Tool { name: "link"; tip: qsTr("Link"); onClicked: win.format("link") }
+                        Tool { name: "data_object"; tip: qsTr("Code block"); onClicked: win.format("codeblock") }
+                        Tool { name: "table"; tip: qsTr("Table"); onClicked: win.format("table") }
+                        Tool { name: "horizontal_rule"; tip: qsTr("Line across"); onClicked: win.format("rule") }
+                        Tool { name: "add"; tip: qsTr("More to insert"); onClicked: moreMenu.popup(this, 0, -moreMenu.height)
+                            Menu {
+                                id: moreMenu
+                                Action { text: qsTr("Callout"); onTriggered: win.format("callout") }
+                                Action { text: qsTr("Fold-out"); onTriggered: win.format("details") }
+                                Action { text: qsTr("Footnote"); onTriggered: win.format("footnote") }
+                                Action { text: qsTr("Formula"); onTriggered: win.format("math") }
+                                Action { text: qsTr("Table of contents"); onTriggered: win.format("toc") }
+                                Action { text: qsTr("Raised text"); onTriggered: win.format("sup") }
+                                Action { text: qsTr("Lowered text"); onTriggered: win.format("sub") }
+                            }
+                        }
                     }
                 }
             }
@@ -1532,10 +1992,12 @@ ApplicationWindow {
     // ------------------------------------------------------------ menus and dialogs
     Menu {
         id: folderMenu
+        width: win.sp(260)
         property var folder: ({})
         function show(f, item) { folder = f; popup(item, 24, item.height) }
         Action { text: qsTr("New notebook inside"); name: "create_new_folder"; onTriggered: folderDialog.create(folderMenu.folder.id) }
         Action { text: qsTr("Rename"); name: "edit"; onTriggered: folderDialog.rename(folderMenu.folder) }
+        Action { text: qsTr("Icon…"); name: "mood"; onTriggered: iconDialog.show(folderMenu.folder) }
         Action {
             text: qsTr("Move to the trash")
             name: "delete"
@@ -1570,6 +2032,7 @@ ApplicationWindow {
     }
     ModalDialog {
         id: moveDialog
+        rightPadding: 8 // the scroll bar goes in the margin
         title: qsTr("Move to a notebook")
         ListView {
             width: parent.width
@@ -1579,7 +2042,7 @@ ApplicationWindow {
             ScrollBar.vertical: ThinBar {}
             delegate: ItemDelegate {
                 required property var modelData
-                width: ListView.view.width
+                width: ListView.view.width - 16
                 height: win.sp(48)
                 leftPadding: 16 + Math.min(modelData.depth, 6) * 16
                 text: modelData.title
@@ -1730,7 +2193,7 @@ ApplicationWindow {
                         id: file
                         required property var modelData
                         readonly property bool isDir: modelData.dir
-                        width: ListView.view.width
+                        width: ListView.view.width - win.gutter(ListView.view)
                         height: win.sp(40)
                         highlighted: !isDir && (chooser.path === modelData.path || chooser.path === modelData.name)
                         Accessible.name: modelData.name
@@ -1787,6 +2250,231 @@ ApplicationWindow {
             ActionButton { id: confirmButton; kind: "danger"; onClicked: { confirm.close(); confirm.action() } }
         }
     }
+    ModalDialog { // a notebook's icon
+        id: iconDialog
+        property string folderId
+        property string mark
+        rightPadding: 8 // the scroll bar goes in the margin
+        function show(folder) { folderId = folder.id; mark = folder.icon; title = folder.title; open() }
+        function set(emoji) { if (store.setFolderIcon(folderId, emoji)) mark = emoji }
+        contentItem: EmojiGrid { current: iconDialog.mark; onPicked: (e) => iconDialog.set(e) }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("No icon"); visible: iconDialog.mark !== ""; onClicked: iconDialog.set("") }
+            ActionButton { kind: "filled"; text: qsTr("Done"); onClicked: iconDialog.close() }
+        }
+    }
+    ModalDialog { // the note's own look
+        id: styleDialog
+        width: Math.min(win.width - 32, win.sp(520))
+        title: qsTr("Look of this note")
+        topMargin: 16; bottomMargin: 16
+        rightPadding: 8 // the scroll bar goes in the margin
+        contentItem: Flickable {
+            implicitHeight: Math.min(styleRows.implicitHeight, win.height - win.sp(220))
+            contentHeight: styleRows.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ThinBar {}
+            ColumnLayout {
+                id: styleRows
+                width: parent.width - 16
+                spacing: 12
+                Rectangle { // how it will look in the list
+                    Layout.fillWidth: true
+                    implicitHeight: win.sp(64)
+                    radius: 16
+                    color: win.style.card ? win.tint(win.m3.surface, win.style.card, 0.42) : win.m3.surface
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                        spacing: 12
+                        Marker { mark: win.style.icon ?? "" }
+                        Label { text: titleField.text.trim() || qsTr("Untitled"); textFormat: Text.PlainText; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                    }
+                }
+                Label { text: qsTr("Card colour"); color: win.m3.primary; font.weight: Font.Medium }
+                Swatches { Layout.fillWidth: true; current: win.style.card ?? ""; onPicked: (c) => win.setStyle({card: c}) }
+                Label { text: qsTr("Background"); color: win.m3.primary; font.weight: Font.Medium }
+                Swatches { Layout.fillWidth: true; current: win.style.back ?? ""; onPicked: (c) => win.setStyle({back: c}) }
+                RowLayout { // the patterns, as they will look
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [["", qsTr("Plain")], ["lines", qsTr("Lines")], ["grid", qsTr("Grid")], ["dots", qsTr("Dots")]]
+                        delegate: AbstractButton {
+                            id: sheet
+                            required property var modelData
+                            readonly property bool on: (win.style.pattern ?? "") === modelData[0]
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            text: modelData[1]
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checkable: true
+                            Accessible.checked: on
+                            onClicked: win.setStyle({pattern: modelData[0]})
+                            contentItem: ColumnLayout {
+                                spacing: 4
+                                Paper {
+                                    Layout.fillWidth: true
+                                    implicitHeight: win.sp(56)
+                                    step: win.sp(12)
+                                    back: win.style.back ?? ""
+                                    pattern: sheet.modelData[0]
+                                    border { width: sheet.on || sheet.visualFocus ? 2 : 1; color: sheet.on || sheet.visualFocus ? win.m3.primary : sheet.hovered ? win.m3.outline : win.m3.outlineVariant }
+                                }
+                                Label { text: sheet.text; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true; font.pixelSize: win.sp(12); color: sheet.on ? win.m3.primary : win.m3.surfaceVariantInk }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Marker"); color: win.m3.primary; font.weight: Font.Medium; Layout.fillWidth: true }
+                    ActionButton { kind: "outline"; text: qsTr("No marker"); visible: win.style.icon ? true : false; onClicked: win.setStyle({icon: ""}) }
+                }
+                EmojiGrid { Layout.fillWidth: true; whole: true; current: win.style.icon ?? ""; onPicked: (e) => win.setStyle({icon: e}) }
+            }
+        }
+        footer: Options { ActionButton { kind: "filled"; text: qsTr("Done"); onClicked: styleDialog.close() } }
+    }
+    // The whiteboard, over the whole window.
+    Popup {
+        id: boardView
+        property string boardId // "": not saved yet
+        function show(id, url) {
+            boardId = id
+            canvas.tool = "pen"
+            canvas.ink = "#1e1e1e"
+            canvas.nib = 3
+            open()
+            if (!canvas.load(url)) { close(); win.toast(qsTr("This whiteboard cannot be edited here")) }
+        }
+        function save() {
+            if (!visible || !canvas.dirty || (canvas.empty && !boardId)) return true
+            const id = win.saveBoard(boardId, canvas.svg())
+            if (!id) return false
+            boardId = id
+            canvas.saved()
+            return true
+        }
+        function leave() { boardText.close(); if (save()) close() }
+        parent: win.contentItem // clear of the status bar, the gesture bar and the keyboard
+        width: parent.width; height: parent.height
+        modal: true
+        Overlay.modal: Item {}
+        padding: 0
+        closePolicy: Popup.NoAutoClose
+        background: Rectangle { color: win.m3.surface }
+        Timer { interval: 60000; repeat: true; running: boardView.visible && canvas.dirty; onTriggered: boardView.save() }
+        contentItem: ColumnLayout {
+            spacing: 0
+            Keys.onEscapePressed: boardView.leave()
+            Keys.onDeletePressed: canvas.removeSelected()
+            focus: true
+            Shortcut { sequences: [StandardKey.Undo]; enabled: boardView.visible; onActivated: canvas.undo() }
+            Shortcut { sequences: [StandardKey.Redo]; enabled: boardView.visible; onActivated: canvas.redo() }
+            RowLayout {
+                Layout.margins: 8
+                spacing: 0
+                IconButton { name: "arrow_back"; tip: qsTr("Save and go back"); onClicked: boardView.leave() }
+                Label { text: qsTr("Whiteboard"); font.pixelSize: win.sp(20); elide: Text.ElideRight; Layout.fillWidth: true; Layout.leftMargin: 8 }
+                IconButton { name: "delete"; tip: qsTr("Delete what is selected"); visible: canvas.selected; onClicked: canvas.removeSelected() }
+                IconButton { name: "undo"; tip: qsTr("Undo"); enabled: canvas.canUndo; onClicked: canvas.undo() }
+                IconButton { name: "redo"; tip: qsTr("Redo"); enabled: canvas.canRedo; onClicked: canvas.redo() }
+                IconButton { name: "fit_screen"; tip: qsTr("Show all of it"); onClicked: canvas.fit() }
+                IconButton {
+                    readonly property var kinds: ["plain", "dots", "grid"]
+                    name: "grid_on"; tip: qsTr("Paper: plain, dots or grid")
+                    onClicked: canvas.paper = kinds[(kinds.indexOf(canvas.paper) + 1) % 3]
+                }
+            }
+            BoardCanvas { id: canvas; Layout.fillWidth: true; Layout.fillHeight: true; onTextWanted: (t) => boardText.ask(t) }
+            component Bar: Flickable {
+                default property alias content: line.data
+                Layout.fillWidth: true
+                implicitHeight: win.sp(48)
+                contentWidth: line.width
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Row { id: line; leftPadding: 8; rightPadding: 8; x: Math.max(0, (parent.width - width) / 2) }
+            }
+            Bar {
+                Repeater {
+                    model: [["select", "arrow_selector_tool", qsTr("Select and move")], ["hand", "pan_tool", qsTr("Move the paper")], ["pen", "draw", qsTr("Pen")], ["marker", "ink_highlighter", qsTr("Highlighter")],
+                            ["eraser", "ink_eraser", qsTr("Eraser")], ["line", "horizontal_rule", qsTr("Line")], ["arrow", "north_east", qsTr("Arrow")], ["rect", "rectangle", qsTr("Rectangle")],
+                            ["ellipse", "circle", qsTr("Ellipse")], ["text", "text_fields", qsTr("Text")], ["note", "sticky_note_2", qsTr("Sticky note")]]
+                    delegate: IconButton {
+                        id: tool
+                        required property var modelData
+                        readonly property bool on: canvas.tool === modelData[0]
+                        name: modelData[1]; tip: modelData[2]
+                        icon.color: on ? win.m3.secondaryContainerInk : win.m3.surfaceVariantInk
+                        Accessible.checkable: true
+                        Accessible.checked: on
+                        background: Rectangle { anchors.fill: parent; anchors.margins: 4; radius: height / 2; color: tool.on ? win.m3.secondaryContainer : tool.hovered || tool.visualFocus ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent" }
+                        onClicked: {
+                            canvas.tool = modelData[0]
+                            // Black notes hide their text, pale ink hides itself.
+                            if (modelData[0] === "note" && canvas.ink.hslLightness < 0.6) canvas.ink = "#fff176"
+                            else if (["pen", "text", "line", "arrow", "rect", "ellipse"].includes(modelData[0]) && canvas.ink.hslLightness > 0.68) canvas.ink = "#1e1e1e"
+                        }
+                    }
+                }
+            }
+            Bar {
+                Repeater {
+                    model: ["#1e1e1e", "#e03131", "#f08c00", "#2f9e44", "#1971c2", "#7048e8", "#c2255c", "#868e96", "#fff176", "#b2f2bb", "#a5d8ff", "#ffc9c9"]
+                    delegate: AbstractButton {
+                        id: inkDot
+                        required property string modelData
+                        readonly property bool on: Qt.colorEqual(canvas.ink, modelData)
+                        implicitWidth: win.sp(40); implicitHeight: win.sp(48)
+                        text: qsTr("Colour %1").arg(modelData)
+                        Accessible.checkable: true
+                        Accessible.checked: on
+                        onClicked: canvas.ink = modelData
+                        background: Item { Rectangle { anchors.centerIn: parent; width: win.sp(28); height: width; radius: width / 2; color: inkDot.modelData; border { width: inkDot.on || inkDot.visualFocus ? 3 : 1; color: inkDot.on || inkDot.visualFocus ? win.m3.primary : win.m3.outline } } }
+                    }
+                }
+                Item { width: 16; height: 1 }
+                Repeater {
+                    model: [2, 3, 6, 10]
+                    delegate: AbstractButton {
+                        id: nibDot
+                        required property int modelData
+                        readonly property bool on: canvas.nib === modelData
+                        implicitWidth: win.sp(40); implicitHeight: win.sp(48)
+                        text: qsTr("Width %1").arg(modelData)
+                        Accessible.checkable: true
+                        Accessible.checked: on
+                        onClicked: canvas.nib = modelData
+                        background: Item {
+                            Rectangle { anchors.centerIn: parent; width: win.sp(36); height: width; radius: width / 2; color: nibDot.on ? win.m3.secondaryContainer : nibDot.hovered || nibDot.visualFocus ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent" }
+                            Rectangle { anchors.centerIn: parent; width: win.sp(4 + nibDot.modelData * 1.6); height: width; radius: width / 2; color: win.m3.surfaceInk }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ModalDialog {
+        id: boardText
+        property bool answered
+        function ask(t) { answered = false; boardWords.text = t; open() }
+        function answer(t) { if (!answered) { answered = true; canvas.setText(t) } }
+        property string was
+        title: qsTr("Text")
+        onOpened: { was = boardWords.text; boardWords.forceActiveFocus() }
+        onClosed: { answer(was); boardView.contentItem.forceActiveFocus() }
+        ScrollView {
+            width: parent.width
+            height: win.sp(140)
+            TextArea { id: boardWords; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Write…"); Accessible.name: qsTr("Text") }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: boardText.close() }
+            ActionButton { kind: "filled"; text: qsTr("Done"); onClicked: { Qt.inputMethod.commit(); boardText.answer(boardWords.text); boardText.close() } }
+        }
+    }
     ModalDialog {
         id: linkDialog
         property int from
@@ -1808,7 +2496,7 @@ ApplicationWindow {
         }
     }
     ModalDialog {
-        visible: store.busy !== ""
+        visible: store.busy === "import" || store.busy === "export"
         title: store.busy === "export" ? qsTr("Exporting…") : qsTr("Importing…")
         closePolicy: Popup.NoAutoClose
         contentItem: ProgressBar { indeterminate: true }

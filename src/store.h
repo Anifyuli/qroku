@@ -39,13 +39,27 @@ public:
     Q_INVOKABLE bool saveEdited(const QString &id, const QString &title, const QString &body, const QString &oldTitle, const QString &oldBody, const QString &conflictFolder);
     Q_INVOKABLE bool setTodo(const QString &id, bool todo);
     Q_INVOKABLE bool setDone(const QString &id, bool done);
+    // How a note looks: {icon: an emoji, card and back: "#rrggbb", pattern: "lines", "grid" or "dots"}, "" for none.
+    // Kept in Joplin's user_data, so it syncs, and Joplin leaves it alone.
+    Q_INVOKABLE bool setStyle(const QString &id, const QVariantMap &style);
     Q_INVOKABLE bool moveNote(const QString &id, const QString &folderId);
     Q_INVOKABLE bool trashNote(const QString &id);
     Q_INVOKABLE bool restoreNote(const QString &id); // with the notebooks it sits in
     Q_INVOKABLE bool deleteNote(const QString &id);  // for good
     Q_INVOKABLE bool renameFolder(const QString &id, const QString &title);
+    Q_INVOKABLE bool setFolderIcon(const QString &id, const QString &emoji); // "" for none
     Q_INVOKABLE bool trashFolder(const QString &id); // with everything in it
     Q_INVOKABLE bool emptyTrash();
+
+    // Attachments. These return the new one's id, or "" on failure.
+    Q_INVOKABLE QString addPicture(const QUrl &file);
+    Q_INVOKABLE QString pastePicture(); // from the clipboard
+    Q_INVOKABLE bool pictureCopied() const;
+    Q_INVOKABLE QString addBoard(const QByteArray &svg, const QString &title);
+    // The whiteboards a note's text shows: {id, url}.
+    Q_INVOKABLE QVariantList boards(const QString &body);
+    // Removes those of these attachments that no note mentions any more.
+    Q_INVOKABLE void dropUnused(const QStringList &ids);
 
     // Reads a file or a folder of any known kind in the background; imported() tells how it went.
     Q_INVOKABLE void importNotes(const QUrl &file, const QString &orphanFolder);
@@ -58,7 +72,6 @@ public:
     // Starts anew with a target: both sides are merged, and nothing counts as deleted.
     Q_INVOKABLE void resetSync(const QUrl &folder);
 
-    Q_INVOKABLE QString preview(const QString &body) const;
     Q_INVOKABLE QString toggleCheckbox(const QString &body, int line) const;
 
 signals:
@@ -73,6 +86,8 @@ private:
     QSqlQuery query(const QString &sql, const QVariantList &args = {}, bool *ok = nullptr);
     bool write(const QString &sql, const QVariantList &args);
     bool transaction(const std::function<bool()> &work);
+    QString attach(const QByteArray &data, const QString &title, const QString &mime, const QString &extension);
+    QString files() const; // the attachments' folder
     QSqlDatabase m_db;
     bool m_ready = false;
     void inBackground(const QString &what, const std::function<QVariantMap()> &work);

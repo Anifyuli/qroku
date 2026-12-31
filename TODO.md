@@ -19,6 +19,10 @@ Ground rules:
 - [x] Material 3 with Suzune's appearance options: language, font, theme (desktop colours, system, light, dark), accent; layouts with 1, 2 or 3 panes
 - [x] Android APK
 - [ ] Move a notebook into another one
+- [x] A format bar with everything Markdown has: headings, emphasis, highlight, lists, quotes, code, tables, callouts, footnotes…
+- [x] A 3D emoji as a notebook's icon, in Joplin's own field; its picture icons show too
+- [x] The look of a note: card colour, background, pattern, a 3D emoji as marker; kept in Joplin's `user_data`, so it syncs
+- [ ] A picture of one's own as a note's background
 - [ ] Enter continues a list (`- `, `1. `, `- [ ] `), on Android keyboards too
 
 ## Stage 2: moving in from Joplin (0.2)
@@ -38,8 +42,10 @@ Ground rules:
 
 ## Stage 3: attachments (0.3)
 - [x] `resources` table and files, filled by the import
-- [ ] Show `:/id` images in the preview, scaled to fit; open other attachments
-- [ ] Attach files, paste images, take a photo on Android
+- [x] Show `:/id` images in the preview, scaled to fit
+- [x] Add photos: from a file, the clipboard, by dropping them, or with the camera on Android
+- [ ] Attach and open other files
+- [ ] HEIC pictures, as some phones take them
 - [ ] Share to Qroku from other Android apps
 
 ## Stage 4: synchronisation compatible with Joplin (0.4)
@@ -83,11 +89,14 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Markdown syntax highlighting in the editor
 - [x] Rich text mode; untouched text keeps its Markdown source to the letter
 - [ ] Rich text: edit tables, HTML and maths as more than their source
-- [ ] Monospace and a background for code in the preview
+- [x] Monospace and a background for code in the preview
+- [x] All text syntax of [markdown.org](https://markdown.org/): highlight, sub- and superscript, footnotes, callouts, definition lists, abbreviations, heading ids, `[TOC]`, emoji codes, front matter, `<details>`, HTML inline tags
 - [ ] To-do alarms (desktop and Android notifications)
 - [ ] Links between notes, and backlinks
-- [ ] KaTeX and Mermaid
-- [ ] Freehand drawing, stored as SVG like Joplin's drawing tool
+- [ ] Formulas set properly (now one line of text: Greek, fractions, roots, raised and lowered parts)
+- [ ] Diagrams: Mermaid, PlantUML, Graphviz, Vega-Lite (now shown as their source)
+- [x] Whiteboards, can be switched off: pen, highlighter, eraser, shapes, text, sticky notes; stored as SVG attachments, so Joplin shows them
+- [ ] Edit drawings made with Joplin's own drawing tool; pictures and several selected parts on a whiteboard
 
 ## Stage 7: release
 - [x] System tray icon on the desktop

@@ -21,6 +21,10 @@
 #include <QSystemTrayIcon>
 struct Shell::Tray { QMenu menu; QSystemTrayIcon icon; };
 #else
+#include <QCoreApplication>
+#include <QJniObject>
+#include <QStandardPaths>
+#include <QtCore/private/qandroidextras_p.h>
 struct Shell::Tray {};
 #endif
 
@@ -158,4 +162,30 @@ void Shell::updateTray()
     menu.addAction(QIcon::fromTheme("application-exit"), tr("Quit"), this, &Shell::quitRequested);
     m_tray->icon.show();
 }
+#endif
+
+#ifdef Q_OS_ANDROID
+static QString photoFile() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/camera.jpg"; }
+
+bool Shell::takePhoto()
+{
+    QFile::remove(photoFile());
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    const QJniObject file("java/io/File", "(Ljava/lang/String;)V", QJniObject::fromString(photoFile()).object<jstring>());
+    const QJniObject authority = QJniObject::fromString(context.callObjectMethod("getPackageName", "()Ljava/lang/String;").toString() + ".qtprovider");
+    const QJniObject uri = QJniObject::callStaticObjectMethod("androidx/core/content/FileProvider", "getUriForFile",
+        "(Landroid/content/Context;Ljava/lang/String;Ljava/io/File;)Landroid/net/Uri;", context.object(), authority.object<jstring>(), file.object());
+    if (!uri.isValid()) return false;
+    QJniObject intent("android/content/Intent", "(Ljava/lang/String;)V", QJniObject::fromString("android.media.action.IMAGE_CAPTURE").object<jstring>());
+    intent.callObjectMethod("putExtra", "(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;", QJniObject::fromString("output").object<jstring>(), uri.object());
+    intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", jint(3)); // may read and write that one file
+    QtAndroidPrivate::startActivity(intent, 4711, [this](int, int result, const QJniObject &) {
+        if (result == -1 && QFileInfo(photoFile()).size() > 0) QMetaObject::invokeMethod(this, [this] { emit photoTaken(QUrl::fromLocalFile(photoFile())); }, Qt::QueuedConnection);
+    });
+    return !QJniEnvironment().checkAndClearExceptions();
+}
+void Shell::dropPhoto() { QFile::remove(photoFile()); }
+#else
+bool Shell::takePhoto() { return false; }
+void Shell::dropPhoto() {}
 #endif

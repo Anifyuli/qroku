@@ -2,7 +2,9 @@
 #include "../src/joplin.h"
 #include "../src/markdown.h"
 #include "../src/publish.h"
+#include "../src/board.h"
 #include "../src/connection.h"
+#include "../src/render.h"
 #include "../src/store.h"
 #include "../src/sync.h"
 #include <QGuiApplication>
@@ -12,6 +14,9 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <cassert>
 
 // tests/joplin.jex was exported by Joplin CLI 3.7.1.
@@ -108,6 +113,131 @@ static QByteArray get(const QString &path)
 {
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// What https://markdown.org/ lists beyond Qt's own Markdown.
+#define CHECK(x) ((x) ? void() : void((++wrong, qWarning("line %d: %s", __LINE__, #x))))
+static void testRender()
+{
+    Markdown::Look look;
+    int wrong = 0; // all of them at once
+    look.screen = true;
+    const auto show = [&](const QString &md) { auto *d = new QTextDocument(qApp); Markdown::render(*d, md, look); return d; };
+    const auto text = [&](const QString &md) { return show(md)->toPlainText(); };
+    const auto format = [&](const QString &md, const QString &word) {
+        const QTextCursor c = show(md)->find(word);
+        if (c.isNull()) ++wrong, qWarning("no %s in: %s", qPrintable(word), qPrintable(text(md)));
+        return c.charFormat();
+    };
+    const auto is = [&](const QString &md, const QString &want) { if (const QString got = text(md); got != want) ++wrong, qWarning("%s\n--- gives\n%s\n--- not\n%s", qPrintable(md), qPrintable(got), qPrintable(want)); };
+
+    // What Qt does by itself still works.
+    is("# T\n\n**b** *i* ~~s~~ `c` &copy; \\*", "T\nb i s c © *");
+    CHECK(format("**b** x", "b").fontWeight() > QFont::Medium && format("~~s~~", "s").fontStrikeOut() && format("***x***", "x").fontItalic());
+    is("Set\n===\n\nx\n\n---\n\ny", "Set\nx\n\ny");
+    is("one\ntwo\\\nthree<br>four", "one\ntwo\nthree\nfour"); // a line's end shows, as in Joplin
+    is("| a | b |\n|:--|--:|\n| ==x== | H~2~O |", text("| a | b |\n|:--|--:|\n| x | H2O |"));
+
+    is("==mark== H~2~O x^2^ :rocket: :nope:", "mark H2O x2 🚀 :nope:");
+    CHECK(format("==mark==", "mark").background().style() != Qt::NoBrush);
+    CHECK(format("H~2~O", "2").verticalAlignment() == QTextCharFormat::AlignSubScript && format("x^2^", "2").verticalAlignment() == QTextCharFormat::AlignSuperScript);
+    CHECK(format("==a **b** c==", "b").fontWeight() > QFont::Medium && format("==a **b** c==", "b").background().style() != Qt::NoBrush);
+    is("`==a== ~b~ :rocket: $x$`\n\n```\n==a== [^1] <!-- c -->\n- [ ] code\n```", "==a== ~b~ :rocket: $x$\n==a== [^1] <!-- c -->\n- [ ] code");
+    is("a == b == c ~5 ^ $5 and $6 10:30:45", "a == b == c ~5 ^ $5 and $6 10:30:45");
+    is("[x](https://a.b/~c~?q==1==) https://a.b/~c~/x^2^", "x https://a.b/~c~/x^2^");
+    is("<u>u</u> <kbd>Ctrl</kbd> <span style=\"color:#c0392b\">red **b**</span> a<!-- no\nno -->z", "u Ctrl red b a\nz");
+    CHECK(format("<span style=\"color:#c0392b\">red</span>", "red").foreground().color() == QColor("#c0392b") && format("<u>uu</u>", "uu").fontUnderline());
+    is("<u>open\n\nnext", "open\nnext");
+    CHECK(!format("<u>open\n\nnext", "next").fontUnderline());
+
+    // Checkboxes know their line; code is no checkbox.
+    CHECK(format("# T\n- [ ] a\n```\n- [ ] code\n```\n1. [x] b", "☑").anchorHref() == "qroku-check:5" && format("> - [ ] q", "☐").anchorHref() == "qroku-check:0");
+
+    is("A[^n] b[^n] c[^gone]\n\n[^n]: The *note*\n  goes on", "A1 b1 c[^gone]\n\n1. The note goes on ↩");
+    auto *d = show("A[^n]\n\n## My Title!\n\n## Own {#me}\n\n## My title\n\n[^n]: x");
+    CHECK(Markdown::anchor(*d, "fn-n") > Markdown::anchor(*d, "me") && Markdown::anchor(*d, "my-title") > 0 && Markdown::anchor(*d, "my-title-1") > Markdown::anchor(*d, "me") && Markdown::anchor(*d, "none") < 0);
+    CHECK(!d->toPlainText().contains('{'));
+    is("[TOC]\n\n# A\n\n## B *c*\n\n```\n# no\n```", "A\nB c\nA\nB c\n# no");
+    is("---\ntitle: x\ntags: [a]\n---\nbody", "body");
+    is("---\n\nnot front matter\n\n---", "\n\nnot front matter\n");
+    is("Term\n: Says so\n: Twice", "Term\nSays so\nTwice");
+    is("*[HTML]: Hyper Text\n\nHTML XHTML", "HTML XHTML");
+    CHECK(format("*[HTML]: Hyper Text\n\nHTML", "HTML").anchorHref() == "qroku-abbr:Hyper Text");
+
+    CHECK(text("> [!WARNING]\n> Careful **now**").contains("Warning\nCareful now") && text("> [!tip]- Own title\n> x").contains("Own title\nx"));
+    is("!!! note \"Hey\"\n    in *it*\n\nout", "ℹ️ Hey\nin it\nout");
+    CHECK(show("> [!NOTE]\n> x\n\ny")->find("x").blockFormat().background().style() != Qt::NoBrush && show("> [!NOTE]\n> x\n\ny")->find("y").blockFormat().background().style() == Qt::NoBrush);
+    const QString fold = "<details>\n<summary>More</summary>\n\nin **it**\n\n</details>\n\nafter";
+    CHECK(!text(fold).contains("in it") && text(fold).contains("▸ More") && text(fold).contains("after"));
+    look.toggled = {0};
+    CHECK(text(fold).contains("▾ More\nin it\nafter"));
+    look.toggled = {};
+    look.screen = false;
+    CHECK(text(fold).contains("in it") && format("- [x] a", "☑").anchorHref().isEmpty()); // on paper all of it shows
+    look.screen = true;
+    is("<div align=\"center\">\n\nmid\n\n</div>\n\nx", "mid\nx");
+    CHECK(show("<div align=\"center\">\n\nmid\n\n</div>")->find("mid").blockFormat().alignment() & Qt::AlignHCenter);
+
+    look.width = 100;
+    look.file = [](const QString &) { return QString(TEST_DATA "/../data/emoji/1f680.png"); };
+    for (const char *md : {"![](:/0123456789abcdef0123456789abcdef)", "x ![alt](:/0123456789abcdef0123456789abcdef)", "<img src=\":/0123456789abcdef0123456789abcdef\" width=\"40\">"})
+        CHECK(show(md)->toHtml().contains("1f680.png") && show(md)->toHtml().contains(QString(md).contains("40") ? "width=\"40\"" : "width=\"96\"") || (qWarning("%s", qPrintable(show(md)->toHtml().section("<body", 1))), false));
+    look.width = 0;
+    CHECK(Markdown::math("\\alpha \\leq \\frac{1}{2}") == "α ≤ 1⁄2" && Markdown::math("\\sqrt{a+b}") == "√(a+b)");
+    is("$E = mc^2$ and\n\n$$\n\\int_0^\\infty e^{-x}\\,dx = 1\n$$", "E = mc2 and\n∫0∞ e−x dx = 1");
+    for (const char *odd : {"$$", "<details>", "</details>", "<summary>x", "[^a]: [^a]", "[^a]\n\n[^a]: [^a]", "!!!", "> [!", "==", "~", "^", "<!--", "`", "\\", "$\\frac{$", "$\\sqrt[$", "\uFDD2x\uFDD3\uFDD5q", ": x", "|a|\n|-|", "{#a}", "# {#a}", "<br>", "<center>"}) text(odd); // no crash, no hang
+    assert(!wrong);
+}
+#undef CHECK
+
+static void testBoard()
+{
+    Board::Page page{"grid", {{"pen", {{0, 0}, {10.5, 3}, {20, 30}}, "#ff0000", 3, {}}, {"arrow", {{5, 5}, {90, 40}}, "#00aa00", 2, {}},
+        {"note", {{100, 0}, {280, 140}}, "#fff176", 3, "a <b> & \"c\"\n日本語 " + QString("long ").repeated(30)}, {"text", {{0, 200}, {50, 220}}, "#0000ff", 3, "hi"}}}, back;
+    const QByteArray svg = Board::toSvg(page);
+    assert(Board::fromSvg(svg, back) && back.paper == "grid" && back.items == page.items);
+    QImage image;
+    assert(image.loadFromData(svg, "svg") && image.width() > 300 && image.pixelColor(image.width() - 40, 40) == QColor("#fff176")); // any program sees the note
+    assert(!Board::fromSvg("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", back) && !Board::fromSvg(svg.first(250), back) && back.items == page.items);
+    assert(Board::fromSvg(Board::toSvg({}), back) && back.items.isEmpty());
+}
+
+// Looks, pictures and whiteboards in the store, and across Joplin's format.
+static void testStyle()
+{
+    QTemporaryDir dir;
+    const QString db = dir.filePath("t.sqlite"), files = dir.filePath("resources");
+    QImage photo(40, 20, QImage::Format_RGB32);
+    photo.fill(Qt::red);
+    photo.save(dir.filePath("a.bin"), "PNG");
+    QVariantMap style{{"icon", "🚀"}, {"card", "#ff8800"}, {"back", ""}, {"pattern", "dots"}}, want = style;
+    want.remove("back");
+    QString note;
+    {
+        Store s(db);
+        note = s.newNote(s.newFolder("F"), false);
+        const QString folder = s.folders()[0].toMap()["id"].toString();
+        assert(s.setFolderIcon(folder, "🎨") && s.setFolderIcon(folder, "") && s.folders()[0].toMap()["icon"] == "" && s.setFolderIcon(folder, "📚"));
+        assert(s.setStyle(note, style) && s.note(note)["style"] == want && s.notes("all", "", "title")[0].toMap()["style"] == want);
+        assert(s.setStyle(note, {}) && s.note(note)["style"].toMap().isEmpty() && s.setStyle(note, style));
+        const QString pic = s.addPicture(QUrl::fromLocalFile(dir.filePath("a.bin"))), board = s.addBoard(Board::toSvg({}), "Board");
+        assert(QFile::exists(files + '/' + pic + ".png") && s.addPicture(QUrl::fromLocalFile(db)).isEmpty() && s.addPicture(QUrl::fromLocalFile("/nope.png")).isEmpty());
+        const QString body = "![](:/" + pic + ")\n![b](:/" + board + ")";
+        assert(s.saveNote(note, "N", body) && s.boards(body).size() == 1 && s.boards(body)[0].toMap()["id"] == board);
+        s.dropUnused({pic, board, "../x"});
+        assert(QFile::exists(files + '/' + board + ".svg"));
+        assert(s.saveNote(note, "N", "![](:/" + pic + ")"));
+        s.dropUnused({pic, board});
+        assert(!QFile::exists(files + '/' + board + ".svg") && QFile::exists(files + '/' + pic + ".png"));
+    }
+    assert(Joplin::exportNotes(dir.filePath("x.jex"), Joplin::Format::Jex, db, files).error.isEmpty());
+    QDir().mkpath(dir.filePath("two"));
+    { Store make(dir.filePath("two/t.sqlite")); }
+    assert(Joplin::importNotes(dir.filePath("x.jex"), dir.filePath("two/t.sqlite"), dir.filePath("two/resources"), "I").error.isEmpty());
+    Store t(dir.filePath("two/t.sqlite"));
+    assert(t.note(note)["style"] == want);
+    const auto had = t.folders();
+    assert(std::any_of(had.begin(), had.end(), [](const QVariant &f) { return f.toMap()["icon"] == "📚"; }));
 }
 
 // Two devices and a folder between them.
@@ -289,6 +419,9 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
 
+    testRender();
+    testBoard();
+    testStyle();
     testHtml();
     testForeign();
     testImport();
@@ -296,10 +429,6 @@ int main(int argc, char *argv[])
 
     // Markdown
     const QString md = "# T\n- [ ] a\n```\n- [ ] code\n```\n1. [x] b\n\nend";
-    const QString p = Markdown::preview(md);
-    assert(p.contains("- [☐\uFE0E](qroku-check:1) a"));
-    assert(p.contains("```\n- [ ] code\n```")); // code stays as written
-    assert(p.contains("1. [☑\uFE0E](qroku-check:5) b"));
     assert(Markdown::toggleCheckbox(md, 1).contains("- [x] a"));
     assert(Markdown::toggleCheckbox(Markdown::toggleCheckbox(md, 5), 5) == md);
     assert(Markdown::toggleCheckbox(md, 0) == md && Markdown::toggleCheckbox(md, 99) == md);
