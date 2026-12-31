@@ -48,10 +48,6 @@
         <translation>Lampiran yang berkasnya tidak ada di arsip: %1</translation>
     </message>
     <message>
-        <source>Skipped, because they are locked, encrypted or damaged: %1. Keep the JEX file.</source>
-        <translation>Dilewati karena terkunci, terenkripsi, atau rusak: %1. Simpan berkas JEX-nya.</translation>
-    </message>
-    <message>
         <source>Import finished</source>
         <translation>Impor selesai</translation>
     </message>
@@ -122,14 +118,6 @@
     <message>
         <source>Export a JEX file</source>
         <translation>Ekspor berkas JEX</translation>
-    </message>
-    <message>
-        <source>All of it in one file, for Joplin or to keep safe. The trash is left out.</source>
-        <translation>Semuanya dalam satu berkas, untuk Joplin atau cadangan. Isi sampah tidak disertakan.</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Simpan sebagai…</translation>
     </message>
     <message>
         <source>Empty the trash</source>
@@ -278,6 +266,166 @@
     <message>
         <source>Preview</source>
         <translation>Pratinjau</translation>
+    </message>
+    <message>
+        <source>Conflicts</source>
+        <translation>Konflik</translation>
+    </message>
+    <message>
+        <source>Choose the sync folder</source>
+        <translation>Pilih folder sinkron</translation>
+    </message>
+    <message>
+        <source>The open note was deleted on another device</source>
+        <translation>Catatan yang terbuka dihapus di perangkat lain</translation>
+    </message>
+    <message>
+        <source>Import a folder</source>
+        <translation>Impor folder</translation>
+    </message>
+    <message>
+        <source>Import a file</source>
+        <translation>Impor berkas</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Catatan</translation>
+    </message>
+    <message>
+        <source>Export to a folder</source>
+        <translation>Ekspor ke folder</translation>
+    </message>
+    <message>
+        <source>Save as PDF</source>
+        <translation>Simpan sebagai PDF</translation>
+    </message>
+    <message>
+        <source>Save as HTML</source>
+        <translation>Simpan sebagai HTML</translation>
+    </message>
+    <message>
+        <source>Changed on two devices: %1. The version from here is in “%2”.</source>
+        <translation>Diubah di dua perangkat: %1. Versi dari sini ada di “%2”.</translation>
+    </message>
+    <message>
+        <source>Not synchronised: %1</source>
+        <translation>Tidak tersinkron: %1</translation>
+    </message>
+    <message>
+        <source>Synchronised: %1 sent, %2 received</source>
+        <translation>Tersinkron: %1 dikirim, %2 diterima</translation>
+    </message>
+    <message>
+        <source>Skipped, because they are locked, encrypted or damaged: %1. Keep the original.</source>
+        <translation>Dilewati, karena terkunci, terenkripsi, atau rusak: %1. Simpan berkas aslinya.</translation>
+    </message>
+    <message>
+        <source>Note saved</source>
+        <translation>Catatan disimpan</translation>
+    </message>
+    <message>
+        <source>Synchronising…</source>
+        <translation>Menyinkronkan…</translation>
+    </message>
+    <message>
+        <source>Not synchronised</source>
+        <translation>Tidak tersinkron</translation>
+    </message>
+    <message>
+        <source>Synchronise</source>
+        <translation>Sinkronkan</translation>
+    </message>
+    <message>
+        <source>Synchronisation</source>
+        <translation>Sinkronisasi</translation>
+    </message>
+    <message>
+        <source>Sync folder</source>
+        <translation>Folder sinkron</translation>
+    </message>
+    <message>
+        <source>A folder that Joplin (“File system”) and other devices use too. The notes on both sides are merged.</source>
+        <translation>Folder yang juga dipakai Joplin (“Sistem berkas”) dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Berhenti</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Pilih…</translation>
+    </message>
+    <message>
+        <source>Synchronised</source>
+        <translation>Tersinkron</translation>
+    </message>
+    <message>
+        <source>Last time: %1</source>
+        <translation>Terakhir: %1</translation>
+    </message>
+    <message>
+        <source>Runs after every change and every 5 minutes.</source>
+        <translation>Berjalan setelah setiap perubahan dan tiap 5 menit.</translation>
+    </message>
+    <message>
+        <source>Import and export</source>
+        <translation>Impor dan ekspor</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Impor</translation>
+    </message>
+    <message>
+        <source>From Joplin (JEX), Evernote (ENEX), Markdown, HTML or plain text.</source>
+        <translation>Dari Joplin (JEX), Evernote (ENEX), Markdown, HTML, atau teks biasa.</translation>
+    </message>
+    <message>
+        <source>From Joplin (JEX or RAW), Evernote (ENEX), Obsidian, Markdown with or without front matter, HTML or plain text. A folder&apos;s subfolders become notebooks.</source>
+        <translation>Dari Joplin (JEX atau RAW), Evernote (ENEX), Obsidian, Markdown dengan atau tanpa front matter, HTML, atau teks biasa. Subfolder menjadi buku catatan.</translation>
+    </message>
+    <message>
+        <source>File…</source>
+        <translation>Berkas…</translation>
+    </message>
+    <message>
+        <source>Folder…</source>
+        <translation>Folder…</translation>
+    </message>
+    <message>
+        <source>Export everything</source>
+        <translation>Ekspor semuanya</translation>
+    </message>
+    <message>
+        <source>All of it in one file, for Joplin or to keep safe.</source>
+        <translation>Semuanya dalam satu berkas, untuk Joplin atau cadangan.</translation>
+    </message>
+    <message>
+        <source>Goes to a new folder in the one you choose.</source>
+        <translation>Masuk ke folder baru di dalam folder yang kamu pilih.</translation>
+    </message>
+    <message>
+        <source>The trash is left out.</source>
+        <translation>Isi sampah tidak disertakan.</translation>
+    </message>
+    <message>
+        <source>A single note: its ⋮ menu.</source>
+        <translation>Satu catatan saja: lewat menu ⋮ di catatan itu.</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Ekspor…</translation>
+    </message>
+    <message>
+        <source>Save as PDF…</source>
+        <translation>Simpan sebagai PDF…</translation>
+    </message>
+    <message>
+        <source>Save as HTML…</source>
+        <translation>Simpan sebagai HTML…</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -436,20 +584,12 @@
         <translation>Merah muda</translation>
     </message>
     <message>
-        <source>Joplin</source>
-        <translation>Joplin</translation>
-    </message>
-    <message>
         <source>Exporting…</source>
         <translation>Mengekspor…</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>Tutup</translation>
-    </message>
-    <message>
-        <source>Import a JEX file</source>
-        <translation>Impor berkas JEX</translation>
     </message>
     <message>
         <source>Uses your desktop&apos;s colour scheme: background, text and accent.</source>
@@ -518,14 +658,6 @@
     <message>
         <source>Pick any accent colour</source>
         <translation>Pilih warna aksen apa saja</translation>
-    </message>
-    <message>
-        <source>Notes, notebooks, tags and attachments exported from Joplin.</source>
-        <translation>Catatan, buku, tag, dan lampiran yang diekspor dari Joplin.</translation>
-    </message>
-    <message>
-        <source>Choose a file…</source>
-        <translation>Pilih berkas…</translation>
     </message>
     <message>
         <source>Markdown</source>
@@ -628,12 +760,20 @@
         <translation>Tidak ada berkas yang cocok</translation>
     </message>
     <message>
+        <source>No folders in here</source>
+        <translation>Tidak ada folder di sini</translation>
+    </message>
+    <message>
         <source>File</source>
         <translation>Berkas</translation>
     </message>
     <message>
         <source>Open</source>
         <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Choose this folder</source>
+        <translation>Pilih folder ini</translation>
     </message>
     <message>
         <source>Address</source>

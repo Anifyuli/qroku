@@ -10,7 +10,7 @@ if(NOT ANDROID)
 endif()
 qt_standard_project_setup(REQUIRES 6.9)
 
-qt_add_executable(qroku src/main.cpp src/shell.cpp src/store.cpp src/joplin.cpp src/markdown.cpp src/richtext.cpp)
+qt_add_executable(qroku src/main.cpp src/shell.cpp src/store.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/markdown.cpp src/richtext.cpp)
 file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS data/icons/*.svg)
 qt_add_qml_module(qroku URI Qroku QML_FILES Main.qml
     RESOURCES data/qroku.svg data/fonts/Roboto.ttf data/fonts/OFL.txt ${ICONS})
@@ -40,12 +40,12 @@ install(FILES data/qroku.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/
 install(FILES data/icons/qroku-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
 
 enable_testing()
-add_executable(store_test tests/store_test.cpp src/store.cpp src/joplin.cpp src/markdown.cpp)
+add_executable(store_test tests/store_test.cpp src/store.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/markdown.cpp)
 target_compile_definitions(store_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(store_test PRIVATE Qt6::Core Qt6::Sql)
+target_link_libraries(store_test PRIVATE Qt6::Gui Qt6::Sql)
 target_compile_options(store_test PRIVATE -UNDEBUG) # the test is asserts: keep them in Release builds too
 add_test(NAME store_test COMMAND store_test)
 add_executable(rich_test tests/rich_test.cpp src/richtext.cpp src/markdown.cpp)
 target_link_libraries(rich_test PRIVATE Qt6::Quick)
 add_test(NAME rich_test COMMAND rich_test)
-set_tests_properties(rich_test PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(store_test rich_test PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

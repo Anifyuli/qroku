@@ -22,6 +22,7 @@ ApplicationWindow {
     // Three panes, two with the notebooks in a drawer, or one at a time (phones).
     readonly property bool wide: width >= 1000
     readonly property bool narrow: width < 680
+    readonly property bool phone: Qt.platform.os === "android" // where apps see documents, not folders
 
     // Android draws the keyboard over the window: keep the editor above it.
     readonly property real keyboard: Qt.platform.os === "android" && Qt.inputMethod.visible
@@ -37,6 +38,8 @@ ApplicationWindow {
     readonly property bool open: note.id !== undefined
     property bool settingsOpen: false // the page in place of the notes; the open note stays open
     property bool dirty: false
+    property string savedTitle: "" // the open note's text as it was last read or written
+    property string savedBody: ""
     property bool loading: false
     property string freshId: "" // a note just made: dropped again if left empty
     property bool closeAnyway: false
@@ -75,7 +78,9 @@ ApplicationWindow {
         saveTimer.stop()
         richSave()
         if (!dirty) return true
-        if (!store.saveNote(note.id, titleField.text, body.text)) return false
+        if (!store.saveEdited(note.id, titleField.text, body.text, savedTitle, savedBody, qsTr("Conflicts"))) return false
+        savedTitle = titleField.text
+        savedBody = body.text
         dirty = false
         return true
     }
@@ -95,15 +100,50 @@ ApplicationWindow {
         if (!leave()) return
         const n = store.note(id)
         if (n.id === undefined) return
+        fill(n)
+    }
+    function fill(n, cursor = 0) {
         loading = true
-        titleField.text = n.title
-        body.text = n.body
-        body.cursorPosition = 0
+        titleField.text = savedTitle = n.title
+        body.text = savedBody = n.body
+        body.cursorPosition = Math.min(cursor, body.length)
         loading = false
         dirty = false
         note = n
         if (mode === "rich") richLoad()
     }
+
+    // ---- synchronising
+    readonly property bool syncing: store.busy === "sync"
+    property string syncError: ""
+    property bool syncAsked: false // by hand, so say how it went
+    function sync(asked) {
+        if (!syncSet.folder || !store.ready) return
+        if (store.busy) { syncTimer.restart(); return }
+        flush()
+        syncTimer.stop()
+        syncAsked = asked
+        store.sync(syncSet.folder, qsTr("Conflicts"))
+    }
+    function chooseSyncFolder() {
+        pick({mode: "folder", title: qsTr("Choose the sync folder"), then: (url) => { store.resetSync(url); syncSet.last = 0; syncSet.folder = url; sync(true) }})
+    }
+    // A sync may have changed the open note, or removed it.
+    function pull() {
+        if (!open || !flush()) return
+        const n = store.note(note.id)
+        if (n.id === undefined) { note = {}; freshId = ""; toast(qsTr("The open note was deleted on another device")) }
+        else if (n.title !== titleField.text || n.body !== body.text) fill(n, body.cursorPosition)
+        else note = n
+    }
+    Settings {
+        id: syncSet
+        category: "sync"
+        property string folder: ""
+        property double last: 0 // ms since the epoch
+    }
+    Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
+    Timer { interval: 300000; repeat: true; running: syncSet.folder !== ""; onTriggered: win.sync(false) }
     function refreshNote() { if (open) note = store.note(note.id) }
     function create(todo) {
         if (!leave()) return
@@ -126,6 +166,40 @@ ApplicationWindow {
         if (store.setDone(id, done)) refreshNote()
     }
 
+    // Asks for a file or a folder, in the desktop's dialog or Qroku's own. o: {mode: "open", "save" or "folder",
+    // title, filters: [[label, [patterns]]…], name and suffix for "save", then: called with the URL}
+    function pick(o) {
+        if (look.fileChooser === "qroku" && !phone) { chooser.ask(o); return }
+        const native_ = o.mode === "folder" ? folderPicker : filePicker
+        native_.title = o.title
+        native_.then = o.then
+        if (o.mode !== "folder") {
+            filePicker.fileMode = o.mode === "save" ? FileDialog.SaveFile : FileDialog.OpenFile
+            filePicker.defaultSuffix = o.suffix ?? ""
+            // Android knows no type for .jex and would grey the files out.
+            filePicker.nameFilters = phone ? [] : o.filters.map(f => f[0] + " (" + f[1].join(" ") + ")")
+            if (o.name) filePicker.selectedFile = StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/" + encodeURIComponent(o.name)
+        }
+        native_.open()
+    }
+    function importFrom(mode) {
+        pick({mode: mode, title: mode === "folder" ? qsTr("Import a folder") : qsTr("Import a file"),
+              filters: [[qsTr("Notes"), ["*.jex", "*.tar", "*.enex", "*.md", "*.markdown", "*.html", "*.htm", "*.txt"]], [qsTr("All files"), ["*"]]],
+              then: (url) => store.importNotes(url, qsTr("Imported"))})
+    }
+    function exportAll(format) {
+        if (!flush()) return
+        pick({mode: format === "jex" ? "save" : "folder", title: format === "jex" ? qsTr("Export a JEX file") : qsTr("Export to a folder"),
+              name: "qroku-" + new Date().toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd") + ".jex", suffix: "jex", filters: [[qsTr("Joplin archives"), ["*.jex"]]],
+              then: (url) => store.exportNotes(url, format)})
+    }
+    function exportNote(format) {
+        if (!flush()) return
+        const id = note.id, name = (titleField.text.trim() || qsTr("Untitled")).replace(/[\x00-\x1f<>:"\/\\|?*]+/g, "_").replace(/^[. ]+|[. ]+$/g, "").slice(0, 60)
+        pick({mode: "save", title: format === "pdf" ? qsTr("Save as PDF") : qsTr("Save as HTML"), name: (name || qsTr("Untitled")) + "." + format, suffix: format,
+              filters: [[format.toUpperCase(), ["*." + format]]], then: (url) => store.exportNotes(url, format, id)})
+    }
+
     function toast(msg) {
         snackLabel.text = msg
         snack.open()
@@ -134,19 +208,28 @@ ApplicationWindow {
 
     Connections {
         target: store
-        function onChanged() { Qt.callLater(win.reload) }
+        function onChanged() { Qt.callLater(win.reload); if (syncSet.folder) syncTimer.restart() }
+        function onSynced(r) {
+            win.syncError = r.error
+            if (!r.error) syncSet.last = Date.now()
+            if (r.changed) win.pull()
+            if (r.conflicts) win.toast(qsTr("Changed on two devices: %1. The version from here is in “%2”.").arg(r.conflicts).arg(qsTr("Conflicts")))
+            else if (win.syncAsked) win.toast(r.error ? qsTr("Not synchronised: %1").arg(r.error) : qsTr("Synchronised: %1 sent, %2 received").arg(r.uploaded + r.removedThere).arg(r.downloaded + r.removedHere))
+        }
         function onImported(r) {
             if (r.error) { report.show(qsTr("Nothing was imported"), r.error); return }
             const lines = [qsTr("Notes: %1").arg(r.notes), qsTr("Notebooks: %1").arg(r.folders), qsTr("Tags: %1").arg(r.tags), qsTr("Attachments: %1").arg(r.resources)]
             if (r.kept) lines.push("", qsTr("Already here and left as they are: %1").arg(r.kept))
             if (r.missing) lines.push("", qsTr("Attachments whose file is not in the archive: %1").arg(r.missing))
-            if (r.skipped) lines.push("", qsTr("Skipped, because they are locked, encrypted or damaged: %1. Keep the JEX file.").arg(r.skipped))
+            if (r.skipped) lines.push("", qsTr("Skipped, because they are locked, encrypted or damaged: %1. Keep the original.").arg(r.skipped))
             report.show(qsTr("Import finished"), lines.join("\n"))
         }
         function onExported(r) {
             if (r.error) { report.show(qsTr("Nothing was exported"), r.error); return }
             const lines = [qsTr("Notes: %1").arg(r.notes), qsTr("Notebooks: %1").arg(r.folders), qsTr("Tags: %1").arg(r.tags), qsTr("Attachments: %1").arg(r.resources)]
             if (r.missing) lines.push("", qsTr("Attachments whose file is missing: %1").arg(r.missing))
+            if (r.where) lines.push("", r.where)
+            else if (r.notes === 1 && !r.folders && !r.missing) { win.toast(qsTr("Note saved")); return }
             report.show(qsTr("Export finished"), lines.join("\n"))
         }
         function onFailed(message) { win.toast(qsTr("Could not reach your notes: %1").arg(message)) }
@@ -198,12 +281,13 @@ ApplicationWindow {
         function onQuitRequested() { win.quit() }
     }
     Component.onCompleted: {
-        if (store.ready) reload()
+        if (store.ready) { reload(); sync(false) }
         else broken.open()
     }
 
     Shortcut { sequences: [StandardKey.New]; onActivated: win.create(false) }
     Shortcut { sequence: "Ctrl+T"; onActivated: win.create(true) }
+    Shortcut { sequence: "Ctrl+S"; enabled: syncSet.folder !== ""; onActivated: win.sync(true) }
     Shortcut { sequences: [StandardKey.Find]; onActivated: { win.settingsOpen = false; if (!win.narrow || win.leave()) search.forceActiveFocus() } }
     Shortcut { sequence: "Ctrl+E"; enabled: win.open && !win.settingsOpen; onActivated: win.nextMode() }
     Shortcut { sequences: [StandardKey.Bold]; enabled: win.writer.activeFocus; onActivated: win.format("bold") }
@@ -690,6 +774,13 @@ ApplicationWindow {
             }
         }
         NavItem { text: qsTr("Trash"); target: "trash"; name: "delete"; Layout.fillWidth: true }
+        NavItem {
+            visible: syncSet.folder !== ""
+            text: win.syncing ? qsTr("Synchronising…") : win.syncError ? qsTr("Not synchronised") : qsTr("Synchronise")
+            name: "sync"
+            Layout.fillWidth: true
+            onClicked: win.sync(true)
+        }
         NavItem { text: qsTr("Settings"); name: win.settingsOpen ? "settings_fill" : "settings"; current: win.settingsOpen; Layout.fillWidth: true; onClicked: win.openSettings() }
     }
 
@@ -923,20 +1014,65 @@ ApplicationWindow {
                                 Switch { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked; Accessible.name: qsTr("Keep running in the system tray") }
                             }
                         }
-                        SectionLabel { text: qsTr("Joplin") }
+                        SectionLabel { text: qsTr("Synchronisation"); visible: !win.phone }
+                        Card {
+                            visible: !win.phone // apps cannot reach shared folders there
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 20
+                                SettingRow {
+                                    title: qsTr("Sync folder")
+                                    subtitle: syncSet.folder ? shell.toPath(syncSet.folder)
+                                                           : qsTr("A folder that Joplin (“File system”) and other devices use too. The notes on both sides are merged.")
+                                    Row {
+                                        spacing: 8
+                                        ActionButton { visible: syncSet.folder !== ""; kind: "outline"; text: qsTr("Stop"); enabled: !win.syncing; onClicked: { syncSet.folder = ""; win.syncError = "" } }
+                                        ActionButton { text: qsTr("Choose…"); enabled: store.ready && !store.busy; onClicked: win.chooseSyncFolder() }
+                                    }
+                                }
+                                SettingRow {
+                                    visible: syncSet.folder !== ""
+                                    title: win.syncing ? qsTr("Synchronising…") : win.syncError ? qsTr("Not synchronised") : qsTr("Synchronised")
+                                    subtitle: win.syncError || (syncSet.last ? qsTr("Last time: %1").arg(new Date(syncSet.last).toLocaleString(Qt.locale(), Locale.ShortFormat)) + ". " : "") + qsTr("Runs after every change and every 5 minutes.")
+                                    ActionButton { text: qsTr("Synchronise"); enabled: store.ready && !store.busy; onClicked: win.sync(true) }
+                                }
+                            }
+                        }
+                        SectionLabel { text: qsTr("Import and export") }
                         Card {
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 20
                                 SettingRow {
-                                    title: qsTr("Import a JEX file")
-                                    subtitle: qsTr("Notes, notebooks, tags and attachments exported from Joplin.")
-                                    ActionButton { text: qsTr("Choose a file…"); enabled: store.ready && !store.busy; onClicked: look.fileChooser === "qroku" ? chooser.ask(false) : jexDialog.open() }
+                                    title: qsTr("Import")
+                                    subtitle: win.phone ? qsTr("From Joplin (JEX), Evernote (ENEX), Markdown, HTML or plain text.")
+                                                    : qsTr("From Joplin (JEX or RAW), Evernote (ENEX), Obsidian, Markdown with or without front matter, HTML or plain text. A folder's subfolders become notebooks.")
+                                    Row {
+                                        spacing: 8
+                                        ActionButton { text: qsTr("File…"); enabled: store.ready && !store.busy; onClicked: win.importFrom("open") }
+                                        ActionButton { text: qsTr("Folder…"); visible: !win.phone; enabled: store.ready && !store.busy; onClicked: win.importFrom("folder") }
+                                    }
                                 }
                                 SettingRow {
-                                    title: qsTr("Export a JEX file")
-                                    subtitle: qsTr("All of it in one file, for Joplin or to keep safe. The trash is left out.")
-                                    ActionButton { text: qsTr("Save as…"); enabled: store.ready && !store.busy; onClicked: if (win.flush()) exportDialog.ask() }
+                                    title: qsTr("Export everything")
+                                    subtitle: (exportFormat.currentValue === "jex" ? qsTr("All of it in one file, for Joplin or to keep safe.") : qsTr("Goes to a new folder in the one you choose."))
+                                              + " " + qsTr("The trash is left out.") + (win.phone ? "" : " " + qsTr("A single note: its ⋮ menu."))
+                                    Row {
+                                        spacing: 8
+                                        ComboBox {
+                                            id: exportFormat
+                                            visible: !win.phone
+                                            width: win.sp(win.narrow ? 184 : 220)
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            textRole: "label"
+                                            valueRole: "code"
+                                            Accessible.name: qsTr("Format")
+                                            model: [{label: "PDF", code: "pdf"}, {label: "HTML", code: "html"}, {label: "Markdown", code: "md"}, {label: "Markdown + front matter", code: "frontmatter"},
+                                                    {label: "JEX (Joplin)", code: "jex"}, {label: "RAW (Joplin)", code: "raw"}]
+                                            Component.onCompleted: if (win.phone) currentIndex = 4
+                                        }
+                                        ActionButton { text: qsTr("Export…"); anchors.verticalCenter: parent.verticalCenter; enabled: store.ready && !store.busy; onClicked: win.exportAll(exportFormat.currentValue) }
+                                    }
                                 }
                             }
                         }
@@ -1232,6 +1368,8 @@ ApplicationWindow {
                                 onTriggered: if (win.flush() && store.setTodo(win.note.id, !win.note.todo)) win.refreshNote()
                             }
                             Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; visible: !win.note.trashed; onTriggered: moveDialog.open() }
+                            Action { text: qsTr("Save as PDF…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("pdf") }
+                            Action { text: qsTr("Save as HTML…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("html") }
                             Action {
                                 text: qsTr("Move to the trash")
                                 name: "delete"
@@ -1465,37 +1603,19 @@ ApplicationWindow {
         footer: Options { ActionButton { kind: "outline"; text: qsTr("Quit"); onClicked: Qt.exit(1) } }
     }
 
-    FileDialog {
-        id: jexDialog
-        title: qsTr("Import a JEX file")
-        // Android knows no type for .jex and would grey the files out.
-        nameFilters: Qt.platform.os === "android" ? [] : [qsTr("Joplin archives") + " (*.jex *.tar)", qsTr("All files") + " (*)"]
-        onAccepted: { store.importJex(selectedFile, qsTr("Imported")) }
-    }
-    FileDialog {
-        id: exportDialog
-        title: qsTr("Export a JEX file")
-        fileMode: FileDialog.SaveFile
-        defaultSuffix: "jex"
-        nameFilters: Qt.platform.os === "android" ? [] : [qsTr("Joplin archives") + " (*.jex)"]
-        function fileName() { return "qroku-" + new Date().toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd") + ".jex" }
-        function ask() {
-            if (look.fileChooser === "qroku") { chooser.ask(true); return }
-            selectedFile = StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/" + fileName()
-            open()
-        }
-        onAccepted: store.exportJex(selectedFile)
-    }
+    FileDialog { id: filePicker; property var then; onAccepted: then(selectedFile) }
+    FolderDialog { id: folderPicker; property var then; onAccepted: then(selectedFolder) }
     // Qroku's own file chooser for JEX files, after the one in Kryu.
     ModalDialog {
         id: chooser
-        property bool saving: false
+        property var job: ({mode: "open", filters: [["", ["*"]]]}) // what pick() was given
+        readonly property bool saving: job.mode === "save"
+        readonly property bool folders: job.mode === "folder"
         property bool showHidden: false
         property string path // what the field says: a full path, or a name in the folder shown
-        readonly property var filters: [["*.jex", "*.tar"], ["*"]]
         property string folder: "/"
         // Not Qt's FolderListModel: it cannot enter folders with a # or ? in their names.
-        readonly property var entries: visible ? shell.files(folder, filters[filter.currentIndex], showHidden) : []
+        readonly property var entries: visible ? shell.files(folder, job.filters?.[filter.currentIndex]?.[1] ?? ["*"], showHidden).filter(f => f.dir || !folders) : []
         readonly property bool roomy: width >= win.sp(640)
         readonly property var crumbs: folder.split("/").filter(p => p).reduce((l, p) => l.concat({label: p, path: l[l.length - 1].path.replace(/\/$/, "") + "/" + p}), [{label: "/", path: "/"}])
         readonly property var places: [[StandardPaths.HomeLocation, qsTr("Home"), "home"], [StandardPaths.DesktopLocation, qsTr("Desktop"), "desktop_windows"],
@@ -1503,24 +1623,24 @@ ApplicationWindow {
             [StandardPaths.PicturesLocation, qsTr("Pictures"), "image"]].map(p => ({path: shell.toPath(StandardPaths.writableLocation(p[0])), label: p[1], icon: p[2]}))
             .concat({path: "/", label: qsTr("File system"), icon: "hard_drive"})
         function go(p) { folder = p; if (!saving) path = "" }
-        function ask(save) {
-            saving = save
+        function ask(o) {
+            job = o
             filter.currentIndex = 0
-            path = save ? exportDialog.fileName() : ""
-            folder = places[save ? 2 : 0].path
+            path = o.name && saving ? o.name : ""
+            folder = places[saving ? 2 : 0].path
             open()
         }
         function done() {
+            const then = (p) => { close(); job.then(shell.toUrl(p)) }
+            if (folders) { then(folder); return }
             let p = path.trim()
             if (!p || p.endsWith("/")) return
             if (!p.startsWith("/")) p = folder.replace(/\/$/, "") + "/" + p
-            if (!saving) { close(); store.importJex(shell.toUrl(p), qsTr("Imported")); return }
-            if (!/\.[^\/.]+$/.test(p)) p += ".jex"
-            const save = () => { close(); store.exportJex(shell.toUrl(p)) }
-            if (shell.exists(p)) confirm.ask(qsTr("Replace “%1”?").arg(p.split("/").pop()), qsTr("The file that is there now is lost."), qsTr("Replace"), save)
-            else save()
+            if (saving && !p.toLowerCase().endsWith("." + job.suffix)) p += "." + job.suffix
+            if (saving && shell.exists(p)) confirm.ask(qsTr("Replace “%1”?").arg(p.split("/").pop()), qsTr("The file that is there now is lost."), qsTr("Replace"), () => then(p))
+            else then(p)
         }
-        title: saving ? qsTr("Export a JEX file") : qsTr("Import a JEX file")
+        title: job.title ?? ""
         width: Math.min(win.width - 32, win.sp(900))
         height: Math.min(win.height - 32, win.sp(620))
         contentItem: ColumnLayout {
@@ -1626,19 +1746,20 @@ ApplicationWindow {
                             Label { visible: chooser.roomy; text: file.modelData.modified.toLocaleString(Qt.locale(), Locale.ShortFormat); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12); Layout.preferredWidth: win.sp(120); horizontalAlignment: Text.AlignRight }
                         }
                     }
-                    Label { anchors.centerIn: parent; visible: fileView.count === 0; text: qsTr("No matching files"); color: win.m3.surfaceVariantInk }
+                    Label { anchors.centerIn: parent; visible: fileView.count === 0; text: chooser.folders ? qsTr("No folders in here") : qsTr("No matching files"); color: win.m3.surfaceVariantInk }
                 }
             }
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }
+            Rectangle { visible: !chooser.folders; Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }
             RowLayout {
+                visible: !chooser.folders
                 spacing: 8
                 TextField { Layout.fillWidth: true; Layout.topMargin: 6; text: chooser.path; placeholderText: qsTr("File"); onTextEdited: chooser.path = text; onAccepted: chooser.done() }
-                ComboBox { id: filter; visible: !chooser.saving && chooser.roomy; Layout.topMargin: 6; implicitWidth: win.sp(220); model: [qsTr("Joplin archives"), qsTr("All files")] }
+                ComboBox { id: filter; visible: chooser.job.mode === "open" && chooser.roomy; Layout.topMargin: 6; implicitWidth: win.sp(220); model: (chooser.job.filters ?? []).map(f => f[0]) }
             }
         }
         footer: Options {
             ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: chooser.close() }
-            ActionButton { kind: "filled"; text: chooser.saving ? qsTr("Save") : qsTr("Open"); enabled: chooser.path.trim() !== ""; onClicked: chooser.done() }
+            ActionButton { kind: "filled"; text: chooser.folders ? qsTr("Choose this folder") : chooser.saving ? qsTr("Save") : qsTr("Open"); enabled: chooser.folders || chooser.path.trim() !== ""; onClicked: chooser.done() }
         }
     }
     ModalDialog {

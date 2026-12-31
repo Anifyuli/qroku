@@ -1,6 +1,9 @@
 #include "store.h"
+#include "connection.h"
 #include "joplin.h"
 #include "markdown.h"
+#include "publish.h"
+#include "sync.h"
 #include <QDateTime>
 #include <QFileInfo>
 #include <QHash>
@@ -13,7 +16,7 @@
 static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
 static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
-static const int kSchema = 2;
+static const int kSchema = 3;
 
 Store::Store(const QString &path, QObject *parent) : QObject(parent)
 {
@@ -61,6 +64,10 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
             " size INT NOT NULL DEFAULT 0, created_time INT NOT NULL, updated_time INT NOT NULL,"
             " user_created_time INT NOT NULL, user_updated_time INT NOT NULL, extra TEXT NOT NULL DEFAULT '{}')",
         },
+        { // what sync.cpp knows about each target
+            "CREATE TABLE sync_items (target TEXT NOT NULL, item_id TEXT NOT NULL, item_type INT NOT NULL, sync_time INT NOT NULL, version TEXT NOT NULL,"
+            " PRIMARY KEY (target, item_id)) WITHOUT ROWID",
+        },
     };
     Q_ASSERT(steps.size() == kSchema);
     ok = have == kSchema || transaction([&] {
@@ -105,7 +112,7 @@ bool Store::write(const QString &sql, const QVariantList &args)
 // All of the work or none of it.
 bool Store::transaction(const std::function<bool()> &work)
 {
-    if (!m_db.transaction()) { emit failed(m_db.lastError().text()); return false; }
+    if (!write("BEGIN IMMEDIATE", {})) return false; // at once: a sync may be writing too
     if (work()) {
         if (m_db.commit()) return true;
         emit failed(m_db.lastError().text());
@@ -169,6 +176,11 @@ void Store::inBackground(const QString &what, const std::function<QVariantMap()>
             m_busy.clear();
             emit busyChanged();
             if (what == "export") { emit exported(result); return; }
+            if (what == "sync") {
+                if (result["changed"].toBool()) emit changed();
+                emit synced(result);
+                return;
+            }
             if (result["error"].toString().isEmpty()) emit changed();
             emit imported(result);
         });
@@ -180,22 +192,42 @@ void Store::inBackground(const QString &what, const std::function<QVariantMap()>
 
 static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
 
-void Store::importJex(const QUrl &file, const QString &orphanFolder)
+void Store::importNotes(const QUrl &file, const QString &orphanFolder)
 {
     inBackground("import", [source = path(file), database = m_db.databaseName(), orphanFolder]() -> QVariantMap {
-        const auto r = Joplin::importJex(source, database, QFileInfo(database).path() + "/resources", orphanFolder);
+        const auto r = Joplin::importNotes(source, database, QFileInfo(database).path() + "/resources", orphanFolder);
         return {{"error", r.error}, {"notes", r.notes}, {"folders", r.folders}, {"tags", r.tags}, {"resources", r.resources},
                 {"kept", r.kept}, {"skipped", r.skipped}, {"missing", r.missing}};
     });
 }
 
-void Store::exportJex(const QUrl &file)
+void Store::exportNotes(const QUrl &target, const QString &format, const QString &noteId)
 {
-    inBackground("export", [target = path(file), database = m_db.databaseName()]() -> QVariantMap {
-        const auto r = Joplin::exportJex(target, database, QFileInfo(database).path() + "/resources");
-        return {{"error", r.error}, {"notes", r.notes}, {"folders", r.folders}, {"tags", r.tags}, {"resources", r.resources}, {"missing", r.missing}};
+    static const QHash<QString, Joplin::Format> formats{{"jex", Joplin::Format::Jex}, {"raw", Joplin::Format::Raw}, {"md", Joplin::Format::Markdown},
+        {"frontmatter", Joplin::Format::FrontMatter}, {"html", Joplin::Format::Html}, {"pdf", Joplin::Format::Pdf}};
+    inBackground("export", [=, target = path(target), database = m_db.databaseName(), kind = formats.value(format)]() -> QVariantMap {
+        const QString files = QFileInfo(database).path() + "/resources";
+        const auto r = noteId.isEmpty() ? Joplin::exportNotes(target, kind, database, files) : Joplin::exportNote(noteId, target, kind, database, files);
+        return {{"error", r.error}, {"notes", r.notes}, {"folders", r.folders}, {"tags", r.tags}, {"resources", r.resources}, {"missing", r.missing}, {"where", r.where}};
     });
 }
+
+void Store::sync(const QUrl &folder, const QString &conflictFolder)
+{
+    inBackground("sync", [=, path = path(folder), database = m_db.databaseName()]() -> QVariantMap {
+        Joplin::SyncResult r;
+        try {
+            const auto target = Joplin::folderTarget(path);
+            r = Joplin::sync(*target, "folder:" + path, database, QFileInfo(database).path() + "/resources", conflictFolder);
+        } catch (const Joplin::Failure &f) {
+            r.error = f.message;
+        }
+        return {{"error", r.error}, {"uploaded", r.uploaded}, {"downloaded", r.downloaded}, {"removedThere", r.removedThere}, {"removedHere", r.removedHere},
+                {"conflicts", r.conflicts}, {"skipped", r.skipped}, {"missing", r.missing}, {"changed", r.downloaded + r.removedHere + r.conflicts > 0}};
+    });
+}
+
+void Store::resetSync(const QUrl &folder) { write("DELETE FROM sync_items WHERE target = ?", {"folder:" + path(folder)}); }
 
 // ponytail: LIKE scans every body, and folds case for ASCII only. It finds substrings in any script,
 // which FTS does not; add an FTS5 index when a real collection searches too slowly.
@@ -274,6 +306,34 @@ bool Store::saveNote(const QString &id, const QString &title, const QString &bod
     const qint64 at = now();
     const auto q = query("UPDATE notes SET title = ?, body = ?, updated_time = ?, user_updated_time = ? WHERE id = ? AND (title <> ? OR body <> ?)", {t, b, at, at, id, t, b}, &ok);
     if (ok && q.numRowsAffected() > 0) emit changed();
+    return ok;
+}
+
+bool Store::saveEdited(const QString &id, const QString &title, const QString &body, const QString &oldTitle, const QString &oldBody, const QString &conflictFolder)
+{
+    const auto text = [](const QString &s) { return s.isNull() ? QString("") : s; };
+    bool ok = true;
+    auto same = query("SELECT 1 FROM notes WHERE id = ? AND title = ? AND body = ?", {id, text(oldTitle), text(oldBody)}, &ok);
+    if (!ok) return false;
+    const bool untouched = same.next();
+    same.finish();
+    if (untouched) return saveNote(id, title, body);
+    ok = transaction([&] {
+        const qint64 t = now();
+        const QString folder = Joplin::kConflictFolder;
+        auto here = query("SELECT title, body FROM notes WHERE id = ?", {id}, &ok);
+        if (!ok) return false;
+        const bool exists = here.next();
+        if (exists && here.value(0) == title && here.value(1) == body) return true;
+        here.finish();
+        if (!write("INSERT OR IGNORE INTO folders (id, title, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?)", {folder, conflictFolder, t, t, t, t})
+            || !write("UPDATE folders SET deleted_time = 0, updated_time = ? WHERE id = ? AND deleted_time > 0", {t, folder})) return false;
+        if (!exists) return write("INSERT INTO notes (id, parent_id, title, body, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", {newId(), folder, text(title), text(body), t, t, t, t});
+        return write("INSERT INTO notes (id, parent_id, title, body, is_todo, todo_completed, created_time, updated_time, user_created_time, user_updated_time, extra)"
+                     " SELECT ?, ?, title, body, is_todo, todo_completed, ?, ?, user_created_time, user_updated_time, extra FROM notes WHERE id = ?", {newId(), folder, t, t, id})
+            && write("UPDATE notes SET title = ?, body = ?, updated_time = ?, user_updated_time = ? WHERE id = ?", {text(title), text(body), t, t, id});
+    });
+    if (ok) emit changed();
     return ok;
 }
 

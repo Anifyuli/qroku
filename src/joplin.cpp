@@ -1,6 +1,9 @@
 #include "joplin.h"
+#include "connection.h"
+#include "foreign.h"
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -71,6 +74,68 @@ QString serialize(const Item &item)
     props << "type_: " + QString::number(item.type);
     parts << props.join('\n');
     return parts.join("\n\n");
+}
+
+Item fromRow(int type, const QSqlRecord &row)
+{
+    Item item;
+    item.type = type;
+    if (type == Note) item.props["markup_language"] = "1"; // Markdown, unless "extra" knows better
+    const auto extra = QJsonDocument::fromJson(row.value("extra").toString().toUtf8()).object();
+    for (auto it = extra.begin(); it != extra.end(); ++it) item.props[it.key()] = it.value().toString();
+    for (int i = 0; i < row.count(); ++i) {
+        const QString key = row.fieldName(i), value = row.value(i).toString();
+        if (key == "title") item.title = value.isNull() ? "" : value;
+        else if (key == "body") item.body = value;
+        else if (key.endsWith("d_time") && key != "deleted_time") item.props[key] = QDateTime::fromMSecsSinceEpoch(value.toLongLong(), QTimeZone::UTC).toString(Qt::ISODateWithMs);
+        else if (key != "extra") item.props[key] = value;
+    }
+    return item;
+}
+
+Row toRow(const Item &item)
+{
+    QHash<QString, QString> rest = item.props;
+    Row row;
+    const auto set = [&](const char *column, const QVariant &v) { row.columns << column; row.values << v; };
+    // A null QString would be stored as NULL.
+    const auto text = [&](const char *key) { const QString v = rest.take(key); return v.isNull() ? QString("") : v; };
+    set("id", text("id").toLower());
+    const qint64 created = item.time("created_time"), updated = item.time("updated_time");
+    const qint64 userCreated = item.time("user_created_time"), userUpdated = item.time("user_updated_time");
+    for (const char *key : {"created_time", "updated_time", "user_created_time", "user_updated_time"}) rest.remove(key);
+    set("created_time", created);
+    set("updated_time", updated);
+    set("user_created_time", userCreated ? userCreated : created);
+    set("user_updated_time", userUpdated ? userUpdated : updated);
+    if (item.type != NoteTag) set("title", item.title.isNull() ? "" : item.title);
+    if (item.type == Note) {
+        set("body", item.body.isNull() ? "" : item.body);
+        set("is_todo", text("is_todo").toInt());
+        set("todo_completed", text("todo_completed").toLongLong());
+    }
+    if (item.type == Note || item.type == Folder) {
+        set("parent_id", text("parent_id").toLower());
+        set("deleted_time", text("deleted_time").toLongLong());
+    }
+    if (item.type == NoteTag) {
+        set("note_id", text("note_id").toLower());
+        set("tag_id", text("tag_id").toLower());
+    }
+    if (item.type == Resource) {
+        QString ext = text("file_extension");
+        static const QRegularExpression safe("\\A[A-Za-z0-9_-]{0,20}\\z"); // it becomes part of a path
+        if (!safe.match(ext).hasMatch()) { rest.insert("file_extension", ext); ext = ""; }
+        set("mime", text("mime"));
+        set("file_extension", ext);
+        set("size", text("size").toLongLong());
+    }
+    // What Qroku has no column for is kept for the day it is written back to Joplin.
+    QJsonObject extra;
+    for (auto it = rest.cbegin(); it != rest.cend(); ++it)
+        if (!it.value().isEmpty()) extra.insert(it.key(), it.value());
+    set("extra", QString::fromUtf8(QJsonDocument(extra).toJson(QJsonDocument::Compact)));
+    return row;
 }
 
 // ------------------------------------------------------------------ tar
@@ -197,37 +262,6 @@ QString readTar(QIODevice &in, const std::function<QString(const QString &, qint
 // ------------------------------------------------------------------ import
 
 namespace {
-struct Failure { QString message; };
-
-// A connection of its own, for use in a thread.
-class Connection {
-protected:
-    explicit Connection(const QString &database) : m_name(QUuid::createUuid().toString())
-    {
-        m_db = QSqlDatabase::addDatabase("QSQLITE", m_name);
-        m_db.setDatabaseName(database);
-        if (!m_db.open()) throw Failure{m_db.lastError().text()};
-    }
-    ~Connection()
-    {
-        m_db.rollback(); // does nothing after a commit
-        m_db.close();
-        m_db = {};
-        QSqlDatabase::removeDatabase(m_name);
-    }
-    QSqlQuery exec(const QString &sql, const QVariantList &args = {})
-    {
-        QSqlQuery q(m_db);
-        bool ok = q.prepare(sql);
-        for (const auto &a : args) q.addBindValue(a);
-        if (!ok || !q.exec()) throw Failure{q.lastError().text()};
-        return q;
-    }
-    QSqlDatabase m_db;
-private:
-    QString m_name;
-};
-
 class Importer : Connection {
 public:
     Importer(const QString &database, const QString &resourceDir) : Connection(database), m_files(resourceDir) {}
@@ -240,25 +274,27 @@ public:
         if (!staging.isValid()) throw Failure{staging.errorString()};
 
         // Reading takes long, so it comes first, without locking the database.
-        QFile in(source);
-        if (!in.open(QIODevice::ReadOnly)) throw Failure{in.errorString()};
         QList<Item> items;
         QSet<QString> staged;
-        const QString error = readTar(in, [&](const QString &name, qint64 size, QIODevice &data) -> QString {
+        const auto stage = [&](const QString &id, QIODevice &data) -> QString {
+            QFile out(staging.filePath(id));
+            if (!out.open(QIODevice::WriteOnly)) return out.errorString();
+            for (;;) {
+                const QByteArray part = data.read(1 << 16);
+                if (part.isEmpty()) break;
+                if (out.write(part) != part.size()) return out.errorString(); // disk full
+            }
+            if (!out.flush()) return out.errorString();
+            staged.insert(id);
+            return {};
+        };
+        const auto joplinFile = [&](const QString &name, qint64 size, QIODevice &data) -> QString {
             const QString base = name.section('/', -1);
             const QString id = base.section('.', 0, 0).toLower();
             if (!validId(id)) return {};
             if (name.section('/', -2, -2) == "resources") {
-                QFile out(staging.filePath(id));
-                if (!out.open(QIODevice::WriteOnly)) return out.errorString();
-                for (qint64 left = size; left > 0;) {
-                    const QByteArray part = data.read(qMin<qint64>(left, 1 << 16));
-                    if (part.isEmpty()) return "damaged or incomplete archive";
-                    if (out.write(part) != part.size()) return out.errorString(); // disk full
-                    left -= part.size();
-                }
-                if (!out.flush()) return out.errorString();
-                staged.insert(id);
+                if (const QString error = stage(id, data); !error.isEmpty()) return error;
+                if (QFileInfo(staging.filePath(id)).size() != size) return "damaged or incomplete archive";
             } else if (base.endsWith(".md", Qt::CaseInsensitive)) {
                 auto item = size <= kMaxItem ? parse(QString::fromUtf8(readFully(data, size))) : std::nullopt;
                 const auto on = [&](const char *key) { return item->props.value(key).toInt() != 0; };
@@ -266,9 +302,31 @@ public:
                 else items.append(*item);
             }
             return {};
-        });
+        };
+        QString error;
+        if (isRaw(source)) {
+            for (const char *sub : {"", "/resources"})
+                for (const QFileInfo &f : QDir(source + sub).entryInfoList(QDir::Files, QDir::Name)) {
+                    QFile in(f.filePath());
+                    if (error.isEmpty()) error = in.open(QIODevice::ReadOnly) ? joplinFile(QString(sub).mid(1) + '/' + f.fileName(), f.size(), in) : in.errorString();
+                }
+        } else {
+            QFile in(source);
+            const bool folder = QFileInfo(source).isDir();
+            if (!folder && !in.open(QIODevice::ReadOnly)) throw Failure{in.errorString()};
+            if (!folder && (in.peek(262).mid(257, 5) == "ustar" || source.endsWith(".jex", Qt::CaseInsensitive))) {
+                error = readTar(in, joplinFile);
+            } else {
+                in.close();
+                Foreign f = readForeign(source, stage);
+                error = f.error;
+                items = f.items;
+                m_result.skipped = f.skipped;
+                m_foreign = true;
+            }
+        }
         if (!error.isEmpty()) throw Failure{error};
-        if (items.isEmpty()) throw Failure{m_result.skipped ? "every item in it is locked, encrypted or unknown" : "no Joplin items in it"};
+        if (items.isEmpty()) throw Failure{m_result.skipped ? "nothing in it could be read" : "no notes in it"};
 
         if (!m_db.transaction()) throw Failure{m_db.lastError().text()};
         // Notebooks and tags come before what refers to them.
@@ -281,68 +339,50 @@ public:
     }
 
 private:
+    // Joplin's export to a folder: the same files as in the archive.
+    static bool isRaw(const QString &dir)
+    {
+        if (!QFileInfo(dir).isDir()) return false;
+        for (const QString &name : QDir(dir).entryList({"*.md"}, QDir::Files))
+            if (name.size() == 35 && validId(name.left(32))) return true;
+        return false;
+    }
     bool exists(const QString &table, const QString &id) { return exec("SELECT 1 FROM " + table + " WHERE id = ?", {id}).next(); }
 
     void add(const Item &item, const QTemporaryDir &staging, const QSet<QString> &staged, const QString &orphanFolder)
     {
         static const QHash<int, QString> tables{{Note, "notes"}, {Folder, "folders"}, {Resource, "resources"}, {Tag, "tags"}, {NoteTag, "note_tags"}};
         const QString table = tables[item.type];
-        QHash<QString, QString> rest = item.props;
-        const auto text = [&](const char *key) { const QString v = rest.take(key); return v.isNull() ? QString("") : v; };
-        const QString id = text("id").toLower();
+        const QString id = item.props["id"].toLower();
         if (exists(table, id)) {
             if (item.type != NoteTag) ++m_result.kept;
             return;
         }
-        const qint64 created = item.time("created_time"), updated = item.time("updated_time");
-        const qint64 userCreated = item.time("user_created_time"), userUpdated = item.time("user_updated_time");
-        for (const char *key : {"created_time", "updated_time", "user_created_time", "user_updated_time"}) rest.remove(key);
-        QStringList columns{"id", "created_time", "updated_time", "user_created_time", "user_updated_time"};
-        QVariantList values{id, created, updated, userCreated ? userCreated : created, userUpdated ? userUpdated : updated};
-        const auto set = [&](const char *column, const QVariant &v) { columns << column; values << v; };
-        const QString title = item.title.isNull() ? "" : item.title;
-
+        Row row = toRow(item);
+        const auto cell = [&](const char *column) -> QVariant & { return row.values[row.columns.indexOf(column)]; };
         switch (item.type) {
-        case Note: {
-            QString parent = text("parent_id").toLower();
-            if (!exists("folders", parent)) parent = orphans(orphanFolder);
-            set("parent_id", parent);
-            set("title", title);
-            set("body", item.body.isNull() ? "" : item.body);
-            set("is_todo", text("is_todo").toInt());
-            set("todo_completed", text("todo_completed").toLongLong());
-            set("deleted_time", text("deleted_time").toLongLong());
+        case Note:
+            if (!exists("folders", cell("parent_id").toString())) cell("parent_id") = orphans(orphanFolder);
             ++m_result.notes;
             break;
-        }
         case Folder:
-            set("parent_id", text("parent_id").toLower());
-            set("title", title);
-            set("deleted_time", text("deleted_time").toLongLong());
             ++m_result.folders;
             break;
         case Tag:
-            set("title", title);
+            if (m_foreign) // its id is made up: use the tag of that name, if there is one
+                if (auto q = exec("SELECT id FROM tags WHERE title = ? COLLATE NOCASE", {cell("title")}); q.next()) { m_tags[id] = q.value(0).toString(); return; }
             ++m_result.tags;
             break;
         case NoteTag: {
-            const QString note = text("note_id").toLower(), tag = text("tag_id").toLower();
+            const QString note = cell("note_id").toString(), own = cell("tag_id").toString(), tag = m_tags.value(own, own);
             if (!exists("notes", note) || !exists("tags", tag)) return; // of a note that was skipped
             if (exec("SELECT 1 FROM note_tags WHERE note_id = ? AND tag_id = ?", {note, tag}).next()) return;
-            set("note_id", note);
-            set("tag_id", tag);
+            cell("tag_id") = tag;
             break;
         }
-        case Resource: {
-            QString ext = text("file_extension");
-            static const QRegularExpression safe("\\A[A-Za-z0-9_-]{0,20}\\z"); // it becomes part of a path
-            if (!safe.match(ext).hasMatch()) { rest.insert("file_extension", ext); ext = ""; }
-            set("title", title);
-            set("mime", text("mime"));
-            set("file_extension", ext);
-            set("size", text("size").toLongLong());
+        case Resource:
             if (staged.contains(id)) {
-                const QString to = m_files.filePath(ext.isEmpty() ? id : id + '.' + ext);
+                const QString ext = cell("file_extension").toString(), to = m_files.filePath(ext.isEmpty() ? id : id + '.' + ext);
                 QFile::remove(to); // left over: the database does not know this id
                 if (!QFile::rename(staging.filePath(id), to)) throw Failure{"cannot write " + to};
                 m_moved << to;
@@ -352,13 +392,7 @@ private:
             ++m_result.resources;
             break;
         }
-        }
-        // What Qroku has no column for is kept for the day it is written back to Joplin.
-        QJsonObject extra;
-        for (auto it = rest.cbegin(); it != rest.cend(); ++it)
-            if (!it.value().isEmpty()) extra.insert(it.key(), it.value());
-        set("extra", QString::fromUtf8(QJsonDocument(extra).toJson(QJsonDocument::Compact)));
-        exec("INSERT INTO " + table + " (" + columns.join(", ") + ") VALUES (" + QStringList(columns.size(), "?").join(", ") + ")", values);
+        exec("INSERT INTO " + table + " (" + row.columns.join(", ") + ") VALUES (" + QStringList(row.columns.size(), "?").join(", ") + ")", row.values);
     }
 
     QString orphans(const QString &title)
@@ -375,11 +409,13 @@ private:
     QDir m_files;
     QStringList m_moved;
     QString m_orphans;
+    QHash<QString, QString> m_tags;
+    bool m_foreign = false;
     ImportResult m_result;
 };
 }
 
-ImportResult importJex(const QString &source, const QString &database, const QString &resourceDir, const QString &orphanFolder)
+ImportResult importNotes(const QString &source, const QString &database, const QString &resourceDir, const QString &orphanFolder)
 {
     try {
         return Importer(database, resourceDir).run(source, orphanFolder);
@@ -397,8 +433,23 @@ class Exporter : Connection {
 public:
     Exporter(const QString &database, const QString &resourceDir) : Connection(database), m_files(resourceDir) {}
 
-    ExportResult run(const QString &target)
+    ExportResult run(const QString &target, bool raw)
     {
+        if (raw) {
+            if (!QFileInfo(target).isDir()) throw Failure{"not a folder: " + target};
+            const QString day = "Qroku " + QDate::currentDate().toString(Qt::ISODate) + " RAW";
+            QString name = day;
+            for (int n = 2; !QDir(target).mkdir(name); ++n) {
+                if (!QFileInfo::exists(target + '/' + name) || n > 999) throw Failure{"cannot write to " + target};
+                name = day + " (" + QString::number(n) + ')';
+            }
+            m_raw = target + '/' + name;
+            if (!QDir(m_raw).mkdir("resources") || !m_db.transaction()) throw Failure{"cannot write to " + m_raw};
+            writeAll();
+            m_file.close();
+            m_result.where = m_raw;
+            return m_result;
+        }
         // Android's documents cannot be replaced in one go.
         std::unique_ptr<QFileDevice> out;
         const bool document = target.startsWith("content:");
@@ -452,19 +503,7 @@ private:
     {
         int count = 0;
         for (auto q = exec(sql, args); q.next(); ++count) {
-            Item item;
-            item.type = type;
-            if (type == Note) item.props["markup_language"] = "1"; // Markdown, unless "extra" knows better
-            const QSqlRecord row = q.record();
-            const auto extra = QJsonDocument::fromJson(row.value("extra").toString().toUtf8()).object();
-            for (auto it = extra.begin(); it != extra.end(); ++it) item.props[it.key()] = it.value().toString();
-            for (int i = 0; i < row.count(); ++i) {
-                const QString key = row.fieldName(i), value = row.value(i).toString();
-                if (key == "title") item.title = value.isNull() ? "" : value;
-                else if (key == "body") item.body = value;
-                else if (key.endsWith("d_time") && key != "deleted_time") item.props[key] = QDateTime::fromMSecsSinceEpoch(value.toLongLong(), QTimeZone::UTC).toString(Qt::ISODateWithMs);
-                else if (key != "extra") item.props[key] = value;
-            }
+            const Item item = fromRow(type, q.record());
             const QByteArray text = serialize(item).toUtf8();
             header(item.props["id"] + ".md", text.size());
             put(text);
@@ -475,9 +514,16 @@ private:
     }
 
     void put(const QByteArray &data) { if (m_out->write(data) != data.size()) throw Failure{m_out->errorString()}; }
-    void pad(qint64 size) { put(QByteArray((512 - size % 512) % 512, '\0')); }
+    void pad(qint64 size) { if (m_raw.isEmpty()) put(QByteArray((512 - size % 512) % 512, '\0')); }
     void header(const QString &name, qint64 size)
     {
+        if (!m_raw.isEmpty()) {
+            m_file.close();
+            m_file.setFileName(m_raw + '/' + name);
+            if (!m_file.open(QIODevice::WriteOnly)) throw Failure{m_file.errorString()};
+            m_out = &m_file;
+            return;
+        }
         QByteArray h(512, '\0');
         const auto set = [&](int at, const QByteArray &v) { h.replace(at, v.size(), v); };
         const auto octal = [](qint64 n, int digits) { return QByteArray::number(n, 8).rightJustified(digits, '0'); };
@@ -498,18 +544,22 @@ private:
 
     QDir m_files;
     QFileDevice *m_out = nullptr;
+    QString m_raw; // the folder, when not writing an archive
+    QFile m_file;
     ExportResult m_result;
 };
 }
 
-ExportResult exportJex(const QString &target, const QString &database, const QString &resourceDir)
+static ExportResult exportItems(const QString &target, const QString &database, const QString &resourceDir, bool raw)
 {
     try {
-        return Exporter(database, resourceDir).run(target);
+        return Exporter(database, resourceDir).run(target, raw);
     } catch (const Failure &f) {
         ExportResult r;
         r.error = f.message;
         return r;
     }
 }
+ExportResult exportJex(const QString &target, const QString &database, const QString &resourceDir) { return exportItems(target, database, resourceDir, false); }
+ExportResult exportRaw(const QString &target, const QString &database, const QString &resourceDir) { return exportItems(target, database, resourceDir, true); }
 }

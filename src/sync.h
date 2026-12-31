@@ -1,0 +1,31 @@
+// Synchronisation with a target that the real Joplin can use at the same time.
+#pragma once
+#include "joplin.h"
+#include <memory>
+
+namespace Joplin {
+// Where the files are. Names are Joplin's: "<id>.md", ".resource/<id>", "info.json".
+// Every call throws Failure when the target cannot be reached.
+class Target {
+public:
+    virtual ~Target() = default;
+    // The files in the root with their versions: any text that changes whenever the file does.
+    virtual QHash<QString, QString> list() = 0;
+    virtual bool read(const QString &name, QIODevice &out) = 0; // false if there is no such file
+    // Returns the new version. expected: the version it replaces, "" for a new file; if the file is
+    // no longer at that one, nothing is written and the result is null. A null expected skips the check.
+    virtual QString write(const QString &name, QIODevice &in, const QString &expected) = 0;
+    virtual void remove(const QString &name) = 0; // no error if it is gone already
+};
+std::unique_ptr<Target> folderTarget(const QString &path);
+
+struct SyncResult {
+    QString error;  // what was done until then stays done; the next run goes on from there
+    int uploaded = 0, downloaded = 0, removedThere = 0, removedHere = 0;
+    int conflicts = 0; // notes changed on both sides: the target's is in place, the one from here in conflictFolder
+    int skipped = 0;   // encrypted, locked or unknown: left alone on the target
+    int missing = 0;   // attachments whose file is gone
+};
+// key names the target: what is known about one says nothing about another.
+SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder);
+}

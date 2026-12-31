@@ -27,9 +27,13 @@ Ground rules:
 - [x] Browse by tag
 - [ ] Add and remove tags
 - [x] Write Joplin's item format and export JEX, tested both ways with the real Joplin
-- [ ] Import a RAW folder
-- [ ] Import and export Markdown folders (+ front matter)
-- [ ] Import Evernote (ENEX): text to Markdown, attachments, tags, times, location
+- [x] Import and export a RAW folder
+- [x] Import and export Markdown (+ front matter), files and folders; Obsidian vaults with `[[links]]`
+- [x] Import HTML, plain text and Evernote (ENEX): text to Markdown, attachments, tags, times, location
+- [x] Export to HTML and PDF: everything, or one note from its menu
+- [ ] Import OneNote (`.one`; until then through Joplin), Obsidian's inline `#tags`
+- [ ] Android: import and export of folders (one file at a time works)
+- [ ] Print
 - [ ] Locked and encrypted notes (skipped by the import for now, and counted)
 
 ## Stage 3: attachments (0.3)
@@ -43,10 +47,10 @@ Ground rules:
 The targets are those of Joplin's README: OneDrive, Nextcloud, Dropbox and Joplin Cloud, with end-to-end encryption (stage 5).
 Offline first: all notes are always on the device, and without a target Qroku does everything else.
 See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
-- [ ] Schema: `sync_items`, `deleted_items`
-- [ ] `info.json`: target version, `appMinVersion`, E2EE state; stop with a clear message if not supported yet
-- [ ] SYNC and EXCLUSIVE locks, with refreshing
-- [ ] Local folder target, for automatic tests against the Joplin CLI
+- [x] Schema: `sync_items`; an entry without its item stands for a deletion
+- [x] `info.json`: target version, `appMinVersion`, E2EE state; stop with a clear message if not supported yet
+- [ ] SYNC and EXCLUSIVE locks: only for Joplin Server and Cloud; Joplin 3.7 takes none on file targets
+- [x] Local folder target ("File system"), tested in turns with the Joplin CLI
 - [ ] **OneDrive / Microsoft 365, the main target.** Joplin keeps plain files in `/Apps/Joplin`; Qroku uses the same folder
   - [ ] Needs an app registration of its own at Microsoft (public client, scopes `Files.ReadWrite offline_access`); not Joplin's
   - [ ] Sign in through the browser with OAuth 2 + PKCE; the refresh token in secure storage
@@ -55,17 +59,24 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] Nextcloud, and WebDAV in general
 - [ ] Dropbox (an app registration of its own; check first whether it can reach `/Apps/Joplin`)
 - [ ] Joplin Cloud, through the Joplin Server API: session, `api/items/root:/…:`, `delta` with a cursor, `api/batch_items`, `api/locks`
-- [ ] Attachments (`.resource/`)
-- [ ] Conflicts: a copy goes to a "Conflicts" notebook, nothing is overwritten silently
-- [ ] Unknown items stay untouched on the target
-- [ ] Sync at intervals and after changes; passwords in secure storage (Keystore, Secret Service)
-- [ ] Optional: self-hosted Joplin Server (same API as Joplin Cloud), S3
+- [x] Attachments (`.resource/`)
+- [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
+- [x] Unknown items stay untouched on the target
+- [x] Sync at intervals and after changes
+- [ ] Passwords in secure storage (Keystore, Secret Service)
+- [ ] S3
+- [ ] Self-hosted Joplin Server (same API as Joplin Cloud), also with SAML
 
 ## Stage 5: encryption and history (0.5)
 - [ ] E2EE compatible with Joplin (`readme/dev/spec/e2ee`), for every target
 - [ ] Note history (revisions)
 
 ## Stage 6: comfort (0.6)
+- [ ] Editor options as in Joplin: font size, font family, monospace family, maximum width
+- [ ] Auto-pair braces, parentheses and quotation marks
+- [ ] Rich text: switch for auto-formatting typed Markdown; keep or drop colours when pasting
+- [ ] Spell checking
+- [ ] Markdown editor: show markup rendered on lines without the cursor; edit tables in place
 - [ ] Search filters: `tag:`, `notebook:`, `type:`, `iscompleted:`, `created:`, `updated:`, `any:`
 - [ ] FTS5 index, once searching gets slow
 - [ ] Go to anything (Ctrl+P)

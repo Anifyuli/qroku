@@ -13,7 +13,7 @@ class QThread;
 class Store : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool ready READ ready CONSTANT)
-    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export" or ""
+    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export", "sync" or ""
 public:
     explicit Store(const QString &path, QObject *parent = nullptr);
     ~Store() override;
@@ -34,6 +34,9 @@ public:
 
     // These return false on failure, after failed() told why.
     Q_INVOKABLE bool saveNote(const QString &id, const QString &title, const QString &body);
+    // For an editor that was filled with oldTitle and oldBody. If a sync has changed or removed the note
+    // since, the editor's text is saved all the same, and what the sync brought goes to conflictFolder.
+    Q_INVOKABLE bool saveEdited(const QString &id, const QString &title, const QString &body, const QString &oldTitle, const QString &oldBody, const QString &conflictFolder);
     Q_INVOKABLE bool setTodo(const QString &id, bool todo);
     Q_INVOKABLE bool setDone(const QString &id, bool done);
     Q_INVOKABLE bool moveNote(const QString &id, const QString &folderId);
@@ -44,9 +47,16 @@ public:
     Q_INVOKABLE bool trashFolder(const QString &id); // with everything in it
     Q_INVOKABLE bool emptyTrash();
 
-    // Reads a Joplin archive in the background; imported() tells how it went.
-    Q_INVOKABLE void importJex(const QUrl &file, const QString &orphanFolder);
-    Q_INVOKABLE void exportJex(const QUrl &file); // likewise, with exported()
+    // Reads a file or a folder of any known kind in the background; imported() tells how it went.
+    Q_INVOKABLE void importNotes(const QUrl &file, const QString &orphanFolder);
+    // Likewise, with exported(). format: "jex", "raw", "md", "frontmatter", "html" or "pdf"; target is a
+    // file for "jex" and a folder for the others. With a note's id, only that one as one "html" or "pdf" file.
+    Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QString &noteId = {});
+
+    // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
+    Q_INVOKABLE void sync(const QUrl &folder, const QString &conflictFolder);
+    // Starts anew with a target: both sides are merged, and nothing counts as deleted.
+    Q_INVOKABLE void resetSync(const QUrl &folder);
 
     Q_INVOKABLE QString preview(const QString &body) const;
     Q_INVOKABLE QString toggleCheckbox(const QString &body, int line) const;
@@ -57,6 +67,7 @@ signals:
     void busyChanged();
     void imported(const QVariantMap &result); // Joplin::ImportResult's fields
     void exported(const QVariantMap &result); // Joplin::ExportResult's
+    void synced(const QVariantMap &result);   // Joplin::SyncResult's
 
 private:
     QSqlQuery query(const QString &sql, const QVariantList &args = {}, bool *ok = nullptr);
