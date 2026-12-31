@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Qroku Calmnote</title>
+  <rect width="512" height="512" rx="128" fill="#2A1F4A"/>
+  <!-- lembar catatan -->
+  <path d="M152 88H300L388 176V384a40 40 0 0 1-40 40H152a40 40 0 0 1-40-40V128a40 40 0 0 1 40-40Z" fill="#C3B1F0"/>
+  <path d="M300 88L388 176H324a24 24 0 0 1-24-24Z" fill="#7A62B8"/>
+  <!-- baris dan centang -->
+  <path d="M172 232H328M172 292H288" stroke="#2A1F4A" stroke-width="22" stroke-linecap="round"/>
+  <path d="M172 356l24 24 44-48" fill="none" stroke="#2A1F4A" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

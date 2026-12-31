@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Qroku Calmnote
+GenericName=Notes
+GenericName[id]=Catatan
+Comment=Markdown notes and to-dos
+Comment[id]=Catatan Markdown dan daftar tugas
+Exec=qroku
+Icon=qroku
+Terminal=false
+Categories=Office;Utility;Qt;
+Keywords=notes;markdown;todo;notebook;
+Keywords[id]=catatan;markdown;tugas;buku catatan;
+StartupWMClass=qroku
