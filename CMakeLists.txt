@@ -33,6 +33,13 @@ if(ANDROID)
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
         QT_ANDROID_VERSION_CODE 100) # raise with every release: 0.1.0 = 100, 0.2.0 = 200
+    # For OneDrive. Without it the APK works, but does not offer to synchronise.
+    set(OPENSSL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build/openssl/${CMAKE_ANDROID_ARCH_ABI})
+    if(EXISTS ${OPENSSL_DIR}/libssl_3.so)
+        set_property(TARGET qroku APPEND PROPERTY QT_ANDROID_EXTRA_LIBS ${OPENSSL_DIR}/libcrypto_3.so ${OPENSSL_DIR}/libssl_3.so)
+    else()
+        message(WARNING "No OpenSSL for ${CMAKE_ANDROID_ARCH_ABI}: this APK cannot synchronise. Run ./openssl-android.sh ${CMAKE_ANDROID_ARCH_ABI} and configure again.")
+    endif()
     return()
 endif()
 

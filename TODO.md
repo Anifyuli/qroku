@@ -67,7 +67,9 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
   - [x] Tried with the real OneDrive (personal account), in a trial folder: signing in, sending, sending a change, and nothing to do after that
   - [ ] In turns with Joplin on the real OneDrive
   - [ ] Several requests at a time, for the first sync of a large collection; attachments over 250 MB
-  - [ ] Android: needs OpenSSL in the APK
+  - [x] Android: OpenSSL 3.5 LTS in the APK, built by `openssl-android.sh`; tested on an emulator against a server of our own
+  - [ ] Android with the real OneDrive, on a real phone
+  - [ ] Android: synchronise while the app is not open
   - [x] The folder can be chosen, and Joplin's is looked for, as "Apps" may be translated
   - [ ] Try both personal and work/school accounts
 - [ ] Nextcloud, and WebDAV in general

@@ -79,7 +79,7 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 ## 🚧 Not there yet
 
 - Synchronising with Nextcloud, Dropbox and Joplin Cloud
-- Synchronising on Android
+- Synchronising on Android while the app is not open
 - End-to-end encryption: encrypted targets are refused, not damaged
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
 - Ready-made packages
@@ -99,6 +99,7 @@ $ ./build/qroku
 
 ```console
 $ uvx --from aqtinstall aqt install-qt all_os android 6.12.1 android_arm64_v8a -O ~/Qt
+$ ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370 ./openssl-android.sh arm64-v8a   # to reach OneDrive
 $ ~/Qt/6.12.1/android_arm64_v8a/bin/qt-cmake -S . -B build/android-arm64 -GNinja -DCMAKE_BUILD_TYPE=Release \
       -DQT_HOST_PATH=/usr -DANDROID_SDK_ROOT=$ANDROID_HOME -DANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370
 $ cmake --build build/android-arm64 --target apk

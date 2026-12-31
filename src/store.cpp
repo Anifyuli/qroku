@@ -29,6 +29,10 @@
 #include <QStandardPaths>
 #include <QThread>
 #include <QUuid>
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniObject>
+#endif
 
 static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
 static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
@@ -268,7 +272,17 @@ void Store::exportNotes(const QUrl &target, const QString &format, const QString
 }
 
 static const QString kOneDrive = "onedrive:";
-QString Store::signInFile() const { return QFileInfo(m_db.databaseName()).path() + "/onedrive.json"; }
+QString Store::signInFile() const
+{
+#ifdef Q_OS_ANDROID
+    // Android backs up the app's files to the user's Google account, but not this folder: Context.getNoBackupFilesDir().
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    const QString dir = context.callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;").callObjectMethod<jstring>("getAbsolutePath").toString();
+    return dir + "/onedrive.json";
+#else
+    return QFileInfo(m_db.databaseName()).path() + "/onedrive.json";
+#endif
+}
 QString Store::oneDrive() const { return OneDrive::account(signInFile()).name; }
 bool Store::canSignIn() const { return QSslSocket::supportsSsl(); }
 void Store::stop() { if (m_worker) m_worker->requestInterruption(); }
