@@ -612,6 +612,42 @@
         <translation>Masuk</translation>
     </message>
     <message>
+        <source>This is not an address and bucket that Qroku can use</source>
+        <translation>Alamat dan bucket ini tidak bisa dipakai Qroku</translation>
+    </message>
+    <message>
+        <source>Address, such as s3.eu-west-1.amazonaws.com</source>
+        <translation>Alamat, misalnya s3.eu-west-1.amazonaws.com</translation>
+    </message>
+    <message>
+        <source>Bucket</source>
+        <translation>Bucket</translation>
+    </message>
+    <message>
+        <source>Region (may be empty)</source>
+        <translation>Region (boleh kosong)</translation>
+    </message>
+    <message>
+        <source>Access key</source>
+        <translation>Access key</translation>
+    </message>
+    <message>
+        <source>Secret key (empty: as before)</source>
+        <translation>Secret key (kosong: seperti sebelumnya)</translation>
+    </message>
+    <message>
+        <source>Secret key</source>
+        <translation>Secret key</translation>
+    </message>
+    <message>
+        <source>Force path style</source>
+        <translation>Paksa path style</translation>
+    </message>
+    <message>
+        <source>The same settings as in Joplin. The bucket has to exist, for these notes only.</source>
+        <translation>Setelannya sama seperti di Joplin. Bucket-nya harus sudah ada, dan khusus untuk catatan ini.</translation>
+    </message>
+    <message>
         <source>Address of your Nextcloud</source>
         <translation>Alamat Nextcloud-mu</translation>
     </message>

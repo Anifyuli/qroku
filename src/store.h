@@ -95,7 +95,7 @@ public:
     Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QString &noteId = {});
 
     // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
-    // where: the address of a local folder, "onedrive:" and a path there, or what setWebDav() and signIn() gave.
+    // where: the address of a local folder, "onedrive:" and a path there, or what setWebDav(), setS3() and signIn() gave.
     Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder);
     Q_INVOKABLE void signIn(const QString &server = {}); // in the browser; to OneDrive, a Joplin Server at this address, or "cloud". signedIn() tells how it went
     Q_INVOKABLE void signOut(); // of every target: forgets the sign-ins and passwords
@@ -103,6 +103,9 @@ public:
     // An empty password stands for the one that is kept already, if the address and user are the same.
     Q_INVOKABLE QString setWebDav(const QString &address, bool nextcloud, const QString &folder, const QString &user, const QString &password);
     Q_INVOKABLE QString webDavUser() const;
+    // The same for a bucket on S3; s3() gives back what was set, without the secret key.
+    Q_INVOKABLE QString setS3(const QString &address, const QString &bucket, const QString &region, const QString &key, const QString &secret, bool pathStyle);
+    Q_INVOKABLE QVariantMap s3() const;
     Q_INVOKABLE QString serverUser() const; // on the Joplin Server
     Q_INVOKABLE bool isAddress(const QString &server) const; // whether signIn() can take it
     Q_INVOKABLE void stop(); // what is running in the background, if it can be
@@ -130,6 +133,7 @@ private:
     QString files() const; // the attachments' folder
     QString fileOf(const QString &id, QString *title = nullptr); // "" if it is not here
     QVariantList titles(QSqlQuery &&q);
+    QString signInFolder() const;
     QString signInFile(const QString &name = "onedrive") const;
     QString syncKey(const QString &where) const;
     QSqlDatabase m_db;

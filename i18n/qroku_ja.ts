@@ -1252,6 +1252,42 @@
         <translation>このアドレスは使えません</translation>
     </message>
     <message>
+        <source>This is not an address and bucket that Qroku can use</source>
+        <translation>このアドレスとバケットは使えません</translation>
+    </message>
+    <message>
+        <source>Address, such as s3.eu-west-1.amazonaws.com</source>
+        <translation>アドレス(例:s3.eu-west-1.amazonaws.com)</translation>
+    </message>
+    <message>
+        <source>Bucket</source>
+        <translation>バケット</translation>
+    </message>
+    <message>
+        <source>Region (may be empty)</source>
+        <translation>リージョン(空欄可)</translation>
+    </message>
+    <message>
+        <source>Access key</source>
+        <translation>アクセスキー</translation>
+    </message>
+    <message>
+        <source>Secret key (empty: as before)</source>
+        <translation>シークレットキー(空欄:以前のまま)</translation>
+    </message>
+    <message>
+        <source>Secret key</source>
+        <translation>シークレットキー</translation>
+    </message>
+    <message>
+        <source>Force path style</source>
+        <translation>パス形式を強制</translation>
+    </message>
+    <message>
+        <source>The same settings as in Joplin. The bucket has to exist, for these notes only.</source>
+        <translation>Joplin と同じ設定です。バケットは事前に作成し、このノート専用にしてください。</translation>
+    </message>
+    <message>
         <source>Address of your Nextcloud</source>
         <translation>Nextcloud のアドレス</translation>
     </message>

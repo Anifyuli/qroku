@@ -21,6 +21,13 @@ QString encoded(const QString &path)
     return out.join('/');
 }
 
+QString tagged(QString etag)
+{
+    etag = etag.trimmed();
+    if (etag.startsWith("W/")) etag.remove(0, 2);
+    return etag.isEmpty() || etag.startsWith('"') ? etag : '"' + etag + '"';
+}
+
 void saveSecret(const QString &file, const QJsonObject &o)
 {
     QSaveFile f(file);

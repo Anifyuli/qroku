@@ -23,6 +23,8 @@ private:
 
 void mayGoOn(); // throws if the thread has been asked to stop
 QString encoded(const QString &path); // each part, without a slash at either end
+// An ETag as it goes into If-Match. Some come without quotation marks, some weak: Apache's for a second only, which is no change.
+QString tagged(QString etag);
 // Sign-ins, in a file that only this user can read.
 // ponytail: as Joplin does on Linux. The desktop's keyring (Secret Service) would also keep it from
 // other programs of the same user.

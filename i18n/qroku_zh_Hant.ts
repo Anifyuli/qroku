@@ -1264,6 +1264,42 @@
         <translation>Qroku 無法使用此地址</translation>
     </message>
     <message>
+        <source>This is not an address and bucket that Qroku can use</source>
+        <translation>Qroku 無法使用此地址和儲存桶</translation>
+    </message>
+    <message>
+        <source>Address, such as s3.eu-west-1.amazonaws.com</source>
+        <translation>地址,例如 s3.eu-west-1.amazonaws.com</translation>
+    </message>
+    <message>
+        <source>Bucket</source>
+        <translation>儲存桶</translation>
+    </message>
+    <message>
+        <source>Region (may be empty)</source>
+        <translation>區域(可留空)</translation>
+    </message>
+    <message>
+        <source>Access key</source>
+        <translation>存取金鑰</translation>
+    </message>
+    <message>
+        <source>Secret key (empty: as before)</source>
+        <translation>秘密金鑰(留空則不變)</translation>
+    </message>
+    <message>
+        <source>Secret key</source>
+        <translation>秘密金鑰</translation>
+    </message>
+    <message>
+        <source>Force path style</source>
+        <translation>強制路徑樣式</translation>
+    </message>
+    <message>
+        <source>The same settings as in Joplin. The bucket has to exist, for these notes only.</source>
+        <translation>設定與 Joplin 相同。儲存桶必須已存在,並且只用於這些筆記。</translation>
+    </message>
+    <message>
         <source>Address of your Nextcloud</source>
         <translation>Nextcloud 地址</translation>
     </message>

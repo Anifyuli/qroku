@@ -71,7 +71,7 @@ public:
             a = call("PUT", name, type, &in);
         }
         if (a.status != 200 && a.status != 201 && a.status != 204) fail(a);
-        const QString now = a.etag.isEmpty() ? version(name) : tagged(QString::fromUtf8(a.etag));
+        const QString now = a.etag.isEmpty() ? version(name) : Http::tagged(QString::fromUtf8(a.etag));
         if (now.isEmpty()) throw Failure{"the server did not keep " + name};
         return now;
     }
@@ -96,13 +96,6 @@ private:
         throw Failure{QUrl(m_url).host() + (a.status == 403 ? " does not allow this" : a.status == 423 ? " has locked the file for now" : a.status == 507 ? " has no room left" : QString(" answered %1").arg(a.status))};
     }
 
-    // Tags without quotation marks and weak ones happen. Apache's are weak for a second only: that is no change.
-    static QString tagged(QString etag)
-    {
-        etag = etag.trimmed();
-        if (etag.startsWith("W/")) etag.remove(0, 2);
-        return etag.isEmpty() || etag.startsWith('"') ? etag : '"' + etag + '"';
-    }
     QString version(const QString &name) { const auto one = find(name, 0); return one.isEmpty() ? QString() : *one.cbegin(); }
 
     // The files in the root, or the one called name, with their versions.
@@ -134,7 +127,7 @@ private:
                 else if (tag == u"getcontentlength") { if (const QString s = xml.readElementText(); !s.isEmpty()) size = s; }
             } else if (token == QXmlStreamReader::EndElement && tag == u"response" && !folder && !href.isEmpty()) {
                 // ponytail: without a tag, two changes of the same length within a second look like one
-                const QString v = etag.isEmpty() ? date + '|' + size : tagged(etag);
+                const QString v = etag.isEmpty() ? date + '|' + size : Http::tagged(etag);
                 if (v == "|") throw Failure{"the server does not say when a file was changed"};
                 out.insert(QUrl::fromPercentEncoding(href.section('/', -1).toUtf8()), v);
             }

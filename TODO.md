@@ -74,12 +74,13 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
   - [ ] Try both personal and work/school accounts
 - [x] Nextcloud, and WebDAV in general; tested with Nextcloud 35 (also in turns with the Joplin CLI), Apache and wsgidav
   - [ ] Servers with a certificate of their own making
-- [ ] Dropbox (an app registration of its own; check first whether it can reach `/Apps/Joplin`)
 - [x] Joplin Server and Joplin Cloud: signing in on the server's page, `delta` with a cursor, locks. Tested with Joplin Server 3.8.1, also in turns with the Joplin CLI
   - [ ] Joplin Cloud with a real account
   - [ ] Many small notes at once through `api/batch_items`
   - [ ] New notes in a notebook that someone shares (`share_id`)
-- [ ] Next: S3, then Dropbox
+- [x] S3: Signature Version 4, conditional writes where the service knows them. Tested with SeaweedFS (also in turns with the Joplin CLI) and Versity
+  - [ ] With a real account at Amazon or another provider
+- [ ] Next: Dropbox. Needs an app of our own there with access to the whole Dropbox: Joplin's folder `Apps/Joplin` belongs to Joplin's app
 - [x] Attachments (`.resource/`)
 - [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
 - [x] Unknown items stay untouched on the target

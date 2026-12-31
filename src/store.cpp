@@ -8,6 +8,7 @@
 #include "sync.h"
 #include "webdav.h"
 #include "joplinserver.h"
+#include "s3.h"
 #include <QElapsedTimer>
 #include <QBuffer>
 #include <QClipboard>
@@ -273,16 +274,17 @@ void Store::exportNotes(const QUrl &target, const QString &format, const QString
     });
 }
 
-static const QString kOneDrive = "onedrive:", kWebDav = "webdav:", kServer = "joplin:";
-QString Store::signInFile(const QString &name) const
+static const QString kOneDrive = "onedrive:", kWebDav = "webdav:", kServer = "joplin:", kS3 = "s3:";
+static QString inFolder(const QString &folder, const QString &name) { return folder + '/' + name + ".json"; }
+QString Store::signInFile(const QString &name) const { return inFolder(signInFolder(), name); }
+QString Store::signInFolder() const
 {
 #ifdef Q_OS_ANDROID
     // Android backs up the app's files to the user's Google account, but not this folder: Context.getNoBackupFilesDir().
     const QJniObject context = QNativeInterface::QAndroidApplication::context();
-    const QString dir = context.callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;").callObjectMethod<jstring>("getAbsolutePath").toString();
-    return dir + '/' + name + ".json";
+    return context.callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;").callObjectMethod<jstring>("getAbsolutePath").toString();
 #else
-    return QFileInfo(m_db.databaseName()).path() + '/' + name + ".json";
+    return QFileInfo(m_db.databaseName()).path();
 #endif
 }
 QString Store::oneDrive() const { return OneDrive::account(signInFile()).name; }
@@ -293,6 +295,7 @@ void Store::signOut()
     if (m_busy == "sync" || m_busy == "signin") return;
     QFile::remove(signInFile());
     QFile::remove(signInFile("webdav"));
+    QFile::remove(signInFile("s3"));
     JoplinServer::signOut(signInFile("joplinserver"));
     emit oneDriveChanged();
 }
@@ -315,6 +318,7 @@ void Store::signIn(const QString &server)
 QString Store::syncKey(const QString &where) const
 {
     if (where.startsWith(kWebDav)) return kWebDav + webDavUser() + '@' + where.mid(kWebDav.size());
+    if (where.startsWith(kS3)) return where;
     if (where.startsWith(kServer)) return kServer + JoplinServer::account(signInFile("joplinserver")).id + '@' + where.mid(kServer.size());
     if (!where.startsWith(kOneDrive)) return "folder:" + path(QUrl(where));
     return kOneDrive + OneDrive::account(signInFile()).drive + ':' + where.mid(kOneDrive.size());
@@ -332,18 +336,39 @@ QString Store::setWebDav(const QString &address, bool nextcloud, const QString &
 }
 QString Store::webDavUser() const { return WebDav::login(signInFile("webdav")).user; }
 
+QString Store::setS3(const QString &address, const QString &bucket, const QString &region, const QString &key, const QString &secret, bool pathStyle)
+{
+    const QString url = S3::address(address, bucket), file = signInFile("s3");
+    if (url.isEmpty()) return {};
+    try {
+        const auto had = S3::login(file);
+        S3::save(file, {url, bucket, region, key, secret.isEmpty() && had.url == url && had.key == key ? had.secret : secret, pathStyle});
+    } catch (const Joplin::Failure &f) { emit failed(f.message); return {}; }
+    return kS3 + url + '/' + bucket;
+}
+QVariantMap Store::s3() const
+{
+    const auto l = S3::login(signInFile("s3"));
+    return {{"address", l.url}, {"bucket", l.bucket}, {"region", l.region}, {"key", l.key}, {"pathStyle", l.pathStyle}};
+}
 QString Store::serverUser() const { return JoplinServer::account(signInFile("joplinserver")).name; }
 bool Store::isAddress(const QString &server) const { return !JoplinServer::address(server).isEmpty(); }
 
-static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QString &oneDrive, const QString &webDav, const QString &server)
+static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QString &signIns)
 {
     if (where.startsWith(kServer)) {
+        const QString server = inFolder(signIns, "joplinserver");
         if (JoplinServer::account(server).url != where.mid(kServer.size())) throw Joplin::Failure{"you are not signed in to this server. Set it up again"};
         return JoplinServer::target(server);
     }
-    if (where.startsWith(kOneDrive)) return OneDrive::target(oneDrive, where.mid(kOneDrive.size()));
+    if (where.startsWith(kOneDrive)) return OneDrive::target(inFolder(signIns, "onedrive"), where.mid(kOneDrive.size()));
+    if (where.startsWith(kS3)) {
+        const auto login = S3::login(inFolder(signIns, "s3"));
+        if (login.url + '/' + login.bucket != where.mid(kS3.size())) throw Joplin::Failure{"the keys for this bucket are gone. Set it up again"};
+        return S3::target(login);
+    }
     if (!where.startsWith(kWebDav)) return Joplin::folderTarget(path(QUrl(where)));
-    const auto login = WebDav::login(webDav);
+    const auto login = WebDav::login(inFolder(signIns, "webdav"));
     if (login.url != where.mid(kWebDav.size())) throw Joplin::Failure{"the password for this server is gone. Set it up again"}; // it goes nowhere else
     return WebDav::target(login);
 }
@@ -352,10 +377,10 @@ void Store::sync(const QString &where, const QString &conflictFolder)
 {
     m_done = m_total = 0;
     emit progressed();
-    inBackground("sync", [=, this, key = syncKey(where), oneDrive = signInFile(), webDav = signInFile("webdav"), server = signInFile("joplinserver"), database = m_db.databaseName()]() -> QVariantMap {
+    inBackground("sync", [=, this, key = syncKey(where), signIns = signInFolder(), database = m_db.databaseName()]() -> QVariantMap {
         Joplin::SyncResult r;
         try {
-            const auto target = targetAt(where, oneDrive, webDav, server);
+            const auto target = targetAt(where, signIns);
             QElapsedTimer since;
             r = Joplin::sync(*target, key, database, QFileInfo(database).path() + "/resources", conflictFolder, [&](int done, int total) {
                 if (since.isValid() && since.elapsed() < 80 && done < total) return; // no faster than the eye

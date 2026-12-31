@@ -155,12 +155,13 @@ ApplicationWindow {
     readonly property bool onOneDrive: syncSet.folder.startsWith("onedrive:")
     readonly property bool onWebDav: syncSet.folder.startsWith("webdav:")
     readonly property bool onServer: syncSet.folder.startsWith("joplin:")
+    readonly property bool onS3: syncSet.folder.startsWith("s3:")
     property string signInTo // whose page is open in the browser
     function signIn(server) { signInTo = server === "cloud" ? "Joplin Cloud" : server ? "Joplin Server" : "OneDrive"; store.signIn(server) }
-    readonly property string syncName: onOneDrive ? "OneDrive" : onServer ? (syncSet.folder.endsWith("//api.joplincloud.com") ? "Joplin Cloud" : "Joplin Server") : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
+    readonly property string syncName: onOneDrive ? "OneDrive" : onS3 ? "S3" : onServer ? (syncSet.folder.endsWith("//api.joplincloud.com") ? "Joplin Cloud" : "Joplin Server") : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
     function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else signIn("") }
     function stopSync() {
-        if (onOneDrive || onWebDav || onServer) store.signOut()
+        if (onOneDrive || onWebDav || onServer || onS3) store.signOut()
         syncSet.folder = ""
         syncError = ""
     }
@@ -175,7 +176,7 @@ ApplicationWindow {
     Settings {
         id: syncSet
         category: "sync"
-        property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:" or "joplin:" and an address
+        property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:", "joplin:" or "s3:" and an address
         property double last: 0 // ms since the epoch
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
@@ -1544,6 +1545,7 @@ ApplicationWindow {
                                     title: syncSet.folder ? win.syncName : qsTr("Synchronise with")
                                     subtitle: win.onOneDrive ? syncSet.folder.slice(9) + (store.oneDrive ? "\n" + store.oneDrive : "")
                                             : win.onServer ? (win.syncName === "Joplin Cloud" ? "" : decodeURI(syncSet.folder.slice(7)) + "\n") + store.serverUser()
+                                            : win.onS3 ? decodeURI(syncSet.folder.slice(3))
                                             : win.onWebDav ? decodeURI(syncSet.folder.slice(7)) + "\n" + store.webDavUser()
                                             : syncSet.folder ? shell.toPath(syncSet.folder)
                                             : qsTr("A place that Joplin and other devices use too. The notes on both sides are merged.")
@@ -1560,6 +1562,7 @@ ApplicationWindow {
                                                 Action { text: "OneDrive…"; visible: store.canSignIn; onTriggered: win.chooseOneDrive() }
                                                 Action { text: "Nextcloud…"; onTriggered: webDavDialog.show(true) }
                                                 Action { text: "WebDAV…"; onTriggered: webDavDialog.show(false) }
+                                                Action { text: "S3…"; onTriggered: s3Dialog.show() }
                                                 Action { text: "Joplin Cloud…"; visible: store.canSignIn; onTriggered: win.signIn("cloud") }
                                                 Action { text: "Joplin Server…"; onTriggered: serverDialog.show() }
                                                 Action { text: qsTr("Folder…"); visible: !win.phone; onTriggered: win.chooseSyncFolder() }
@@ -2820,6 +2823,52 @@ ApplicationWindow {
         footer: Options {
             ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: serverDialog.close() }
             ActionButton { kind: "filled"; text: qsTr("Sign in"); enabled: serverAddress.text.trim() !== "" || serverAddress.preeditText !== ""; onClicked: serverDialog.done() }
+        }
+    }
+    ModalDialog {
+        id: s3Dialog
+        function show() {
+            const had = win.onS3 ? store.s3() : {}
+            s3Address.text = had.address ?? ""
+            s3Bucket.text = had.bucket ?? ""
+            s3Region.text = had.region ?? ""
+            s3Key.text = had.key ?? ""
+            s3Path.checked = had.pathStyle ?? false
+            s3Secret.clear()
+            open()
+        }
+        readonly property bool ready: [s3Address, s3Bucket, s3Key].every(f => f.text.trim() !== "") && (s3Secret.text !== "" || win.onS3)
+        function done() {
+            Qt.inputMethod.commit()
+            if (!ready) return
+            const where = store.setS3(s3Address.text, s3Bucket.text.trim(), s3Region.text.trim(), s3Key.text.trim(), s3Secret.text.trim(), s3Path.checked)
+            if (!where) { win.toast(qsTr("This is not an address and bucket that Qroku can use")); return }
+            s3Secret.clear()
+            close()
+            win.syncWith(where)
+        }
+        title: "S3"
+        onOpened: s3Address.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            TextField { id: s3Address; Layout.fillWidth: true; placeholderText: qsTr("Address, such as s3.eu-west-1.amazonaws.com"); inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; onAccepted: s3Bucket.forceActiveFocus() }
+            HttpWarning { address: s3Address.text }
+            RowLayout {
+                spacing: 12
+                TextField { id: s3Bucket; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: qsTr("Bucket"); inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText; onAccepted: s3Region.forceActiveFocus() }
+                TextField { id: s3Region; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: qsTr("Region (may be empty)"); inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText; onAccepted: s3Key.forceActiveFocus() }
+            }
+            TextField { id: s3Key; Layout.fillWidth: true; placeholderText: qsTr("Access key"); inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText; onAccepted: s3Secret.forceActiveFocus() }
+            TextField { id: s3Secret; Layout.fillWidth: true; placeholderText: win.onS3 ? qsTr("Secret key (empty: as before)") : qsTr("Secret key"); echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase; onAccepted: s3Dialog.done() }
+            Switch { id: s3Path; text: qsTr("Force path style"); Layout.fillWidth: true }
+            Label {
+                text: qsTr("The same settings as in Joplin. The bucket has to exist, for these notes only.") + " " + qsTr("The notes there and here are merged.")
+                color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: { s3Secret.clear(); s3Dialog.close() } }
+            ActionButton { kind: "filled"; text: qsTr("Synchronise"); enabled: s3Dialog.ready || s3Secret.preeditText !== ""; onClicked: s3Dialog.done() }
         }
     }
     ModalDialog {
