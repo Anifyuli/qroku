@@ -22,7 +22,7 @@ ApplicationWindow {
     // Three panes, two with the notebooks in a drawer, or one at a time (phones).
     readonly property bool wide: width >= 1000
     readonly property bool narrow: width < 680
-    readonly property bool phone: Qt.platform.os === "android" // where apps see documents, not folders
+    readonly property bool phone: ["android", "ios"].includes(Qt.platform.os) // where apps see documents, not folders
 
     // Android draws the keyboard over the window: keep the editor above it.
     readonly property real keyboard: Qt.platform.os === "android" && Qt.inputMethod.visible
@@ -214,7 +214,8 @@ ApplicationWindow {
     // Asks for a file or a folder, in the desktop's dialog or Qroku's own. o: {mode: "open", "save" or "folder",
     // title, filters: [[label, [patterns]]…], name and suffix for "save", then: called with the URL}
     function pick(o) {
-        if (look.fileChooser === "qroku" && !phone) { chooser.ask(o); return }
+        // iOS has no dialog to save with: ours writes to the app's folder in Files.
+        if (look.fileChooser === "qroku" && !phone || Qt.platform.os === "ios" && o.mode === "save") { chooser.ask(o); return }
         const native_ = o.mode === "folder" ? folderPicker : filePicker
         native_.title = o.title
         native_.then = o.then
@@ -1405,7 +1406,7 @@ ApplicationWindow {
                                 }
                                 SettingRow {
                                     title: qsTr("File chooser")
-                                    visible: Qt.platform.os !== "android"
+                                    visible: !win.phone
                                     subtitle: look.fileChooser === "qroku" ? qsTr("Qroku's own dialog, matching the app's look.") : qsTr("Your desktop's own dialog.")
                                     Segmented {
                                         options: [qsTr("System"), "Qroku"]
@@ -1420,7 +1421,7 @@ ApplicationWindow {
                                                                       : qsTr("Colours are built from the accent below.")
                                     Segmented {
                                         // A phone has no desktop colour scheme.
-                                        readonly property int first: Qt.platform.os === "android" ? 1 : 0
+                                        readonly property int first: win.phone ? 1 : 0
                                         readonly property var values: ["desktop", "system", "light", "dark"].slice(first)
                                         fill: win.narrow
                                         width: fill ? options.room : implicitWidth
@@ -1507,7 +1508,7 @@ ApplicationWindow {
                         SectionLabel { name: "desktop_windows"; text: qsTr("Window"); visible: trayCard.visible }
                         Card {
                             id: trayCard
-                            visible: Qt.platform.os !== "android"
+                            visible: !win.phone
                             SettingRow {
                                 width: parent.width
                                 title: qsTr("Keep running in the system tray")
@@ -2259,7 +2260,7 @@ ApplicationWindow {
                         component Split: Item { width: 9; height: win.sp(48); Rectangle { anchors.centerIn: parent; width: 1; height: win.sp(24); color: win.m3.outlineVariant } }
                         Tool { name: "undo"; tip: qsTr("Undo"); enabled: win.writer.canUndo; onClicked: win.writer.undo() }
                         Tool { name: "redo"; tip: qsTr("Redo"); enabled: win.writer.canRedo; onClicked: win.writer.redo() }
-                        Tool { name: "add_photo_alternate"; tip: qsTr("Add a photo"); onClicked: win.phone ? photoMenu.popup(this, 0, -photoMenu.height) : win.pickPhoto()
+                        Tool { name: "add_photo_alternate"; tip: qsTr("Add a photo"); onClicked: Qt.platform.os === "android" ? photoMenu.popup(this, 0, -photoMenu.height) : win.pickPhoto()
                             FitMenu {
                                 id: photoMenu
                                 Action { text: qsTr("Take a photo"); name: "photo_camera"; onTriggered: if (!shell.takePhoto()) win.toast(qsTr("No camera app found")) }

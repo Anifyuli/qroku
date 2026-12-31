@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 Network Sql Svg LinguistTools)
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT IOS)
     find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets) # the tray icon
     find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
 endif()
@@ -42,6 +42,28 @@ if(ANDROID)
     set_property(TARGET qroku APPEND PROPERTY QT_ANDROID_EXTRA_LIBS ${OPENSSL_DIR}/libcrypto_3.so ${OPENSSL_DIR}/libssl_3.so)
     target_include_directories(qroku PRIVATE ${OPENSSL_DIR}/include)
     target_link_libraries(qroku PRIVATE ${OPENSSL_DIR}/libcrypto_3.so)
+    return()
+endif()
+
+if(IOS)
+    set(ICON_SET ${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets)
+    target_sources(qroku PRIVATE ${ICON_SET})
+    set_source_files_properties(${ICON_SET} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(qroku PROPERTIES
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/ios/Info.plist.in
+        MACOSX_BUNDLE_GUI_IDENTIFIER io.github.anifyuli.qroku
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER io.github.anifyuli.qroku
+        MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+        MACOSX_BUNDLE_BUNDLE_VERSION 100 # as on Android
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+        XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon)
+    # For encryption; the connections use Apple's own TLS.
+    set(OPENSSL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build/openssl/${CMAKE_OSX_SYSROOT})
+    if(NOT EXISTS ${OPENSSL_DIR}/libcrypto.a)
+        message(FATAL_ERROR "No OpenSSL for ${CMAKE_OSX_SYSROOT}. Run ./openssl-ios.sh ${CMAKE_OSX_SYSROOT} and configure again.")
+    endif()
+    target_include_directories(qroku PRIVATE ${OPENSSL_DIR}/include)
+    target_link_libraries(qroku PRIVATE ${OPENSSL_DIR}/libcrypto.a "-framework CoreFoundation")
     return()
 endif()
 

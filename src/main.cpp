@@ -12,7 +12,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QStandardPaths>
-#ifdef Q_OS_ANDROID
+#ifdef QROKU_PHONE
 using App = QGuiApplication;
 #else
 #include <QApplication> // the tray menu is a widget
@@ -27,7 +27,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationVersion(QROKU_VERSION);
     QGuiApplication::setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", "qroku"));
     App app(argc, argv);
-#ifndef Q_OS_ANDROID
+#ifndef QROKU_PHONE
     app.setQuitOnLastWindowClosed(false); // closing goes to the tray; Main.qml quits otherwise
 #endif
     app.setApplicationDisplayName("Qroku Calmnote");
@@ -36,7 +36,7 @@ int main(int argc, char *argv[])
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);
 
-#ifndef Q_OS_ANDROID
+#ifndef QROKU_PHONE
     // One window per collection: two editors on one note would overwrite each other.
     // The socket sits next to the notes, in a folder only this user can reach.
     QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
@@ -67,7 +67,7 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
     engine.loadFromModule("Qroku", "Main");
 
-#ifndef Q_OS_ANDROID
+#ifndef QROKU_PHONE
     QObject::connect(&server, &QLocalServer::newConnection, &app, [&] {
         server.nextPendingConnection()->deleteLater();
         emit shell.showRequested();

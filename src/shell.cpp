@@ -19,15 +19,17 @@
 #include <QStyleHints>
 #include <algorithm>
 #include <cmath>
-#ifndef Q_OS_ANDROID
+#ifndef QROKU_PHONE
 #include <QMenu>
 #include <QSystemTrayIcon>
 struct Shell::Tray { QMenu menu; QSystemTrayIcon icon; };
 #else
+struct Shell::Tray {};
+#endif
+#ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QJniObject>
 #include <QtCore/private/qandroidextras_p.h>
-struct Shell::Tray {};
 #endif
 
 Shell::Shell(QObject *parent) : QObject(parent) { qApp->installEventFilter(this); }
@@ -130,7 +132,7 @@ void Shell::setTray(bool on)
     emit changed();
 }
 
-#ifdef Q_OS_ANDROID
+#ifdef QROKU_PHONE
 bool Shell::trayAvailable() const { return false; }
 void Shell::updateTray() {}
 #else

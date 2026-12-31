@@ -11,6 +11,10 @@
 
 class QQmlEngine;
 
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+#define QROKU_PHONE // no tray, one window, and apps see documents, not folders
+#endif
+
 class Shell : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed) // "system" or a code from languages()

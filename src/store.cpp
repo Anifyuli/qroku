@@ -35,6 +35,8 @@
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QJniObject>
+#elif defined(Q_OS_IOS)
+#include <CoreFoundation/CoreFoundation.h>
 #endif
 
 static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
@@ -287,6 +289,15 @@ QString Store::signInFolder() const
     // Android backs up the app's files to the user's Google account, but not this folder: Context.getNoBackupFilesDir().
     const QJniObject context = QNativeInterface::QAndroidApplication::context();
     return context.callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;").callObjectMethod<jstring>("getAbsolutePath").toString();
+#elif defined(Q_OS_IOS)
+    // Likewise kept out of the backup to iCloud.
+    const QString dir = QFileInfo(m_db.databaseName()).path() + "/signin";
+    QDir().mkpath(dir);
+    if (const CFURLRef url = QUrl::fromLocalFile(dir + '/').toCFURL()) {
+        CFURLSetResourcePropertyForKey(url, kCFURLIsExcludedFromBackupKey, kCFBooleanTrue, nullptr);
+        CFRelease(url);
+    }
+    return dir;
 #else
     return QFileInfo(m_db.databaseName()).path();
 #endif
