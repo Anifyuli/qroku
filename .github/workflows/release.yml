@@ -18,7 +18,7 @@ jobs:
       - name: Build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-12 zsync libssl-dev libgl-dev libxkbcommon-dev libxkbcommon-x11-0 \
+          sudo apt-get install -y g++-12 zsync libssl-dev libgl-dev libopengl0 libxkbcommon-dev libxkbcommon-x11-0 \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
             libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
 
@@ -63,12 +63,22 @@ jobs:
           mkdir -p "$icons"
           cp "$QT_ROOT_DIR/plugins/iconengines/libqsvgicon.so" "$icons/"
           # Qt opens libssl at run time: it has to match the libcrypto that Qroku links and brings along.
+          # Not every distro installs libOpenGL.
           LINUXDEPLOY_OUTPUT_VERSION="$version" ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage \
             --deploy-deps-only "$egl" --deploy-deps-only "$icons" --library /usr/lib/x86_64-linux-gnu/libssl.so.3 \
+            --library /usr/lib/x86_64-linux-gnu/libOpenGL.so.0 \
             -d AppDir/usr/share/applications/qroku.desktop \
             -i AppDir/usr/share/icons/hicolor/scalable/apps/qroku.svg
-          find AppDir -name 'libssl*' -o -name 'libcrypto*' -o -name '*sqlite*' -o -name '*openssl*' -o -name '*xdgdesktop*'
+          find AppDir -name 'libssl*' -o -name 'libcrypto*' -o -name '*sqlite*' -o -name '*openssl*' -o -name '*xdgdesktop*' -o -name 'libOpenGL*'
           ls Qroku_Calmnote-*.AppImage.zsync # fail here rather than release without it
+
+      - name: Opens in a clean Ubuntu 22.04
+        run: |
+          docker run --rm -v "$PWD:/a:ro" ubuntu:22.04 bash -c '
+            apt-get update >/dev/null; apt-get install -y --no-install-recommends xvfb xauth libegl1 libfontconfig1 libfreetype6 libx11-xcb1 >/dev/null 2>&1
+            cp /a/Qroku_Calmnote-*.AppImage /q; export APPIMAGE_EXTRACT_AND_RUN=1 QT_QUICK_BACKEND=software
+            xvfb-run timeout 20 /q; code=$?
+            [ $code = 124 ] && [ -f ~/.local/share/Qroku/Calmnote/qroku.sqlite ]' # 124: open until the time was up
 
       - uses: actions/upload-artifact@v4
         with:

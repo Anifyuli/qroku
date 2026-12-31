@@ -82,21 +82,39 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 - Synchronising with Dropbox
 - Synchronising on Android while the app is not open
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
-- Packages for each distro, and a signed APK
+- Packages for each distro, a signed APK, and an iOS version ([status](#-install))
 
 The whole plan is in [TODO.md](TODO.md).
 
 ## 📦 Install
 
-**Any Linux distro from 2022 on** (Debian 12, Ubuntu 22.04, Fedora…): download the AppImage from
-[Releases](https://github.com/Anifyuli/qroku/releases/latest), then run it. It needs no root.
+| Your device | Package | Status |
+| --- | --- | --- |
+| 🐧 **Linux** (x86_64) | AppImage on [Releases](https://github.com/Anifyuli/qroku/releases/latest) | ✅ Ready |
+| 🤖 **Android** 9 and newer | none yet: [build the APK](#-build) yourself | 🛠️ Works; the APK follows once it has its permanent signing key |
+| 🍎 **iPhone and iPad** | none yet | 🧪 In preparation, see [below](#iphone-and-ipad) |
+| Windows, macOS | none | ❌ Not planned yet |
+
+### Linux: AppImage
+
+It runs on Debian 12, Ubuntu 22.04, Fedora and most distros from 2022 on, and needs no root.
+Download it from [Releases](https://github.com/Anifyuli/qroku/releases/latest), then:
 
 ```console
 $ chmod +x Qroku_Calmnote-*-x86_64.AppImage
 $ ./Qroku_Calmnote-*-x86_64.AppImage
 ```
 
-**Android**: only by building it yourself for now, see below.
+It does not update by itself. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can do it, and fetches only what changed.
+
+### iPhone and iPad
+
+The iOS version is being prepared on the [`ios` branch](https://github.com/Anifyuli/qroku/tree/ios) and is **not part of a release yet**:
+
+- **Not in the App Store, nor on TestFlight.** Both need a paid Apple Developer account, which the project does not have.
+- What GitHub builds there is an **unsigned** `.ipa`. iOS refuses it as it is: it has to be signed with your own Apple ID first,
+  for example with AltStore or Sideloadly. With a free Apple ID that lasts 7 days, then it has to be signed again.
+- It has never run on a real iPhone. Signing in to OneDrive may fail there, as iOS can put Qroku to sleep while the browser is open.
 
 ## 🔧 Build
 
