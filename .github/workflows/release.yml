@@ -41,7 +41,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           QML_SOURCES_PATHS: ${{ github.workspace }}
           EXTRA_QT_MODULES: "waylandclient;svg"
-          EXTRA_PLATFORM_PLUGINS: "libqwayland-generic.so"
+          EXTRA_PLATFORM_PLUGINS: "libqwayland.so"
           # Lets AppImageUpdate and similar tools fetch the next release, only the changed parts.
           LDAI_UPDATE_INFORMATION: "gh-releases-zsync|Anifyuli|qroku|latest|Qroku_Calmnote-*-x86_64.AppImage.zsync"
         run: |
