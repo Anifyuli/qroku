@@ -61,7 +61,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 🔗 **Links between notes**, both ways, attachments of any kind, tags, and Ctrl+P to go anywhere
 - 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
 - 💾 **Offline first**: all notes are on your device, no account needed
-- 🔄 **Synchronises with OneDrive or a folder** that Joplin uses at the same time, with its progress in the sidebar. OneDrive is new and hardly tried yet
+- 🔄 **Synchronises with OneDrive, Nextcloud, WebDAV or a folder** that Joplin uses at the same time, with its progress in the sidebar. All but the folder are new: keep a backup
 - 📤 **Export** everything as PDF, HTML, Markdown, JEX or RAW, or a single note as PDF, HTML or Markdown
 - 📥 **Import** from Joplin, Evernote, Obsidian, Markdown, HTML and plain text
 
@@ -78,7 +78,7 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 
 ## 🚧 Not there yet
 
-- Synchronising with Nextcloud, Dropbox and Joplin Cloud
+- Synchronising with Dropbox, S3, Joplin Server and Joplin Cloud
 - Synchronising on Android while the app is not open
 - End-to-end encryption: encrypted targets are refused, not damaged
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)

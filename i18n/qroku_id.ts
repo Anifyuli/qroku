@@ -504,8 +504,16 @@
         <translation>Folder sinkron</translation>
     </message>
     <message>
+        <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Tempat yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Berhenti</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Pilih…</translation>
     </message>
     <message>
         <source>Synchronised</source>
@@ -574,6 +582,42 @@
     <message>
         <source>At the top</source>
         <translation>Di tingkat teratas</translation>
+    </message>
+    <message>
+        <source>This is not an address that Qroku can use</source>
+        <translation>Alamat ini tidak bisa dipakai Qroku</translation>
+    </message>
+    <message>
+        <source>Address of your Nextcloud</source>
+        <translation>Alamat Nextcloud-mu</translation>
+    </message>
+    <message>
+        <source>Address of the folder</source>
+        <translation>Alamat folder</translation>
+    </message>
+    <message>
+        <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
+        <translation>Dengan http://, siapa pun di jalurnya bisa membaca kata sandi dan catatanmu. Pakai https:// di luar jaringanmu sendiri.</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nama pengguna</translation>
+    </message>
+    <message>
+        <source>Password (empty: as before)</source>
+        <translation>Kata sandi (kosong: seperti sebelumnya)</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Kata sandi</translation>
+    </message>
+    <message>
+        <source>Best with an app password, from Nextcloud&apos;s settings under Security. With two-factor sign-in it needs one.</source>
+        <translation>Sebaiknya pakai kata sandi aplikasi, dari setelan Nextcloud bagian Keamanan. Dengan login dua langkah, ini wajib.</translation>
+    </message>
+    <message>
+        <source>The same address as in Joplin.</source>
+        <translation>Alamat yang sama seperti di Joplin.</translation>
     </message>
     <message>
         <source>Link to a note</source>
@@ -1106,14 +1150,6 @@
     <message>
         <source>Synchronise with</source>
         <translation>Sinkronkan dengan</translation>
-    </message>
-    <message>
-        <source>The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.</source>
-        <translation>Folder OneDrive yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
-    </message>
-    <message>
-        <source>OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.</source>
-        <translation>OneDrive, atau folder di komputer ini, yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
     </message>
     <message>
         <source>History…</source>

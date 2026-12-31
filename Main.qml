@@ -153,9 +153,11 @@ ApplicationWindow {
         sync(true)
     }
     readonly property bool onOneDrive: syncSet.folder.startsWith("onedrive:")
+    readonly property bool onWebDav: syncSet.folder.startsWith("webdav:")
+    readonly property string syncName: onOneDrive ? "OneDrive" : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
     function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else store.signIn() }
     function stopSync() {
-        if (onOneDrive) store.signOut()
+        if (onOneDrive || onWebDav) store.signOut()
         syncSet.folder = ""
         syncError = ""
     }
@@ -170,7 +172,7 @@ ApplicationWindow {
     Settings {
         id: syncSet
         category: "sync"
-        property string folder: "" // an address, or "onedrive:" and a path there
+        property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:" and an address
         property double last: 0 // ms since the epoch
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
@@ -1529,23 +1531,33 @@ ApplicationWindow {
                                 Switch { checked: look.whiteboards; onToggled: look.whiteboards = checked; Accessible.name: qsTr("Whiteboards") }
                             }
                         }
-                        SectionLabel { text: qsTr("Synchronisation"); visible: !win.phone || store.canSignIn }
+                        SectionLabel { text: qsTr("Synchronisation") }
                         Card {
-                            visible: !win.phone || store.canSignIn // on phones apps cannot reach shared folders
-                            ColumnLayout {
+                                                        ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 20
                                 SettingRow {
-                                    title: win.onOneDrive ? "OneDrive" : syncSet.folder ? qsTr("Sync folder") : qsTr("Synchronise with")
+                                    title: syncSet.folder ? win.syncName : qsTr("Synchronise with")
                                     subtitle: win.onOneDrive ? syncSet.folder.slice(9) + (store.oneDrive ? "\n" + store.oneDrive : "")
+                                            : win.onWebDav ? decodeURI(syncSet.folder.slice(7)) + "\n" + store.webDavUser()
                                             : syncSet.folder ? shell.toPath(syncSet.folder)
-                                            : win.phone ? qsTr("The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.")
-                                            : qsTr("OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.")
+                                            : qsTr("A place that Joplin and other devices use too. The notes on both sides are merged.")
                                     Row {
                                         spacing: 8
                                         ActionButton { visible: syncSet.folder !== ""; kind: "outline"; text: qsTr("Stop"); enabled: !win.syncing; onClicked: win.stopSync() }
-                                        ActionButton { text: "OneDrive…"; visible: store.canSignIn; enabled: store.ready && !store.busy; onClicked: win.chooseOneDrive() }
-                                        ActionButton { text: qsTr("Folder…"); visible: !win.phone; enabled: store.ready && !store.busy; onClicked: win.chooseSyncFolder() }
+                                        ActionButton {
+                                            id: targetButton
+                                            text: qsTr("Choose…")
+                                            enabled: store.ready && !store.busy
+                                            onClicked: targetMenu.popup(this, 0, height)
+                                            FitMenu {
+                                                id: targetMenu
+                                                Action { text: "OneDrive…"; visible: store.canSignIn; onTriggered: win.chooseOneDrive() }
+                                                Action { text: "Nextcloud…"; onTriggered: webDavDialog.show(true) }
+                                                Action { text: "WebDAV…"; onTriggered: webDavDialog.show(false) }
+                                                Action { text: qsTr("Folder…"); visible: !win.phone; onTriggered: win.chooseSyncFolder() }
+                                            }
+                                        }
                                     }
                                 }
                                 SettingRow {
@@ -2770,6 +2782,54 @@ ApplicationWindow {
         footer: Options {
             ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: oneDriveDialog.close() }
             ActionButton { kind: "filled"; text: qsTr("Synchronise"); enabled: oneDriveDialog.folder && oneDriveFolder.acceptableInput; onClicked: oneDriveDialog.done() }
+        }
+    }
+    ModalDialog {
+        id: webDavDialog
+        property bool cloud: true // Nextcloud, or any other WebDAV server
+        readonly property bool again: win.onWebDav && cloud === (win.syncName === "Nextcloud") // set up already: the password may stay empty
+        function show(nextcloud) {
+            cloud = nextcloud
+            const url = again ? decodeURI(syncSet.folder.slice(7)) : "", at = url.lastIndexOf("/")
+            davAddress.text = cloud ? url.slice(0, Math.max(0, at)) : url
+            davFolder.text = cloud && url ? url.slice(at + 1) : "Joplin"
+            davUser.text = again ? store.webDavUser() : ""
+            davPassword.clear()
+            open()
+        }
+        readonly property bool ready: davAddress.text.trim() !== "" && davUser.text.trim() !== "" && (davPassword.text !== "" || again)
+        function done() {
+            Qt.inputMethod.commit()
+            if (!ready) return
+            const folder = davFolder.text.split("/").map(s => s.trim()).filter(s => s).join("/")
+            const where = store.setWebDav(davAddress.text, cloud, folder, davUser.text.trim(), davPassword.text)
+            if (!where) { win.toast(qsTr("This is not an address that Qroku can use")); return }
+            davPassword.clear()
+            close()
+            win.syncWith(where)
+        }
+        title: cloud ? "Nextcloud" : "WebDAV"
+        onOpened: davAddress.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            TextField { id: davAddress; Layout.fillWidth: true; placeholderText: webDavDialog.cloud ? qsTr("Address of your Nextcloud") : qsTr("Address of the folder"); inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; onAccepted: davUser.forceActiveFocus() }
+            Label {
+                visible: /^\s*http:/i.test(davAddress.text)
+                text: qsTr("With http:// anyone on the way can read your password and notes. Use https:// outside your own network.")
+                color: win.m3.error; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+            TextField { id: davUser; Layout.fillWidth: true; placeholderText: qsTr("User name"); inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText; onAccepted: davPassword.forceActiveFocus() }
+            TextField { id: davPassword; Layout.fillWidth: true; placeholderText: webDavDialog.again ? qsTr("Password (empty: as before)") : qsTr("Password"); echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase; onAccepted: webDavDialog.done() }
+            TextField { id: davFolder; visible: webDavDialog.cloud; Layout.fillWidth: true; placeholderText: qsTr("Folder"); onAccepted: webDavDialog.done() }
+            Label {
+                text: (webDavDialog.cloud ? qsTr("Best with an app password, from Nextcloud's settings under Security. With two-factor sign-in it needs one.") : qsTr("The same address as in Joplin.")) + " "
+                    + qsTr("The notes there and here are merged. A folder that does not exist is made.")
+                color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: { davPassword.clear(); webDavDialog.close() } }
+            ActionButton { kind: "filled"; text: qsTr("Synchronise"); enabled: webDavDialog.ready || davPassword.preeditText !== ""; onClicked: webDavDialog.done() }
         }
     }
     ModalDialog { // goes to a note, links to one, or lists those that link here

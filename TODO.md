@@ -72,9 +72,10 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
   - [ ] Android: synchronise while the app is not open
   - [x] The folder can be chosen, and Joplin's is looked for, as "Apps" may be translated
   - [ ] Try both personal and work/school accounts
-- [ ] Nextcloud, and WebDAV in general
+- [x] Nextcloud, and WebDAV in general; tested with Nextcloud 35 (also in turns with the Joplin CLI), Apache and wsgidav
+  - [ ] Servers with a certificate of their own making
 - [ ] Dropbox (an app registration of its own; check first whether it can reach `/Apps/Joplin`)
-- [ ] Joplin Cloud, through the Joplin Server API: session, `api/items/root:/…:`, `delta` with a cursor, `api/batch_items`, `api/locks`
+- [ ] Next: Joplin Cloud, through the Joplin Server API: session, `api/items/root:/…:`, `delta` with a cursor, `api/batch_items`, `api/locks`
 - [x] Attachments (`.resource/`)
 - [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
 - [x] Unknown items stay untouched on the target

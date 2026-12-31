@@ -1,34 +1,29 @@
 #include "onedrive.h"
-#include "connection.h"
+#include "http.h"
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QDeadlineTimer>
-#include <QEventLoop>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
 #include <QRandomGenerator>
-#include <QSaveFile>
 #include <QSet>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QThread>
-#include <QTimer>
 #include <QUrlQuery>
 
 namespace OneDrive {
 using Joplin::Failure;
+using Http::encoded;
+using Http::mayGoOn;
 Endpoints endpoints;
 
 namespace {
 // Qroku's own registration at Microsoft: a public client, so there is no secret to keep.
 const QString kClient = "20e0d178-9592-423d-b03b-f4bb47881726";
 const QString kScope = "Files.ReadWrite offline_access";
-
-void mayGoOn() { if (QThread::currentThread()->isInterruptionRequested()) throw Failure{"stopped"}; }
 
 QByteArray form(const QList<QPair<QString, QString>> &fields)
 {
@@ -37,9 +32,7 @@ QByteArray form(const QList<QPair<QString, QString>> &fields)
     return out;
 }
 
-struct Answer {
-    int status = 0;
-    QByteArray body, location;
+struct Answer : Http::Answer {
     QJsonObject json() const { return QJsonDocument::fromJson(body).object(); }
     [[noreturn]] void fail() const
     {
@@ -52,8 +45,7 @@ class Session {
 public:
     explicit Session(const QString &file) : m_file(file)
     {
-        QFile f(file);
-        if (f.open(QIODevice::ReadOnly)) m_saved = QJsonDocument::fromJson(f.readAll()).object();
+        m_saved = Http::loadSecret(file);
     }
     const QJsonObject &saved() const { return m_saved; }
 
@@ -107,75 +99,14 @@ public:
     Answer download(const QUrl &url, QIODevice &out) { return exchange("GET", url, {}, nullptr, &out); }
 
 private:
-    void save()
-    {
-        // ponytail: a file only this user can read, as Joplin does on Linux. The desktop's keyring
-        // (Secret Service) would also keep it from other programs of the same user.
-        QSaveFile f(m_file);
-        if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFile::ReadOwner | QFile::WriteOwner)) throw Failure{f.errorString()};
-        f.write(QJsonDocument(m_saved).toJson());
-        if (!f.commit()) throw Failure{f.errorString()};
-    }
-
-    Answer exchange(const QByteArray &method, const QUrl &url, const QList<QPair<QByteArray, QByteArray>> &headers, QIODevice *in = nullptr, QIODevice *out = nullptr)
-    {
-        for (int tried = 0;; ++tried) {
-            mayGoOn();
-            if (in) in->seek(0);
-            QNetworkRequest request(url);
-            request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-            request.setTransferTimeout(60000); // without a sign of life
-            request.setRawHeader("User-Agent", "Qroku");
-            for (const auto &[key, value] : headers) request.setRawHeader(key, value);
-            const std::unique_ptr<QNetworkReply> reply(m_net.sendCustomRequest(request, method, in));
-
-            QEventLoop loop;
-            QTimer watch;
-            bool full = false;
-            const auto status = [&] { return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(); };
-            const auto drain = [&] {
-                if (!out || status() != 200) return;
-                const QByteArray part = reply->readAll();
-                if (!full && out->write(part) != part.size()) { full = true; reply->abort(); }
-            };
-            QObject::connect(reply.get(), &QNetworkReply::readyRead, &loop, drain);
-            QObject::connect(reply.get(), &QNetworkReply::finished, &loop, &QEventLoop::quit);
-            QObject::connect(&watch, &QTimer::timeout, &loop, [&] { if (QThread::currentThread()->isInterruptionRequested()) reply->abort(); });
-            watch.start(200);
-            if (!reply->isFinished()) loop.exec();
-            mayGoOn();
-            if (full) throw Failure{out->errorString()};
-            drain();
-            if (full) throw Failure{out->errorString()};
-            // Below 100 the connection failed, maybe halfway; from there on it is the server's answer.
-            if (reply->error() == QNetworkReply::OperationCanceledError) throw Failure{"no answer from " + url.host()};
-            if (!status() || (reply->error() != QNetworkReply::NoError && reply->error() < 100)) throw Failure{reply->errorString()};
-
-            const int code = status();
-            if ((code == 429 || code == 502 || code == 503 || code == 504) && tried < 5) {
-                bool given = false;
-                int wait = reply->rawHeader("Retry-After").toInt(&given);
-                if (!given) wait = 1 << tried;
-                if (wait > 120) throw Failure{QString("OneDrive is busy and asks to wait %1 minutes").arg((wait + 59) / 60)};
-                for (QDeadlineTimer until(qint64(wait) * 1000); !until.hasExpired(); QThread::msleep(50)) mayGoOn();
-                continue;
-            }
-            return {code, reply->readAll(), reply->rawHeader("Location")};
-        }
-    }
+    void save() { Http::saveSecret(m_file, m_saved); }
+    Answer exchange(const QByteArray &method, const QUrl &url, const Http::Headers &headers, QIODevice *in = nullptr, QIODevice *out = nullptr) { return {m_http.exchange(method, url, headers, in, out)}; }
 
     QString m_file;
     QJsonObject m_saved;
     QByteArray m_access;
-    QNetworkAccessManager m_net;
+    Http::Client m_http;
 };
-
-QString encoded(const QString &path)
-{
-    QStringList out;
-    for (const QString &part : path.split('/', Qt::SkipEmptyParts)) out << QString::fromLatin1(QUrl::toPercentEncoding(part));
-    return out.join('/');
-}
 
 class DriveTarget : public Joplin::Target {
 public:

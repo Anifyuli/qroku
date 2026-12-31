@@ -568,14 +568,6 @@
         <translation>同期先</translation>
     </message>
     <message>
-        <source>The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.</source>
-        <translation>Joplin やほかのデバイスも使う OneDrive のフォルダー。両方のノートが統合されます。</translation>
-    </message>
-    <message>
-        <source>OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.</source>
-        <translation>Joplin やほかのデバイスも使う OneDrive、またはこのコンピューターのフォルダー。両方のノートが統合されます。</translation>
-    </message>
-    <message>
         <source>Export everything</source>
         <translation>すべてエクスポート</translation>
     </message>
@@ -1260,6 +1252,42 @@
         <translation>そこにあるノートとここのノートが統合されます。フォルダーがなければ作成されます。</translation>
     </message>
     <message>
+        <source>This is not an address that Qroku can use</source>
+        <translation>このアドレスは使えません</translation>
+    </message>
+    <message>
+        <source>Address of your Nextcloud</source>
+        <translation>Nextcloud のアドレス</translation>
+    </message>
+    <message>
+        <source>Address of the folder</source>
+        <translation>フォルダーのアドレス</translation>
+    </message>
+    <message>
+        <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
+        <translation>http:// では、経路上の誰でもパスワードとノートを読めます。自分のネットワークの外では https:// を使ってください。</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>ユーザー名</translation>
+    </message>
+    <message>
+        <source>Password (empty: as before)</source>
+        <translation>パスワード(空欄:以前のまま)</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>パスワード</translation>
+    </message>
+    <message>
+        <source>Best with an app password, from Nextcloud&apos;s settings under Security. With two-factor sign-in it needs one.</source>
+        <translation>Nextcloud の設定の「セキュリティ」で作るアプリパスワードがおすすめです。二要素認証では必須です。</translation>
+    </message>
+    <message>
+        <source>The same address as in Joplin.</source>
+        <translation>Joplin と同じアドレスです。</translation>
+    </message>
+    <message>
         <source>Link to a note</source>
         <translation>ノートへのリンク</translation>
     </message>
@@ -1326,6 +1354,14 @@
     <message>
         <source>Other account…</source>
         <translation>別のアカウント…</translation>
+    </message>
+    <message>
+        <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Joplin や他の端末も使う場所です。両側のノートは統合されます。</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>選択…</translation>
     </message>
     <message>
         <source>Now</source>

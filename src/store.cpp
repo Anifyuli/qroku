@@ -6,6 +6,7 @@
 #include "publish.h"
 #include "onedrive.h"
 #include "sync.h"
+#include "webdav.h"
 #include <QElapsedTimer>
 #include <QBuffer>
 #include <QClipboard>
@@ -271,16 +272,16 @@ void Store::exportNotes(const QUrl &target, const QString &format, const QString
     });
 }
 
-static const QString kOneDrive = "onedrive:";
-QString Store::signInFile() const
+static const QString kOneDrive = "onedrive:", kWebDav = "webdav:";
+QString Store::signInFile(const QString &name) const
 {
 #ifdef Q_OS_ANDROID
     // Android backs up the app's files to the user's Google account, but not this folder: Context.getNoBackupFilesDir().
     const QJniObject context = QNativeInterface::QAndroidApplication::context();
     const QString dir = context.callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;").callObjectMethod<jstring>("getAbsolutePath").toString();
-    return dir + "/onedrive.json";
+    return dir + '/' + name + ".json";
 #else
-    return QFileInfo(m_db.databaseName()).path() + "/onedrive.json";
+    return QFileInfo(m_db.databaseName()).path() + '/' + name + ".json";
 #endif
 }
 QString Store::oneDrive() const { return OneDrive::account(signInFile()).name; }
@@ -290,6 +291,7 @@ void Store::signOut()
 {
     if (m_busy == "sync" || m_busy == "signin") return;
     QFile::remove(signInFile());
+    QFile::remove(signInFile("webdav"));
     emit oneDriveChanged();
 }
 void Store::signIn()
@@ -305,18 +307,40 @@ void Store::signIn()
 // What sync_items files its knowledge under: another account is another target.
 QString Store::syncKey(const QString &where) const
 {
+    if (where.startsWith(kWebDav)) return kWebDav + webDavUser() + '@' + where.mid(kWebDav.size());
     if (!where.startsWith(kOneDrive)) return "folder:" + path(QUrl(where));
     return kOneDrive + OneDrive::account(signInFile()).drive + ':' + where.mid(kOneDrive.size());
+}
+
+QString Store::setWebDav(const QString &address, bool nextcloud, const QString &folder, const QString &user, const QString &password)
+{
+    const QString url = WebDav::address(address, nextcloud, folder), file = signInFile("webdav");
+    if (url.isEmpty()) return {};
+    try {
+        const auto had = WebDav::login(file);
+        WebDav::save(file, {url, user, password.isEmpty() && had.url == url && had.user == user ? had.password : password});
+    } catch (const Joplin::Failure &f) { emit failed(f.message); return {}; }
+    return kWebDav + url;
+}
+QString Store::webDavUser() const { return WebDav::login(signInFile("webdav")).user; }
+
+static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QString &oneDrive, const QString &webDav)
+{
+    if (where.startsWith(kOneDrive)) return OneDrive::target(oneDrive, where.mid(kOneDrive.size()));
+    if (!where.startsWith(kWebDav)) return Joplin::folderTarget(path(QUrl(where)));
+    const auto login = WebDav::login(webDav);
+    if (login.url != where.mid(kWebDav.size())) throw Joplin::Failure{"the password for this server is gone. Set it up again"}; // it goes nowhere else
+    return WebDav::target(login);
 }
 
 void Store::sync(const QString &where, const QString &conflictFolder)
 {
     m_done = m_total = 0;
     emit progressed();
-    inBackground("sync", [=, this, key = syncKey(where), file = signInFile(), database = m_db.databaseName()]() -> QVariantMap {
+    inBackground("sync", [=, this, key = syncKey(where), oneDrive = signInFile(), webDav = signInFile("webdav"), database = m_db.databaseName()]() -> QVariantMap {
         Joplin::SyncResult r;
         try {
-            const auto target = where.startsWith(kOneDrive) ? OneDrive::target(file, where.mid(kOneDrive.size())) : Joplin::folderTarget(path(QUrl(where)));
+            const auto target = targetAt(where, oneDrive, webDav);
             QElapsedTimer since;
             r = Joplin::sync(*target, key, database, QFileInfo(database).path() + "/resources", conflictFolder, [&](int done, int total) {
                 if (since.isValid() && since.elapsed() < 80 && done < total) return; // no faster than the eye

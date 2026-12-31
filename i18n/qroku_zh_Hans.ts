@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" sourcelanguage="en">
+<TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
     <name>Main</name>
     <message>
@@ -444,10 +444,6 @@
         <translation>同步文件夹</translation>
     </message>
     <message>
-        <source>A folder that Joplin (“File system”) and other devices use too. The notes on both sides are merged.</source>
-        <translation>Joplin（“文件系统”）和其他设备也在使用的文件夹。两边的笔记会合并。</translation>
-    </message>
-    <message>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
@@ -490,6 +486,94 @@
     <message>
         <source>Folder…</source>
         <translation>文件夹…</translation>
+    </message>
+    <message>
+        <source>%1 · %2 sent, %3 received</source>
+        <translation>%1 · 发送 %2，接收 %3</translation>
+    </message>
+    <message>
+        <source>%1 · Up to date</source>
+        <translation>%1 · 已是最新</translation>
+    </message>
+    <message>
+        <source>Not signed in</source>
+        <translation>未登录</translation>
+    </message>
+    <message>
+        <source>Put the cursor in a numbered list first</source>
+        <translation>请先将光标放在编号列表中</translation>
+    </message>
+    <message>
+        <source>Put the cursor in a list first</source>
+        <translation>请先将光标放在列表中</translation>
+    </message>
+    <message>
+        <source>Attach a file</source>
+        <translation>附加文件</translation>
+    </message>
+    <message>
+        <source>What this links to is not here</source>
+        <translation>链接的内容不在这里</translation>
+    </message>
+    <message>
+        <source>%1% (%2 of %3)</source>
+        <translation>%1%（%2/%3）</translation>
+    </message>
+    <message>
+        <source>Comparing…</source>
+        <translation>正在比较…</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>编辑器</translation>
+    </message>
+    <message>
+        <source>Text size</source>
+        <translation>文字大小</translation>
+    </message>
+    <message>
+        <source>Text width</source>
+        <translation>文字宽度</translation>
+    </message>
+    <message>
+        <source>Long lines are hard to read in a wide window.</source>
+        <translation>在宽窗口中,过长的行难以阅读。</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>全宽</translation>
+    </message>
+    <message>
+        <source>Narrow</source>
+        <translation>窄</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>中</translation>
+    </message>
+    <message>
+        <source>Wide</source>
+        <translation>宽</translation>
+    </message>
+    <message>
+        <source>Monospace font for Markdown</source>
+        <translation>Markdown 使用等宽字体</translation>
+    </message>
+    <message>
+        <source>Close brackets and quotation marks</source>
+        <translation>自动补全括号和引号</translation>
+    </message>
+    <message>
+        <source>Typing one adds its other half. In Markdown.</source>
+        <translation>输入一个即补上另一半。仅限 Markdown。</translation>
+    </message>
+    <message>
+        <source>Synchronise with</source>
+        <translation>同步到</translation>
+    </message>
+    <message>
+        <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Joplin 及其他设备也使用的位置。两边的笔记会合并。</translation>
     </message>
     <message>
         <source>Export everything</source>
@@ -664,8 +748,40 @@
         <translation>此笔记的外观…</translation>
     </message>
     <message>
+        <source>History…</source>
+        <translation>历史记录…</translation>
+    </message>
+    <message>
         <source>Move to a notebook…</source>
         <translation>移动到笔记本…</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>创建副本</translation>
+    </message>
+    <message>
+        <source>This is the copy</source>
+        <translation>这是副本</translation>
+    </message>
+    <message>
+        <source>Copy the text</source>
+        <translation>复制文本</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已复制</translation>
+    </message>
+    <message>
+        <source>Copy a link to this note</source>
+        <translation>复制此笔记的链接</translation>
+    </message>
+    <message>
+        <source>Tags…</source>
+        <translation>标签…</translation>
+    </message>
+    <message>
+        <source>Links to this note…</source>
+        <translation>指向此笔记的链接…</translation>
     </message>
     <message>
         <source>Save as PDF…</source>
@@ -796,6 +912,18 @@
         <translation>任务列表</translation>
     </message>
     <message>
+        <source>One level in (Tab)</source>
+        <translation>降低一级 (Tab)</translation>
+    </message>
+    <message>
+        <source>One level out (Shift+Tab)</source>
+        <translation>提升一级 (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Restart the numbering here, or go on again</source>
+        <translation>在此重新编号，或继续编号</translation>
+    </message>
+    <message>
         <source>Quote</source>
         <translation>引用</translation>
     </message>
@@ -822,6 +950,10 @@
     <message>
         <source>More to insert</source>
         <translation>更多插入项</translation>
+    </message>
+    <message>
+        <source>Link to a note…</source>
+        <translation>链接到笔记…</translation>
     </message>
     <message>
         <source>Callout</source>
@@ -894,6 +1026,10 @@
     <message>
         <source>Move to a notebook</source>
         <translation>移动到笔记本</translation>
+    </message>
+    <message>
+        <source>At the top</source>
+        <translation>顶层</translation>
     </message>
     <message>
         <source>Your notes could not be opened</source>
@@ -1096,8 +1232,180 @@
         <translation>正在导入…</translation>
     </message>
     <message>
+        <source>Sign in to OneDrive</source>
+        <translation>登录 OneDrive</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. Microsoft asks there whether Qroku may use your files.</source>
+        <translation>请在浏览器中继续。Microsoft 会询问是否允许 Qroku 使用你的文件。</translation>
+    </message>
+    <message>
+        <source>Folder on OneDrive</source>
+        <translation>OneDrive 上的文件夹</translation>
+    </message>
+    <message>
+        <source>Other account…</source>
+        <translation>其他账户…</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>文件夹</translation>
+    </message>
+    <message>
+        <source>Joplin&apos;s folder was found.</source>
+        <translation>已找到 Joplin 的文件夹。</translation>
+    </message>
+    <message>
+        <source>Joplin&apos;s is “Apps/Joplin”, with “Apps” in the language of your account.</source>
+        <translation>Joplin 的文件夹是“Apps/Joplin”，其中“Apps”会使用你账户的语言。</translation>
+    </message>
+    <message>
+        <source>The notes there and here are merged. A folder that does not exist is made.</source>
+        <translation>那里和这里的笔记会合并。文件夹不存在时会自动创建。</translation>
+    </message>
+    <message>
+        <source>This is not an address that Qroku can use</source>
+        <translation>Qroku 无法使用此地址</translation>
+    </message>
+    <message>
+        <source>Address of your Nextcloud</source>
+        <translation>Nextcloud 地址</translation>
+    </message>
+    <message>
+        <source>Address of the folder</source>
+        <translation>文件夹地址</translation>
+    </message>
+    <message>
+        <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
+        <translation>使用 http:// 时,途中的任何人都能读取密码和笔记。在自己的网络之外请使用 https://。</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>用户名</translation>
+    </message>
+    <message>
+        <source>Password (empty: as before)</source>
+        <translation>密码(留空则不变)</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>密码</translation>
+    </message>
+    <message>
+        <source>Best with an app password, from Nextcloud&apos;s settings under Security. With two-factor sign-in it needs one.</source>
+        <translation>建议使用应用密码,可在 Nextcloud 设置的“安全”中创建。启用双重验证时必须使用。</translation>
+    </message>
+    <message>
+        <source>The same address as in Joplin.</source>
+        <translation>与 Joplin 中的地址相同。</translation>
+    </message>
+    <message>
+        <source>Link to a note</source>
+        <translation>链接到笔记</translation>
+    </message>
+    <message>
+        <source>Links to this note</source>
+        <translation>指向此笔记的链接</translation>
+    </message>
+    <message>
+        <source>Go to</source>
+        <translation>前往</translation>
+    </message>
+    <message>
+        <source>Title, #tag or @notebook</source>
+        <translation>标题、#标签或 @笔记本</translation>
+    </message>
+    <message>
+        <source>No note links here</source>
+        <translation>没有笔记链接到这里</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>关闭</translation>
+    </message>
+    <message>
+        <source>New tag</source>
+        <translation>新标签</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>移除 %1</translation>
+    </message>
+    <message>
+        <source>Used before</source>
+        <translation>用过的标签</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <source>Another app shows a copy. What you change there does not come back to the note.</source>
+        <translation>其他应用会打开一份副本,在那里所做的更改不会回到笔记中。</translation>
+    </message>
+    <message>
+        <source>This kind of file can start programs. Open it only if you trust where the note came from.</source>
+        <translation>这类文件可以启动程序。仅在信任笔记来源时才打开。</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>已保存</translation>
+    </message>
+    <message>
+        <source>No app opened it</source>
+        <translation>没有应用能打开它</translation>
+    </message>
+    <message>
+        <source>Now</source>
+        <translation>现在</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation>历史记录</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>This change</source>
+        <translation>此次更改</translation>
+    </message>
+    <message>
+        <source>Since then</source>
+        <translation>自那以后</translation>
+    </message>
+    <message>
+        <source>%1 unchanged lines</source>
+        <translation>%1 行未更改</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation>已添加</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation>已删除</translation>
+    </message>
+    <message>
+        <source>Nothing changed</source>
+        <translation>没有更改</translation>
+    </message>
+    <message>
+        <source>Versions stay on this device for 90 days.</source>
+        <translation>版本会在此设备上保留 90 天。</translation>
+    </message>
+    <message>
+        <source>Restore this version</source>
+        <translation>恢复此版本</translation>
+    </message>
+    <message>
+        <source>Version restored. The one before is in the history.</source>
+        <translation>已恢复版本。之前的版本在历史记录中。</translation>
     </message>
 </context>
 <context>
@@ -1161,6 +1469,10 @@
 <context>
     <name>Store</name>
     <message>
+        <source>%1 (copy)</source>
+        <translation>%1(副本)</translation>
+    </message>
+    <message>
         <source>This picture is too large.</source>
         <translation>图片太大。</translation>
     </message>
@@ -1171,6 +1483,18 @@
     <message>
         <source>Photo</source>
         <translation>照片</translation>
+    </message>
+    <message>
+        <source>This file is too large.</source>
+        <translation>此文件过大。</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>The file could not be saved.</source>
+        <translation>无法保存文件。</translation>
     </message>
 </context>
 </TS>

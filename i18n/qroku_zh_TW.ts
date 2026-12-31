@@ -568,14 +568,6 @@
         <translation>同步至</translation>
     </message>
     <message>
-        <source>The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.</source>
-        <translation>Joplin 和其他裝置也在使用的 OneDrive 資料夾。兩邊的筆記會合併。</translation>
-    </message>
-    <message>
-        <source>OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.</source>
-        <translation>Joplin 和其他裝置也在使用的 OneDrive 或本機資料夾。兩邊的筆記會合併。</translation>
-    </message>
-    <message>
         <source>Export everything</source>
         <translation>全部匯出</translation>
     </message>
@@ -1260,6 +1252,42 @@
         <translation>那裡和這裡的筆記會合併。資料夾不存在時會自動建立。</translation>
     </message>
     <message>
+        <source>This is not an address that Qroku can use</source>
+        <translation>Qroku 無法使用此位址</translation>
+    </message>
+    <message>
+        <source>Address of your Nextcloud</source>
+        <translation>Nextcloud 位址</translation>
+    </message>
+    <message>
+        <source>Address of the folder</source>
+        <translation>資料夾位址</translation>
+    </message>
+    <message>
+        <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
+        <translation>使用 http:// 時,途中的任何人都能讀取密碼和筆記。在自己的網路之外請使用 https://。</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>使用者名稱</translation>
+    </message>
+    <message>
+        <source>Password (empty: as before)</source>
+        <translation>密碼(留空則不變)</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>密碼</translation>
+    </message>
+    <message>
+        <source>Best with an app password, from Nextcloud&apos;s settings under Security. With two-factor sign-in it needs one.</source>
+        <translation>建議使用應用程式密碼,可在 Nextcloud 設定的「安全性」中建立。啟用兩步驟驗證時必須使用。</translation>
+    </message>
+    <message>
+        <source>The same address as in Joplin.</source>
+        <translation>與 Joplin 中的位址相同。</translation>
+    </message>
+    <message>
         <source>Link to a note</source>
         <translation>連結到筆記</translation>
     </message>
@@ -1326,6 +1354,14 @@
     <message>
         <source>Other account…</source>
         <translation>其他帳戶…</translation>
+    </message>
+    <message>
+        <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Joplin 及其他裝置也使用的位置。兩邊的筆記會合併。</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>選擇…</translation>
     </message>
     <message>
         <source>Now</source>

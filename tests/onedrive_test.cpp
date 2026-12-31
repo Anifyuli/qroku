@@ -1,8 +1,8 @@
 // OneDrive against a server of our own that behaves like Microsoft's. With --serve it only serves.
-#include "../src/connection.h"
 #include "../src/joplin.h"
 #include "../src/onedrive.h"
 #include "../src/store.h"
+#include "server.h"
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QDir>
@@ -10,51 +10,22 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QUrlQuery>
-#include <cassert>
 #include <thread>
 
-class Fake : public QTcpServer {
+class Fake : public Server {
 public:
     struct File { QByteArray bytes; int version; };
     QMap<QString, File> files;
     QSet<QString> folders{"Aplikasi", "Aplikasi/Joplin", "Music"};
     QString challenge, refresh, access;
-    int serial = 0, busy = 0, cut = 0, requests = 0, page = 1000;
+    int serial = 0, busy = 0, requests = 0, page = 1000;
     bool expired = false;
 
-    Fake()
-    {
-        assert(listen(QHostAddress::LocalHost));
-        connect(this, &QTcpServer::newConnection, this, [this] {
-            while (auto *s = nextPendingConnection()) {
-                auto data = std::make_shared<QByteArray>();
-                connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
-                connect(s, &QTcpSocket::readyRead, s, [this, s, data] {
-                    *data += s->readAll();
-                    const qsizetype head = data->indexOf("\r\n\r\n");
-                    if (head < 0) return;
-                    QHash<QByteArray, QByteArray> headers;
-                    const auto lines = data->left(head).split('\n');
-                    for (const QByteArray &l : lines.mid(1)) headers[l.left(l.indexOf(':')).trimmed().toLower()] = l.mid(l.indexOf(':') + 1).trimmed();
-                    if (data->size() - head - 4 < headers["content-length"].toLongLong()) return;
-                    const auto [status, type, body] = answer(lines[0].split(' ')[0], lines[0].split(' ')[1], headers, data->mid(head + 4));
-                    data->clear();
-                    s->write("HTTP/1.1 " + QByteArray::number(status) + " X\r\nConnection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n" + type + "\r\n" + (cut ? body.left(body.size() / 2) : body));
-                    if (cut) --cut;
-                    s->disconnectFromHost();
-                });
-            }
-        });
-    }
-    QString address(const QString &path) const { return "http://127.0.0.1:" + QString::number(serverPort()) + path; }
 
 private:
-    struct Reply { int status; QByteArray headers, body; };
     static Reply json(int status, const QJsonObject &o) { return {status, "Content-Type: application/json\r\n", QJsonDocument(o).toJson()}; }
     static Reply error(int status, const char *what) { return json(status, {{"error", QJsonObject{{"code", "x"}, {"message", what}}}}); }
     QJsonObject item(const QString &path) const
@@ -74,7 +45,7 @@ private:
         if (all.size() > skip + page) o["@odata.nextLink"] = address("/v1.0/me/drive/root:/" + path + ":/children?skip=" + QString::number(skip + page));
         return json(200, o);
     }
-    Reply answer(const QByteArray &method, const QByteArray &target, const QHash<QByteArray, QByteArray> &headers, const QByteArray &body)
+    Reply answer(const QByteArray &method, const QByteArray &target, const Headers &headers, const QByteArray &body) override
     {
         ++requests;
         const QUrl url = QUrl::fromEncoded(target);
@@ -137,12 +108,6 @@ private:
         return there ? json(200, item(path)) : error(404, "not found");
     }
 };
-
-template <typename Work> static QString failure(const Work &work)
-{
-    try { work(); } catch (const Joplin::Failure &f) { return f.message; }
-    return {};
-}
 
 int main(int argc, char *argv[])
 {

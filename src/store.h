@@ -98,7 +98,11 @@ public:
     // where: the address of a local folder, or "onedrive:" and a path there.
     Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder);
     Q_INVOKABLE void signIn(); // to OneDrive, in the browser; signedIn() tells how it went
-    Q_INVOKABLE void signOut();
+    Q_INVOKABLE void signOut(); // from OneDrive, and forgets the WebDAV password
+    // Keeps the sign-in for a WebDAV folder and returns what sync() calls it, or "" if the address is none.
+    // An empty password stands for the one that is kept already, if the address and user are the same.
+    Q_INVOKABLE QString setWebDav(const QString &address, bool nextcloud, const QString &folder, const QString &user, const QString &password);
+    Q_INVOKABLE QString webDavUser() const;
     Q_INVOKABLE void stop(); // what is running in the background, if it can be
     // Starts anew with a target: both sides are merged, and nothing counts as deleted.
     Q_INVOKABLE void resetSync(const QString &where);
@@ -124,7 +128,7 @@ private:
     QString files() const; // the attachments' folder
     QString fileOf(const QString &id, QString *title = nullptr); // "" if it is not here
     QVariantList titles(QSqlQuery &&q);
-    QString signInFile() const;
+    QString signInFile(const QString &name = "onedrive") const;
     QString syncKey(const QString &where) const;
     QSqlDatabase m_db;
     bool m_ready = false;
