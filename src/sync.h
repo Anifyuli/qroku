@@ -27,11 +27,19 @@ struct SyncResult {
     QString error;  // what was done until then stays done; the next run goes on from there
     int uploaded = 0, downloaded = 0, removedThere = 0, removedHere = 0;
     int conflicts = 0; // notes changed on both sides: the target's is in place, the one from here in conflictFolder
-    int skipped = 0;   // encrypted, locked or unknown: left alone on the target
+    int skipped = 0;   // locked or unknown: left alone on the target
     int missing = 0;   // attachments whose file is gone
+    int unreadable = 0; // encrypted, with a key that is not here or in too old a way: likewise
+    int encrypted = -1; // whether the target is, for this device: 1, 0, or -1 if the run did not get to know
+    bool locked = false; // the master password is missing, or does not fit
+};
+// End-to-end encryption, as Joplin's. Whether it is on is the target's own state, for all devices; change alters it.
+struct Encryption {
+    QString password;
+    enum { Keep, On, Off } change = Keep;
 };
 // Told now and then: item number done of total. The total may still grow a little.
 using SyncProgress = std::function<void(int done, int total)>;
 // key names the target: what is known about one says nothing about another.
-SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder, const SyncProgress &progress = {});
+SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder, const SyncProgress &progress = {}, const Encryption &encryption = {});
 }

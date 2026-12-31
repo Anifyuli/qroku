@@ -520,6 +520,10 @@
         <translation>リンク先はここにありません</translation>
     </message>
     <message>
+        <source>Reset icon</source>
+        <translation>アイコンをリセット</translation>
+    </message>
+    <message>
         <source>Editor</source>
         <translation>エディター</translation>
     </message>
@@ -568,6 +572,42 @@
         <translation>同期先</translation>
     </message>
     <message>
+        <source>End-to-end encryption</source>
+        <translation>エンドツーエンド暗号化</translation>
+    </message>
+    <message>
+        <source>On: only your devices can read what is on the target.</source>
+        <translation>オン：同期先の内容を読めるのは自分の端末だけです。</translation>
+    </message>
+    <message>
+        <source>Off: whoever gets at the target can read the notes. The same encryption as in Joplin.</source>
+        <translation>オフ：同期先に入れる人は誰でもノートを読めます。Joplin と同じ暗号化です。</translation>
+    </message>
+    <message>
+        <source>Cannot be decrypted here: %1. They stay as they are.</source>
+        <translation>ここでは復号できないもの：%1。そのまま残します。</translation>
+    </message>
+    <message>
+        <source>Switch off…</source>
+        <translation>オフにする…</translation>
+    </message>
+    <message>
+        <source>Switch on…</source>
+        <translation>オンにする…</translation>
+    </message>
+    <message>
+        <source>Switch encryption off?</source>
+        <translation>暗号化をオフにしますか？</translation>
+    </message>
+    <message>
+        <source>All notes are sent again, readable for whoever gets at the target. Switch it off on your other devices too, one after the other.</source>
+        <translation>すべてのノートが再送信され、同期先に入れる人は誰でも読めるようになります。他の端末でも一台ずつオフにしてください。</translation>
+    </message>
+    <message>
+        <source>Switch off</source>
+        <translation>オフにする</translation>
+    </message>
+    <message>
         <source>Export everything</source>
         <translation>すべてエクスポート</translation>
     </message>
@@ -596,8 +636,84 @@
         <translation>エクスポート…</translation>
     </message>
     <message>
+        <source>About</source>
+        <translation>このアプリについて</translation>
+    </message>
+    <message>
         <source>Version %1</source>
         <translation>バージョン %1</translation>
+    </message>
+    <message>
+        <source>A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
+        <translation>Linux と Android のためのノートアプリ。Markdown、リッチテキスト、ホワイトボードを Joplin と一緒に同期できます。</translation>
+    </message>
+    <message>
+        <source>Developed by &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>開発：&lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Built with Qt %1</source>
+        <translation>Qt %1 で構築</translation>
+    </message>
+    <message>
+        <source>Notes on this device</source>
+        <translation>この端末のノート</translation>
+    </message>
+    <message>
+        <source>Technical details</source>
+        <translation>技術情報</translation>
+    </message>
+    <message>
+        <source>Versions of Qt, OpenSSL, the compiler and your system, to paste into a bug report.</source>
+        <translation>Qt、OpenSSL、コンパイラー、システムのバージョン。バグ報告に貼り付けられます。</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Copy the versions to the clipboard</source>
+        <translation>バージョン情報をクリップボードにコピーします</translation>
+    </message>
+    <message>
+        <source>Technical details copied</source>
+        <translation>技術情報をコピーしました</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>クレジット</translation>
+    </message>
+    <message>
+        <source>Inspired by</source>
+        <translation>インスピレーション</translation>
+    </message>
+    <message>
+        <source>Joplin, whose notes and synchronisation Qroku shares. Qroku is not part of the Joplin project.</source>
+        <translation>Joplin。ノートの形式と同期を共有しています。Qroku は Joplin プロジェクトの一部ではありません。</translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation>アイコン</translation>
+    </message>
+    <message>
+        <source>Material Symbols by Google — Apache License 2.0</source>
+        <translation>Google の Material Symbols — Apache License 2.0</translation>
+    </message>
+    <message>
+        <source>3D emoji</source>
+        <translation>3D 絵文字</translation>
+    </message>
+    <message>
+        <source>Fluent Emoji by Microsoft — MIT License</source>
+        <translation>Microsoft の Fluent Emoji — MIT License</translation>
+    </message>
+    <message>
+        <source>Roboto — SIL Open Font License 1.1</source>
+        <translation>Roboto — SIL Open Font License 1.1</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>ライセンス</translation>
     </message>
     <message>
         <source>Empty the trash</source>
@@ -976,14 +1092,6 @@
         <translation>下付き文字</translation>
     </message>
     <message>
-        <source>New notebook inside</source>
-        <translation>中に新しいノートブック</translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <translation>名前を変更</translation>
-    </message>
-    <message>
         <source>Icon…</source>
         <translation>アイコン…</translation>
     </message>
@@ -1096,10 +1204,6 @@
         <translation>開く</translation>
     </message>
     <message>
-        <source>No icon</source>
-        <translation>アイコンなし</translation>
-    </message>
-    <message>
         <source>Done</source>
         <translation>完了</translation>
     </message>
@@ -1130,10 +1234,6 @@
     <message>
         <source>Marker</source>
         <translation>目印</translation>
-    </message>
-    <message>
-        <source>No marker</source>
-        <translation>目印なし</translation>
     </message>
     <message>
         <source>This whiteboard cannot be edited here</source>
@@ -1248,6 +1348,34 @@
         <translation>そこにあるノートとここのノートが統合されます。フォルダーがなければ作成されます。</translation>
     </message>
     <message>
+        <source>The two passwords are not the same</source>
+        <translation>2 つのパスワードが一致しません</translation>
+    </message>
+    <message>
+        <source>Choose a master password. Your other devices, with Joplin or Qroku, will ask for it. If encryption was on here before, use the same one.</source>
+        <translation>マスターパスワードを決めてください。Joplin や Qroku を使う他の端末でも入力が必要です。以前ここで暗号化を使っていた場合は、同じものを使ってください。</translation>
+    </message>
+    <message>
+        <source>The notes on the target are encrypted. Give the master password that you chose in Joplin or Qroku.</source>
+        <translation>同期先のノートは暗号化されています。Joplin または Qroku で決めたマスターパスワードを入力してください。</translation>
+    </message>
+    <message>
+        <source>Master password</source>
+        <translation>マスターパスワード</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>もう一度</translation>
+    </message>
+    <message>
+        <source>Nobody can recover this password. Write it down in a safe place. All notes are sent again now; let that finish before you go on with another device. On this device the notes stay unencrypted.</source>
+        <translation>このパスワードは誰にも復元できません。安全な場所に書き留めてください。すべてのノートが再送信されます。終わってから他の端末に進んでください。この端末のノートは暗号化されません。</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>オンにする</translation>
+    </message>
+    <message>
         <source>This is not an address that Qroku can use</source>
         <translation>このアドレスは使えません</translation>
     </message>
@@ -1298,6 +1426,18 @@
     <message>
         <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
         <translation>http:// では、経路上の誰でもパスワードとノートを読めます。自分のネットワークの外では https:// を使ってください。</translation>
+    </message>
+    <message>
+        <source>New notebook inside…</source>
+        <translation>中に新しいノートブック…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>名前を変更…</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>適用</translation>
     </message>
     <message>
         <source>Sign in to %1</source>

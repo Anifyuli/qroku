@@ -40,7 +40,7 @@ Ground rules:
 - [ ] Import OneNote (`.one`; until then through Joplin), Obsidian's inline `#tags`
 - [ ] Android: import and export of folders (one file at a time works)
 - [ ] Print
-- [ ] Locked and encrypted notes (skipped by the import for now, and counted)
+- [ ] Locked notes, and encrypted ones in an archive (skipped by the import for now, and counted)
 
 ## Stage 3: attachments (0.3)
 - [x] `resources` table and files, filled by the import
@@ -86,11 +86,13 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Unknown items stay untouched on the target
 - [x] Sync at intervals and after changes; progress, result and errors in the sidebar
 - [ ] Passwords in secure storage (Keystore, Secret Service)
-- [ ] S3
 - [ ] Joplin Server with SAML: signing in happens on its page, so it may work already
 
 ## Stage 5: encryption and history (0.5)
-- [ ] E2EE compatible with Joplin (`readme/dev/spec/e2ee`), for every target
+- [x] E2EE compatible with Joplin (`readme/dev/spec/e2ee`), for every target: switch on and off, decrypt what older Joplins wrote (since 2020). Tested in turns with the Joplin CLI
+  - [ ] Notes and keys that a Joplin from before 2020 encrypted (OCB2): left alone and counted; Joplin can upgrade such a key
+  - [ ] Change the master password (until then in Joplin; Qroku then asks for the new one)
+  - [ ] Notebooks shared with others: new notes in them get their own key (`master_key_id`)
 - [x] Note history on this device, shown like `git diff`, with restoring
 - [ ] Exchange the history with Joplin (its revisions)
 

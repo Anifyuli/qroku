@@ -516,6 +516,10 @@
         <translation>链接的内容不在这里</translation>
     </message>
     <message>
+        <source>Reset icon</source>
+        <translation>重置图标</translation>
+    </message>
+    <message>
         <source>%1% (%2 of %3)</source>
         <translation>%1%（%2/%3）</translation>
     </message>
@@ -576,6 +580,42 @@
         <translation>Joplin 及其他设备也使用的位置。两边的笔记会合并。</translation>
     </message>
     <message>
+        <source>End-to-end encryption</source>
+        <translation>端到端加密</translation>
+    </message>
+    <message>
+        <source>On: only your devices can read what is on the target.</source>
+        <translation>已开启：只有您的设备能读取目标中的内容。</translation>
+    </message>
+    <message>
+        <source>Off: whoever gets at the target can read the notes. The same encryption as in Joplin.</source>
+        <translation>已关闭：任何能访问目标的人都能读取笔记。与 Joplin 使用相同的加密。</translation>
+    </message>
+    <message>
+        <source>Cannot be decrypted here: %1. They stay as they are.</source>
+        <translation>无法在此解密：%1。它们会保持原样。</translation>
+    </message>
+    <message>
+        <source>Switch off…</source>
+        <translation>关闭…</translation>
+    </message>
+    <message>
+        <source>Switch on…</source>
+        <translation>开启…</translation>
+    </message>
+    <message>
+        <source>Switch encryption off?</source>
+        <translation>关闭加密？</translation>
+    </message>
+    <message>
+        <source>All notes are sent again, readable for whoever gets at the target. Switch it off on your other devices too, one after the other.</source>
+        <translation>所有笔记将重新发送，任何能访问目标的人都能读取。请在其他设备上也逐一关闭。</translation>
+    </message>
+    <message>
+        <source>Switch off</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
         <source>Export everything</source>
         <translation>全部导出</translation>
     </message>
@@ -604,8 +644,84 @@
         <translation>导出…</translation>
     </message>
     <message>
+        <source>About</source>
+        <translation>关于</translation>
+    </message>
+    <message>
         <source>Version %1</source>
         <translation>版本 %1</translation>
+    </message>
+    <message>
+        <source>A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
+        <translation>适用于 Linux 和 Android 的笔记应用：Markdown、富文本和白板，可与 Joplin 一起同步。</translation>
+    </message>
+    <message>
+        <source>Developed by &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>开发者：&lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Built with Qt %1</source>
+        <translation>基于 Qt %1 构建</translation>
+    </message>
+    <message>
+        <source>Notes on this device</source>
+        <translation>此设备上的笔记</translation>
+    </message>
+    <message>
+        <source>Technical details</source>
+        <translation>技术信息</translation>
+    </message>
+    <message>
+        <source>Versions of Qt, OpenSSL, the compiler and your system, to paste into a bug report.</source>
+        <translation>Qt、OpenSSL、编译器和系统的版本，可粘贴到错误报告中。</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Copy the versions to the clipboard</source>
+        <translation>将版本信息复制到剪贴板</translation>
+    </message>
+    <message>
+        <source>Technical details copied</source>
+        <translation>已复制技术信息</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>致谢</translation>
+    </message>
+    <message>
+        <source>Inspired by</source>
+        <translation>灵感来源</translation>
+    </message>
+    <message>
+        <source>Joplin, whose notes and synchronisation Qroku shares. Qroku is not part of the Joplin project.</source>
+        <translation>Joplin。Qroku 与它共用笔记格式和同步方式，但不属于 Joplin 项目。</translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation>图标</translation>
+    </message>
+    <message>
+        <source>Material Symbols by Google — Apache License 2.0</source>
+        <translation>Google 的 Material Symbols — Apache License 2.0</translation>
+    </message>
+    <message>
+        <source>3D emoji</source>
+        <translation>3D 表情符号</translation>
+    </message>
+    <message>
+        <source>Fluent Emoji by Microsoft — MIT License</source>
+        <translation>Microsoft 的 Fluent Emoji — MIT License</translation>
+    </message>
+    <message>
+        <source>Roboto — SIL Open Font License 1.1</source>
+        <translation>Roboto — SIL Open Font License 1.1</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>许可证</translation>
     </message>
     <message>
         <source>Empty the trash</source>
@@ -984,14 +1100,6 @@
         <translation>下标</translation>
     </message>
     <message>
-        <source>New notebook inside</source>
-        <translation>在其中新建笔记本</translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <translation>重命名</translation>
-    </message>
-    <message>
         <source>Icon…</source>
         <translation>图标…</translation>
     </message>
@@ -1104,10 +1212,6 @@
         <translation>打开</translation>
     </message>
     <message>
-        <source>No icon</source>
-        <translation>无图标</translation>
-    </message>
-    <message>
         <source>Done</source>
         <translation>完成</translation>
     </message>
@@ -1138,10 +1242,6 @@
     <message>
         <source>Marker</source>
         <translation>标记</translation>
-    </message>
-    <message>
-        <source>No marker</source>
-        <translation>无标记</translation>
     </message>
     <message>
         <source>This whiteboard cannot be edited here</source>
@@ -1312,12 +1412,52 @@
         <translation>使用 http:// 时,途中的任何人都能读取密码和笔记。在自己的网络之外请使用 https://。</translation>
     </message>
     <message>
+        <source>New notebook inside…</source>
+        <translation>在其中新建笔记本…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>重命名…</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+    <message>
         <source>Sign in to %1</source>
         <translation>登录 %1</translation>
     </message>
     <message>
         <source>Go on in your browser. %1 asks there whether an application may use your notes: that is Qroku. Then come back here.</source>
         <translation>请在浏览器中继续。%1 会询问是否允许某个应用使用你的笔记,那就是 Qroku。完成后请回到这里。</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same</source>
+        <translation>两次输入的密码不一致</translation>
+    </message>
+    <message>
+        <source>Choose a master password. Your other devices, with Joplin or Qroku, will ask for it. If encryption was on here before, use the same one.</source>
+        <translation>请设定主密码。使用 Joplin 或 Qroku 的其他设备会要求输入它。如果以前在此开启过加密，请使用相同的密码。</translation>
+    </message>
+    <message>
+        <source>The notes on the target are encrypted. Give the master password that you chose in Joplin or Qroku.</source>
+        <translation>目标中的笔记已加密。请输入您在 Joplin 或 Qroku 中设定的主密码。</translation>
+    </message>
+    <message>
+        <source>Master password</source>
+        <translation>主密码</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>再次输入</translation>
+    </message>
+    <message>
+        <source>Nobody can recover this password. Write it down in a safe place. All notes are sent again now; let that finish before you go on with another device. On this device the notes stay unencrypted.</source>
+        <translation>没有人能找回此密码，请写下并妥善保管。现在会重新发送所有笔记；请等待完成后再处理其他设备。此设备上的笔记不会加密。</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>开启</translation>
     </message>
     <message>
         <source>Address of your server</source>

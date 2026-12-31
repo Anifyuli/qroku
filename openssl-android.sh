@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds OpenSSL for the Android APK, which needs it to reach OneDrive: Android has no OpenSSL for apps.
+# Builds OpenSSL for the Android APK, which needs it to synchronise and to encrypt: Android has no OpenSSL for apps.
 #   ./openssl-android.sh arm64-v8a [x86_64 …]     needs ANDROID_NDK_ROOT, perl, make and curl
 # The libraries go to build/openssl/<ABI>, where CMakeLists.txt looks for them.
 # Raise VERSION with every OpenSSL 3.5.x release (long-term support until April 2030), with its SHA256.
@@ -30,6 +30,7 @@ for abi in "$@"; do
         make -s -j"${JOBS:-$(nproc)}" SHLIB_VERSION_NUMBER= build_libs >make.log 2>&1 || { tail -30 make.log >&2; exit 1; }
         llvm-strip --strip-all libcrypto_3.so libssl_3.so
         cp libcrypto_3.so libssl_3.so "$OUT/$abi/"
+        cp -r include "$OUT/$abi/"
     )
     echo "$OUT/$abi"
 done

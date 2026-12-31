@@ -1,3 +1,4 @@
+#include "../src/crypt.h"
 #include "../src/foreign.h"
 #include "../src/diff.h"
 #include "../src/joplin.h"
@@ -8,6 +9,7 @@
 #include "../src/render.h"
 #include "../src/store.h"
 #include "../src/sync.h"
+#include <QBuffer>
 #include <QGuiApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -319,6 +321,8 @@ static void testSync()
     // Items Qroku does not know stay as they are.
     const QString odd = shared + "/0123456789abcdef0123456789abcdef.md";
     put(odd, "id: 0123456789abcdef0123456789abcdef\nencryption_applied: 1\ntype_: 1");
+    assert(a.sync().unreadable == 1 && a.sync().unreadable == 1 && QFile::exists(odd));
+    put(odd, "id: 0123456789abcdef0123456789abcdef\ntype_: 13");
     assert(a.sync().skipped == 1 && a.sync().skipped == 1 && QFile::exists(odd));
 
     // Targets that are gone, emptied, too new or encrypted change nothing here.
@@ -337,6 +341,100 @@ static void testSync()
     bool thrown = false;
     try { Joplin::folderTarget(dir.filePath("gone")); } catch (const Joplin::Failure &) { thrown = true; }
     assert(thrown);
+}
+
+static void testEncryption()
+{
+    // Made by Joplin 3.7.1, and by the library of older ones.
+    QFile f(TEST_DATA "/encrypted.json");
+    assert(f.open(QIODevice::ReadOnly));
+    const auto o = QJsonDocument::fromJson(f.readAll()).object();
+    const auto masters = o["masterKeys"].toArray();
+    const QString password = o["password"].toString(), text = o["text"].toString(), id(32, 'a');
+    Joplin::Keys keys, none;
+    none.open(masters, password + "x");
+    keys.open(masters, password);
+    assert(none.opened().isEmpty() && none.knows(id) && keys.has(id) && keys.has(masters[0].toObject()["id"].toString()));
+    assert(!keys.has(QString(32, 'b')) && keys.why(QString(32, 'b')).contains("2020"));
+    for (const char *old : {"sjcl1a", "sjcl1b", "sjcl3"}) assert(keys.decrypt(o[QLatin1String(old)].toString()) == text);
+    assert(keys.decrypt(o["tag"].toString()).startsWith("merah\n\nid: "));
+    const auto file = [&](const QByteArray &from, bool encrypt) {
+        QBuffer in, out;
+        in.setData(from);
+        in.open(QIODevice::ReadOnly);
+        out.open(QIODevice::WriteOnly);
+        if (encrypt) keys.encrypt(in, out, id); else keys.decrypt(in, out);
+        return out.data();
+    };
+    assert(file(o["file"].toString().toLatin1(), false) == QByteArray::fromBase64(o["bytes"].toString().toLatin1()));
+    // There and back, across the borders of the chunks, half characters included.
+    const QString lone = QString(65535, 'x') + "😀" + QChar(0xD800) + "é";
+    const QByteArray big = QByteArray(300000, 'y') + '\0';
+    assert(keys.decrypt(keys.encrypt(lone, id)) == lone && keys.decrypt(keys.encrypt("", id)).isEmpty() && file(file(big, true), false) == big && file(file({}, true), false).isEmpty());
+    assert(keys.encrypt("x", id) != keys.encrypt("x", id));
+    // Anything altered or cut short is refused.
+    const QString good = keys.encrypt("secret", id);
+    const auto refused = [&](const QString &t) { try { keys.decrypt(t); } catch (const Joplin::Failure &) { return true; } return false; };
+    const auto at = good.indexOf("\"ct\":\"") + 6;
+    assert(refused(QString(good).replace(at, 1, good[at] == 'A' ? 'B' : 'A')) && refused(good.chopped(3)) && refused(good.left(48)) && refused("JED01") && refused({}));
+
+    // Two devices and a target
+    QTemporaryDir dir;
+    const QString shared = dir.filePath("shared");
+    QDir().mkpath(shared);
+    struct Device {
+        QString db, files, shared;
+        Store s;
+        Device(const QString &d, const QString &t) : db((QDir().mkpath(d), d + "/t.sqlite")), files(d + "/resources"), shared(t), s(db) {}
+        Joplin::SyncResult sync(const QString &password = {}, decltype(Joplin::Encryption::change) change = Joplin::Encryption::Keep) { return Joplin::sync(*Joplin::folderTarget(shared), "x", db, files, "Conflicts", {}, {password, change}); }
+    } a(dir.filePath("a"), shared), b(dir.filePath("b"), shared);
+    // How many files there are encrypted: all or none.
+    const auto sealed = [&] {
+        int n = 0, all = 0;
+        for (const QString &sub : {QString(), QString("/.resource")})
+            for (const QFileInfo &i : QDir(shared + sub).entryInfoList({"????????????????????????????????*"}, QDir::Files)) { QFile in(i.filePath()); assert(in.open(QIODevice::ReadOnly)); ++all; n += in.readAll().contains("JED0100002"); }
+        return n == all ? 1 : n ? -1 : 0;
+    };
+    assert(Joplin::importNotes(TEST_DATA "/joplin.jex", a.db, a.files, "Imported").error.isEmpty());
+    assert(a.sync().encrypted == 0 && b.sync().downloaded == 12 && sealed() == 0);
+    assert(a.sync({}, Joplin::Encryption::On).locked && sealed() == 0);
+    auto r = a.sync("pw", Joplin::Encryption::On);
+    assert(r.error.isEmpty() && r.encrypted == 1 && r.uploaded == 12 && sealed() == 1 && a.sync("pw").uploaded == 0);
+    r = b.sync();
+    assert(r.locked && r.encrypted == 1 && r.downloaded == 0);
+    assert(b.sync("other").locked);
+    r = b.sync("pw");
+    assert(r.error.isEmpty() && r.conflicts == 0 && r.uploaded == 0 && b.sync("pw").downloaded == 0 && a.s.folders() == b.s.folders());
+    const auto hashes = [](const QString &d) { QList<QByteArray> out; for (const QFileInfo &i : QDir(d).entryInfoList(QDir::Files, QDir::Name)) { QFile in(i.filePath()); assert(in.open(QIODevice::ReadOnly)); out << in.readAll(); } return out; };
+    assert(hashes(a.files) == hashes(b.files));
+    const QString note = a.s.notes("all", "Minutes", "title")[0].toMap()["id"].toString();
+    assert(b.s.saveNote(note, "Minutes", "from b") && b.sync("pw").uploaded == 1 && a.sync("pw").downloaded == 1 && a.s.note(note)["body"] == "from b" && sealed() == 1);
+
+    // One item in another's place is not taken.
+    const QString path = shared + '/' + note + ".md", other = a.s.notes("all", "-Minutes", "title")[0].toMap()["id"].toString();
+    QFile was(path), swap(shared + '/' + other + ".md");
+    assert(was.open(QIODevice::ReadOnly) && swap.open(QIODevice::ReadOnly));
+    const QByteArray original = was.readAll();
+    was.close();
+    put(path, swap.readAll().replace(other.toLatin1(), note.toLatin1()));
+    r = a.sync("pw");
+    assert(r.error.isEmpty() && r.unreadable == 1 && a.sync("pw").unreadable == 1 && a.s.note(note)["body"] == "from b");
+    put(path, original);
+    assert(a.sync("pw").conflicts == 0 && a.sync("pw").unreadable == 0);
+
+    // A target that says encryption is off gets nothing, until it is switched off here.
+    QFile info(shared + "/info.json");
+    assert(info.open(QIODevice::ReadOnly));
+    auto json = QJsonDocument::fromJson(info.readAll()).object();
+    info.close();
+    json["e2ee"] = QJsonObject{{"value", false}, {"updatedTime", 9e12}};
+    put(shared + "/info.json", QJsonDocument(json).toJson());
+    assert(a.s.saveNote(note, "Minutes", "for my eyes") && a.sync("pw").error.contains("switched off") && sealed() == 1);
+    r = a.sync("pw", Joplin::Encryption::Off);
+    assert(r.error.isEmpty() && r.encrypted == 0 && r.uploaded == 12 && sealed() == 0);
+    assert(b.sync("pw").error.contains("switched off") && b.sync("pw", Joplin::Encryption::Off).error.isEmpty() && b.s.note(note)["body"] == "for my eyes" && sealed() == 0);
+    assert(b.sync("pw", Joplin::Encryption::On).encrypted == 1 && sealed() == 1); // with the key from before
+    assert(info.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(info.readAll())["masterKeys"].toArray().size() == 1);
 }
 
 static void testHistory()
@@ -526,6 +624,7 @@ int main(int argc, char *argv[])
     testForeign();
     testImport();
     testSync();
+    testEncryption();
     testHistory();
     testOrder();
 

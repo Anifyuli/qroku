@@ -96,7 +96,9 @@ public:
 
     // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
     // where: the address of a local folder, "onedrive:" and a path there, or what setWebDav(), setS3() and signIn() gave.
-    Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder);
+    // encryption: "on" or "off" switches it for the target, with the password that setMasterPassword() kept.
+    Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder, const QString &encryption = {});
+    Q_INVOKABLE bool setMasterPassword(const QString &password);
     Q_INVOKABLE void signIn(const QString &server = {}); // in the browser; to OneDrive, a Joplin Server at this address, or "cloud". signedIn() tells how it went
     Q_INVOKABLE void signOut(); // of every target: forgets the sign-ins and passwords
     // Keeps the sign-in for a WebDAV folder and returns what sync() calls it, or "" if the address is none.

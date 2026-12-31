@@ -13,6 +13,9 @@
 #include <QQmlEngine>
 #include <QPixmap>
 #include <QSettings>
+#include <QSslSocket>
+#include <QStandardPaths>
+#include <QSysInfo>
 #include <QStyleHints>
 #include <algorithm>
 #include <cmath>
@@ -23,7 +26,6 @@ struct Shell::Tray { QMenu menu; QSystemTrayIcon icon; };
 #else
 #include <QCoreApplication>
 #include <QJniObject>
-#include <QStandardPaths>
 #include <QtCore/private/qandroidextras_p.h>
 struct Shell::Tray {};
 #endif
@@ -101,6 +103,21 @@ QVariantList Shell::files(const QString &folder, const QStringList &patterns, bo
 }
 
 bool Shell::exists(const QString &path) const { return QFile::exists(path); }
+
+QString Shell::notesFolder() const { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation); }
+
+QVariantList Shell::techStack() const
+{
+    const auto item = [](const QString &name, const QString &version) { return QVariantMap{{"name", name}, {"version", version}}; };
+    const QString built = QT_VERSION_STR;
+#ifdef __clang__
+    const QString compiler = QString("Clang %1.%2").arg(__clang_major__).arg(__clang_minor__);
+#else
+    const QString compiler = QString("GCC %1.%2").arg(__GNUC__).arg(__GNUC_MINOR__);
+#endif
+    return {item("Qt", qVersion() == built ? built : QString("%1 (built with %2)").arg(qVersion(), built)), item("OpenSSL", QSslSocket::sslLibraryVersionString()), item("C++", compiler),
+            item("System", QSysInfo::prettyProductName() + " · " + QSysInfo::kernelType() + ' ' + QSysInfo::kernelVersion() + " · " + QSysInfo::currentCpuArchitecture())};
+}
 
 // ------------------------------------------------------------------ tray
 

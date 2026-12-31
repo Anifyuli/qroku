@@ -20,6 +20,9 @@ class Shell : public QObject {
     Q_PROPERTY(qreal fontScale READ fontScale NOTIFY changed)
     Q_PROPERTY(bool tray READ tray WRITE setTray NOTIFY changed)
     Q_PROPERTY(bool trayAvailable READ trayAvailable NOTIFY changed)
+    // [{name, version}] of what Qroku is built with and running on, Qt first.
+    Q_PROPERTY(QVariantList techStack READ techStack CONSTANT)
+    Q_PROPERTY(QString notesFolder READ notesFolder CONSTANT)
 public:
     explicit Shell(QObject *parent = nullptr);
     ~Shell() override;
@@ -33,6 +36,8 @@ public:
     bool tray() const;
     void setTray(bool on);
     bool trayAvailable() const; // never on Android
+    QVariantList techStack() const;
+    QString notesFolder() const;
     // Loads the chosen language; the engine's texts change at once.
     void translate(QQmlEngine *engine = nullptr);
     // Qt renders Markdown links in the application palette's colour, which QML cannot set.

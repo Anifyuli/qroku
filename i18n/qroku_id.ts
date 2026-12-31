@@ -376,6 +376,10 @@
         <translation>Tujuan tautan ini tidak ada di sini</translation>
     </message>
     <message>
+        <source>Reset icon</source>
+        <translation>Reset ikon</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Tidak ada</translation>
     </message>
@@ -528,6 +532,42 @@
         <translation>Berjalan setelah setiap perubahan dan tiap 5 menit.</translation>
     </message>
     <message>
+        <source>End-to-end encryption</source>
+        <translation>Enkripsi ujung ke ujung</translation>
+    </message>
+    <message>
+        <source>On: only your devices can read what is on the target.</source>
+        <translation>Aktif: hanya perangkatmu yang bisa membaca isi target.</translation>
+    </message>
+    <message>
+        <source>Off: whoever gets at the target can read the notes. The same encryption as in Joplin.</source>
+        <translation>Mati: siapa pun yang bisa membuka target bisa membaca catatannya. Enkripsinya sama dengan Joplin.</translation>
+    </message>
+    <message>
+        <source>Cannot be decrypted here: %1. They stay as they are.</source>
+        <translation>Tidak bisa didekripsi di sini: %1. Dibiarkan apa adanya.</translation>
+    </message>
+    <message>
+        <source>Switch off…</source>
+        <translation>Matikan…</translation>
+    </message>
+    <message>
+        <source>Switch on…</source>
+        <translation>Aktifkan…</translation>
+    </message>
+    <message>
+        <source>Switch encryption off?</source>
+        <translation>Matikan enkripsi?</translation>
+    </message>
+    <message>
+        <source>All notes are sent again, readable for whoever gets at the target. Switch it off on your other devices too, one after the other.</source>
+        <translation>Semua catatan dikirim ulang dan bisa dibaca siapa pun yang bisa membuka target. Matikan juga di perangkatmu yang lain, satu per satu.</translation>
+    </message>
+    <message>
+        <source>Switch off</source>
+        <translation>Matikan</translation>
+    </message>
+    <message>
         <source>Import and export</source>
         <translation>Impor dan ekspor</translation>
     </message>
@@ -546,6 +586,82 @@
     <message>
         <source>File…</source>
         <translation>Berkas…</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Tentang</translation>
+    </message>
+    <message>
+        <source>A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
+        <translation>Aplikasi catatan untuk Linux dan Android: Markdown, teks kaya, dan papan tulis, tersinkron bersama Joplin.</translation>
+    </message>
+    <message>
+        <source>Developed by &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>Dikembangkan oleh &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Built with Qt %1</source>
+        <translation>Dibuat dengan Qt %1</translation>
+    </message>
+    <message>
+        <source>Notes on this device</source>
+        <translation>Catatan di perangkat ini</translation>
+    </message>
+    <message>
+        <source>Technical details</source>
+        <translation>Detail teknis</translation>
+    </message>
+    <message>
+        <source>Versions of Qt, OpenSSL, the compiler and your system, to paste into a bug report.</source>
+        <translation>Versi Qt, OpenSSL, kompilator, dan sistemmu, untuk ditempel di laporan bug.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Copy the versions to the clipboard</source>
+        <translation>Salin info versi ke clipboard</translation>
+    </message>
+    <message>
+        <source>Technical details copied</source>
+        <translation>Detail teknis disalin</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Kredit</translation>
+    </message>
+    <message>
+        <source>Inspired by</source>
+        <translation>Terinspirasi oleh</translation>
+    </message>
+    <message>
+        <source>Joplin, whose notes and synchronisation Qroku shares. Qroku is not part of the Joplin project.</source>
+        <translation>Joplin, yang format catatan dan sinkronisasinya juga dipakai Qroku. Qroku bukan bagian dari proyek Joplin.</translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation>Ikon</translation>
+    </message>
+    <message>
+        <source>Material Symbols by Google — Apache License 2.0</source>
+        <translation>Material Symbols dari Google — Apache License 2.0</translation>
+    </message>
+    <message>
+        <source>3D emoji</source>
+        <translation>Emoji 3D</translation>
+    </message>
+    <message>
+        <source>Fluent Emoji by Microsoft — MIT License</source>
+        <translation>Fluent Emoji dari Microsoft — Lisensi MIT</translation>
+    </message>
+    <message>
+        <source>Roboto — SIL Open Font License 1.1</source>
+        <translation>Roboto — SIL Open Font License 1.1</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>Lisensi</translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -580,8 +696,20 @@
         <translation>Tautkan ke catatan…</translation>
     </message>
     <message>
+        <source>New notebook inside…</source>
+        <translation>Buku catatan baru di dalamnya…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Ganti nama…</translation>
+    </message>
+    <message>
         <source>At the top</source>
         <translation>Di tingkat teratas</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Terapkan</translation>
     </message>
     <message>
         <source>Sign in to %1</source>
@@ -590,6 +718,34 @@
     <message>
         <source>Go on in your browser. %1 asks there whether an application may use your notes: that is Qroku. Then come back here.</source>
         <translation>Lanjutkan di browser. Di sana %1 bertanya apakah sebuah aplikasi boleh memakai catatanmu: itulah Qroku. Setelah itu kembali ke sini.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same</source>
+        <translation>Kedua kata sandi tidak sama</translation>
+    </message>
+    <message>
+        <source>Choose a master password. Your other devices, with Joplin or Qroku, will ask for it. If encryption was on here before, use the same one.</source>
+        <translation>Pilih kata sandi utama. Perangkatmu yang lain, dengan Joplin atau Qroku, akan memintanya. Kalau enkripsi pernah aktif di sini, pakai kata sandi yang sama.</translation>
+    </message>
+    <message>
+        <source>The notes on the target are encrypted. Give the master password that you chose in Joplin or Qroku.</source>
+        <translation>Catatan di target terenkripsi. Masukkan kata sandi utama yang kamu pilih di Joplin atau Qroku.</translation>
+    </message>
+    <message>
+        <source>Master password</source>
+        <translation>Kata sandi utama</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Sekali lagi</translation>
+    </message>
+    <message>
+        <source>Nobody can recover this password. Write it down in a safe place. All notes are sent again now; let that finish before you go on with another device. On this device the notes stay unencrypted.</source>
+        <translation>Kata sandi ini tidak bisa dipulihkan siapa pun. Tulis dan simpan di tempat aman. Semua catatan akan dikirim ulang; tunggu sampai selesai sebelum lanjut di perangkat lain. Di perangkat ini catatan tetap tidak terenkripsi.</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Aktifkan</translation>
     </message>
     <message>
         <source>This is not an address that Qroku can use</source>
@@ -870,14 +1026,6 @@
     <message>
         <source>Link</source>
         <translation>Tautan</translation>
-    </message>
-    <message>
-        <source>New notebook inside</source>
-        <translation>Buku baru di dalamnya</translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <translation>Ganti nama</translation>
     </message>
     <message>
         <source>Move “%1” to the trash?</source>
@@ -1344,10 +1492,6 @@
         <translation>Pilih folder ini</translation>
     </message>
     <message>
-        <source>No icon</source>
-        <translation>Tanpa ikon</translation>
-    </message>
-    <message>
         <source>Card colour</source>
         <translation>Warna kartu</translation>
     </message>
@@ -1374,10 +1518,6 @@
     <message>
         <source>Marker</source>
         <translation>Ikon penanda</translation>
-    </message>
-    <message>
-        <source>No marker</source>
-        <translation>Tanpa ikon</translation>
     </message>
     <message>
         <source>Done</source>

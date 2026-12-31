@@ -62,6 +62,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
 - 💾 **Offline first**: all notes are on your device, no account needed
 - 🔄 **Synchronises with OneDrive, Nextcloud, WebDAV, S3, Joplin Server, Joplin Cloud or a folder** that Joplin uses at the same time, with its progress in the sidebar. All but the folder are new: keep a backup
+- 🔐 **End-to-end encryption**, the same as Joplin's: with your master password both read each other's notes, and the target cannot. New as well
 - 📤 **Export** everything as PDF, HTML, Markdown, JEX or RAW, or a single note as PDF, HTML or Markdown
 - 📥 **Import** from Joplin, Evernote, Obsidian, Markdown, HTML and plain text
 
@@ -80,7 +81,6 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 
 - Synchronising with Dropbox
 - Synchronising on Android while the app is not open
-- End-to-end encryption: encrypted targets are refused, not damaged
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
 - Ready-made packages
 
@@ -99,7 +99,7 @@ $ ./build/qroku
 
 ```console
 $ uvx --from aqtinstall aqt install-qt all_os android 6.12.1 android_arm64_v8a -O ~/Qt
-$ ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370 ./openssl-android.sh arm64-v8a   # to reach OneDrive
+$ ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370 ./openssl-android.sh arm64-v8a   # to synchronise and to encrypt
 $ ~/Qt/6.12.1/android_arm64_v8a/bin/qt-cmake -S . -B build/android-arm64 -GNinja -DCMAKE_BUILD_TYPE=Release \
       -DQT_HOST_PATH=/usr -DANDROID_SDK_ROOT=$ANDROID_HOME -DANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370
 $ cmake --build build/android-arm64 --target apk

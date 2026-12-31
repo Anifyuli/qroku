@@ -41,7 +41,7 @@ static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
 static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
 static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
-static const int kSchema = 4;
+static const int kSchema = 5;
 
 Store::Store(const QString &path, QObject *parent) : QObject(parent)
 {
@@ -101,6 +101,10 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
             " AND (length(old.body) - length(new.body) > 200 OR NOT EXISTS (SELECT 1 FROM versions WHERE note_id = old.id AND taken > new.updated_time - 600000))"
             " BEGIN INSERT INTO versions (note_id, time, taken, title, body) VALUES (old.id, old.updated_time, new.updated_time, old.title, old.body); END",
             "CREATE TRIGGER notes_forget AFTER DELETE ON notes BEGIN DELETE FROM versions WHERE note_id = old.id; END",
+        },
+        { // encryption. What was skipped may have been encrypted: it gets another look
+            "ALTER TABLE sync_items ADD COLUMN key TEXT NOT NULL DEFAULT ''",
+            "DELETE FROM sync_items WHERE item_type = 0",
         },
     };
     Q_ASSERT(steps.size() == kSchema);
@@ -296,6 +300,7 @@ void Store::signOut()
     QFile::remove(signInFile());
     QFile::remove(signInFile("webdav"));
     QFile::remove(signInFile("s3"));
+    QFile::remove(signInFile("e2ee"));
     JoplinServer::signOut(signInFile("joplinserver"));
     emit oneDriveChanged();
 }
@@ -373,7 +378,13 @@ static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QStr
     return WebDav::target(login);
 }
 
-void Store::sync(const QString &where, const QString &conflictFolder)
+bool Store::setMasterPassword(const QString &password)
+{
+    try { Http::saveSecret(signInFile("e2ee"), {{"password", password}}); } catch (const Joplin::Failure &f) { emit failed(f.message); return false; }
+    return true;
+}
+
+void Store::sync(const QString &where, const QString &conflictFolder, const QString &encryption)
 {
     m_done = m_total = 0;
     emit progressed();
@@ -386,12 +397,12 @@ void Store::sync(const QString &where, const QString &conflictFolder)
                 if (since.isValid() && since.elapsed() < 80 && done < total) return; // no faster than the eye
                 since.start();
                 QMetaObject::invokeMethod(this, [=, this] { m_done = done; m_total = total; emit progressed(); });
-            });
+            }, {Http::loadSecret(inFolder(signIns, "e2ee"))["password"].toString(), encryption == "on" ? Joplin::Encryption::On : encryption == "off" ? Joplin::Encryption::Off : Joplin::Encryption::Keep});
         } catch (const Joplin::Failure &f) {
             r.error = f.message;
         }
         return {{"error", r.error}, {"uploaded", r.uploaded}, {"downloaded", r.downloaded}, {"removedThere", r.removedThere}, {"removedHere", r.removedHere},
-                {"conflicts", r.conflicts}, {"skipped", r.skipped}, {"missing", r.missing}, {"changed", r.downloaded + r.removedHere + r.conflicts > 0}};
+                {"conflicts", r.conflicts}, {"skipped", r.skipped}, {"missing", r.missing}, {"unreadable", r.unreadable}, {"encrypted", r.encrypted}, {"locked", r.locked}, {"changed", r.downloaded + r.removedHere + r.conflicts > 0}};
     });
 }
 

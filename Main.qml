@@ -139,8 +139,11 @@ ApplicationWindow {
         flush()
         syncTimer.stop()
         syncAsked = asked
-        store.sync(syncSet.folder, qsTr("Conflicts"))
+        store.sync(syncSet.folder, qsTr("Conflicts"), encryptionAsked)
     }
+    property string encryptionAsked // "on" or "off", until the target is
+    property int unreadable: 0
+    function encrypt(state) { encryptionAsked = state; sync(true) }
     function chooseSyncFolder() {
         pick({mode: "folder", title: qsTr("Choose the sync folder"), then: (url) => syncWith(String(url))})
     }
@@ -149,6 +152,8 @@ ApplicationWindow {
         syncSet.last = 0
         syncMoved = null
         syncError = ""
+        encryptionAsked = ""
+        syncSet.encrypted = false
         syncSet.folder = where
         sync(true)
     }
@@ -161,8 +166,10 @@ ApplicationWindow {
     readonly property string syncName: onOneDrive ? "OneDrive" : onS3 ? "S3" : onServer ? (syncSet.folder.endsWith("//api.joplincloud.com") ? "Joplin Cloud" : "Joplin Server") : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
     function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else signIn("") }
     function stopSync() {
-        if (onOneDrive || onWebDav || onServer || onS3) store.signOut()
+        store.signOut()
         syncSet.folder = ""
+        encryptionAsked = ""
+        syncSet.encrypted = false
         syncError = ""
     }
     // A sync may have changed the open note, or removed it.
@@ -178,6 +185,7 @@ ApplicationWindow {
         category: "sync"
         property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:", "joplin:" or "s3:" and an address
         property double last: 0 // ms since the epoch
+        property bool encrypted: false // the target was, the last time
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
     Timer { interval: 300000; repeat: true; running: syncSet.folder !== ""; onTriggered: win.sync(false) }
@@ -249,6 +257,11 @@ ApplicationWindow {
         function onChanged() { Qt.callLater(win.reload); if (syncSet.folder) syncTimer.restart() }
         function onSynced(r) {
             win.syncError = r.error
+            if (r.encrypted >= 0) syncSet.encrypted = r.encrypted === 1
+            const on = win.encryptionAsked === "on"
+            if (r.locked || r.encrypted === (on ? 1 : 0)) win.encryptionAsked = ""
+            if (!r.error) win.unreadable = r.unreadable
+            if (r.locked && win.syncAsked) passwordDialog.show(on)
             if (!r.error) { win.syncMoved = [r.uploaded + r.removedThere, r.downloaded + r.removedHere]; syncSet.last = Date.now() }
             if (r.changed) win.pull()
             if (r.conflicts) win.toast(qsTr("Changed on two devices: %1. The version from here is in “%2”.").arg(r.conflicts).arg(qsTr("Conflicts")))
@@ -1013,7 +1026,7 @@ ApplicationWindow {
         id: emojis
         property string current
         signal picked(string emoji)
-        readonly property var all: "🚀 ⭐ 🌟 ✨ 🔥 ❤️ 💙 💚 💛 💜 💔 💡 📌 📍 📎 🔖 📚 📖 📓 📕 📝 ✏️ 🖋️ 🖌️ 🎨 📅 🗓️ ⏰ ⏳ ⏱️ 🔔 📣 📢 ✉️ 📦 🗂️ 📁 📂 📋 📊 📈 📉 💼 💻 🖥️ 📱 ⌨️ 💾 📷 🎞️ 🎵 🎧 🎤 🎮 🕹️ 🧩 🎲 🎯 🏆 🥇 🎉 🎁 🎈 🎂 ☕ 🍵 🍕 🍎 🍌 🍓 🥑 🍳 🍴 🛒 🛍️ 💰 💳 🪙 🏠 🏢 🏫 🏥 🎓 ✈️ 🚗 🚲 🚌 🧳 🗺️ 🌏 🏖️ ⛰️ 🏕️ ☀️ 🌙 ☁️ 🌈 ❄️ ☔ ⚡ 💧 🌱 🪴 🌿 🍀 🌸 🌻 🌹 🌵 🌲 🐱 🐶 🐼 🦊 🦋 🐦 🐙 😀 😎 🤔 🥳 🤖 👻 💎 🔑 🔒 🛡️ 🛠️ ⚙️ 🧪 🔬 🔭 💊 🩺 ⚽ 🏀 🎸 ✅ ❌ ⚠️ ❓ ❗ 🔴 🟠 🟡 🟢 🔵 🟣".split(" ")
+        readonly property var all: /* "" first: none */ " 🚀 ⭐ 🌟 ✨ 🔥 ❤️ 💙 💚 💛 💜 💔 💡 📌 📍 📎 🔖 📚 📖 📓 📕 📝 ✏️ 🖋️ 🖌️ 🎨 📅 🗓️ ⏰ ⏳ ⏱️ 🔔 📣 📢 ✉️ 📦 🗂️ 📁 📂 📋 📊 📈 📉 💼 💻 🖥️ 📱 ⌨️ 💾 📷 🎞️ 🎵 🎧 🎤 🎮 🕹️ 🧩 🎲 🎯 🏆 🥇 🎉 🎁 🎈 🎂 ☕ 🍵 🍕 🍎 🍌 🍓 🥑 🍳 🍴 🛒 🛍️ 💰 💳 🪙 🏠 🏢 🏫 🏥 🎓 ✈️ 🚗 🚲 🚌 🧳 🗺️ 🌏 🏖️ ⛰️ 🏕️ ☀️ 🌙 ☁️ 🌈 ❄️ ☔ ⚡ 💧 🌱 🪴 🌿 🍀 🌸 🌻 🌹 🌵 🌲 🐱 🐶 🐼 🦊 🦋 🐦 🐙 😀 😎 🤔 🥳 🤖 👻 💎 🔑 🔒 🛡️ 🛠️ ⚙️ 🧪 🔬 🔭 💊 🩺 ⚽ 🏀 🎸 ✅ ❌ ⚠️ ❓ ❗ 🔴 🟠 🟡 🟢 🔵 🟣".split(" ")
         property bool whole: false // all rows, for a page that scrolls itself
         readonly property real room: whole ? width : width - 16
         readonly property int across: Math.max(1, Math.floor(room / win.sp(48)))
@@ -1029,10 +1042,14 @@ ApplicationWindow {
             required property string modelData
             readonly property bool on: emojis.current === modelData
             width: emojis.cellWidth; height: emojis.cellHeight
-            text: modelData
+            text: modelData || qsTr("Reset icon")
+            ToolTip.visible: hovered && !modelData
+            ToolTip.delay: win.tipDelay
+            ToolTip.text: text
             onClicked: emojis.picked(modelData)
             background: Rectangle { radius: 12; color: emoji.on ? win.m3.secondaryContainer : emoji.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: emoji.on || emoji.visualFocus ? 2 : 0; color: win.m3.primary } }
             Marker { anchors.centerIn: parent; mark: emoji.modelData; size: win.sp(34) }
+            IconImage { anchors.centerIn: parent; visible: !emoji.modelData; source: "data/icons/close.svg"; sourceSize: Qt.size(win.sp(24), win.sp(24)); color: win.m3.surfaceVariantInk }
         }
     }
     // A note's ground: a tint and a pattern, "" for none.
@@ -1110,13 +1127,15 @@ ApplicationWindow {
         Material.elevation: 0
         Material.roundedScale: Material.MediumScale
     }
-    component SectionLabel: Label {
-        Accessible.role: Accessible.Heading
-        Layout.topMargin: 8
+    component SectionLabel: RowLayout {
+        id: section
+        property string text
+        property string name // of its icon
+        spacing: 10
+        Layout.topMargin: 12
         Layout.leftMargin: 4
-        color: win.m3.primary
-        font.pixelSize: win.sp(14)
-        font.weight: Font.Medium
+        IconImage { source: "data/icons/" + section.name + ".svg"; sourceSize: Qt.size(win.sp(22), win.sp(22)); color: win.m3.primary }
+        Label { text: section.text; Accessible.role: Accessible.Heading; color: win.m3.primary; font.pixelSize: win.sp(16); font.weight: Font.Medium }
     }
 
     component Tagline: Item {
@@ -1356,7 +1375,7 @@ ApplicationWindow {
                         x: 16
                         width: page.width - 32
                         spacing: 12
-                        SectionLabel { text: qsTr("Appearance") }
+                        SectionLabel { name: "palette"; text: qsTr("Appearance") }
                         Card {
                             ColumnLayout {
                                 anchors.fill: parent
@@ -1485,7 +1504,7 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        SectionLabel { text: qsTr("Window"); visible: trayCard.visible }
+                        SectionLabel { name: "desktop_windows"; text: qsTr("Window"); visible: trayCard.visible }
                         Card {
                             id: trayCard
                             visible: Qt.platform.os !== "android"
@@ -1497,7 +1516,7 @@ ApplicationWindow {
                                 Switch { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked; Accessible.name: qsTr("Keep running in the system tray") }
                             }
                         }
-                        SectionLabel { text: qsTr("Editor") }
+                        SectionLabel { name: "edit"; text: qsTr("Editor") }
                         Card {
                             ColumnLayout {
                                 anchors.fill: parent
@@ -1527,7 +1546,7 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        SectionLabel { text: qsTr("Whiteboard") }
+                        SectionLabel { name: "draw"; text: qsTr("Whiteboard") }
                         Card {
                             SettingRow {
                                 width: parent.width
@@ -1536,7 +1555,7 @@ ApplicationWindow {
                                 Switch { checked: look.whiteboards; onToggled: look.whiteboards = checked; Accessible.name: qsTr("Whiteboards") }
                             }
                         }
-                        SectionLabel { text: qsTr("Synchronisation") }
+                        SectionLabel { name: "sync"; text: qsTr("Synchronisation") }
                         Card {
                                                         ColumnLayout {
                                 anchors.fill: parent
@@ -1576,9 +1595,24 @@ ApplicationWindow {
                                     subtitle: win.syncError || (syncSet.last ? qsTr("Last time: %1").arg(new Date(syncSet.last).toLocaleString(Qt.locale(), Locale.ShortFormat)) + ". " : "") + qsTr("Runs after every change and every 5 minutes.")
                                     ActionButton { text: qsTr("Synchronise"); enabled: store.ready && !store.busy; onClicked: win.sync(true) }
                                 }
+                                SettingRow {
+                                    visible: syncSet.folder !== ""
+                                    title: qsTr("End-to-end encryption")
+                                    subtitle: (syncSet.encrypted ? qsTr("On: only your devices can read what is on the target.") : qsTr("Off: whoever gets at the target can read the notes. The same encryption as in Joplin."))
+                                            + (win.unreadable ? "\n" + qsTr("Cannot be decrypted here: %1. They stay as they are.").arg(win.unreadable) : "")
+                                    ActionButton {
+                                        kind: "outline"
+                                        text: syncSet.encrypted ? qsTr("Switch off…") : qsTr("Switch on…")
+                                        enabled: store.ready && !store.busy
+                                        onClicked: {
+                                            if (!syncSet.encrypted) passwordDialog.show(true)
+                                            else confirm.ask(qsTr("Switch encryption off?"), qsTr("All notes are sent again, readable for whoever gets at the target. Switch it off on your other devices too, one after the other."), qsTr("Switch off"), () => win.encrypt("off"))
+                                        }
+                                    }
+                                }
                             }
                         }
-                        SectionLabel { text: qsTr("Import and export") }
+                        SectionLabel { name: "drive_file_move"; text: qsTr("Import and export") }
                         Card {
                             ColumnLayout {
                                 anchors.fill: parent
@@ -1616,13 +1650,70 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        Label { Layout.leftMargin: 4; Layout.topMargin: 8; text: "Qroku Calmnote"; font.pixelSize: win.sp(22); font.weight: Font.DemiBold }
-                        Tagline { Layout.leftMargin: 4; font.pixelSize: win.sp(15) }
-                        Label {
-                            Layout.leftMargin: 4
-                            text: qsTr("Version %1").arg(Application.version) + " · GPL-3.0-or-later"
-                            color: win.m3.surfaceVariantInk
-                            font.pixelSize: win.sp(12)
+                        SectionLabel { name: "info"; text: qsTr("About") }
+                        Card { // as in Suzune: everything centred
+                            ColumnLayout {
+                                anchors { left: parent.left; right: parent.right }
+                                spacing: 6
+                                Image { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 8; source: "data/qroku.svg"; sourceSize: Qt.size(win.sp(96), win.sp(96)) }
+                                Label { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 6; text: "Qroku Calmnote"; font.pixelSize: win.sp(28); font.weight: Font.DemiBold }
+                                Tagline { Layout.alignment: Qt.AlignHCenter; font.pixelSize: win.sp(15) }
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: 6
+                                    implicitWidth: versionLabel.implicitWidth + 24
+                                    implicitHeight: win.sp(28)
+                                    radius: height / 2
+                                    color: win.m3.secondaryContainer
+                                    Label { id: versionLabel; anchors.centerIn: parent; text: qsTr("Version %1").arg(Application.version); color: win.m3.secondaryContainerInk; font.pixelSize: win.sp(13); font.weight: Font.Medium }
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: 8
+                                    Layout.leftMargin: 24
+                                    Layout.rightMargin: 24
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.WordWrap
+                                    text: qsTr("A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.")
+                                    color: win.m3.surfaceVariantInk
+                                    font.pixelSize: win.sp(14)
+                                }
+                                Label { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 4; text: qsTr("Developed by <b>%1</b>").arg("Anifyuli"); textFormat: Text.StyledText; font.pixelSize: win.sp(14) }
+                                Label { Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 8; text: qsTr("Built with Qt %1").arg(shell.techStack[0].version); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12) }
+                            }
+                        }
+                        SectionLabel { name: "hard_drive"; text: qsTr("System") }
+                        Card {
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 16
+                                SettingRow { visible: !win.phone; title: qsTr("Notes on this device"); subtitle: shell.notesFolder }
+                                SettingRow {
+                                    title: qsTr("Technical details")
+                                    subtitle: qsTr("Versions of Qt, OpenSSL, the compiler and your system, to paste into a bug report.")
+                                    ActionButton {
+                                        kind: "outline"
+                                        text: qsTr("Copy")
+                                        tip: qsTr("Copy the versions to the clipboard")
+                                        onClicked: {
+                                            shell.copy(["Qroku Calmnote " + Application.version].concat(shell.techStack.map(i => i.name + ": " + i.version)).join("\n"))
+                                            win.toast(qsTr("Technical details copied"))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        SectionLabel { name: "star"; text: qsTr("Credits") }
+                        Card {
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 16
+                                SettingRow { title: qsTr("Inspired by"); subtitle: qsTr("Joplin, whose notes and synchronisation Qroku shares. Qroku is not part of the Joplin project.") }
+                                SettingRow { title: qsTr("Icons"); subtitle: qsTr("Material Symbols by Google — Apache License 2.0") }
+                                SettingRow { title: qsTr("3D emoji"); subtitle: qsTr("Fluent Emoji by Microsoft — MIT License") }
+                                SettingRow { title: qsTr("Font"); subtitle: qsTr("Roboto — SIL Open Font License 1.1") }
+                                SettingRow { title: qsTr("License"); subtitle: "GPL-3.0-or-later" }
+                            }
                         }
                     }
                 }
@@ -2220,8 +2311,8 @@ ApplicationWindow {
         id: folderMenu
         property var folder: ({})
         function show(f, item) { folder = f; popup(item, 24, item.height) }
-        Action { text: qsTr("New notebook inside"); name: "create_new_folder"; onTriggered: folderDialog.create(folderMenu.folder.id) }
-        Action { text: qsTr("Rename"); name: "edit"; onTriggered: folderDialog.rename(folderMenu.folder) }
+        Action { text: qsTr("New notebook inside…"); name: "create_new_folder"; onTriggered: folderDialog.create(folderMenu.folder.id) }
+        Action { text: qsTr("Rename…"); name: "edit"; onTriggered: folderDialog.rename(folderMenu.folder) }
         Action { text: qsTr("Icon…"); name: "mood"; onTriggered: iconDialog.show(folderMenu.folder) }
         Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; onTriggered: moveDialog.show(folderMenu.folder) }
         Action {
@@ -2496,15 +2587,17 @@ ApplicationWindow {
         property string mark
         rightPadding: 8 // the scroll bar goes in the margin
         function show(folder) { folderId = folder.id; mark = folder.icon; title = folder.title; open() }
-        function set(emoji) { if (store.setFolderIcon(folderId, emoji)) mark = emoji }
-        contentItem: EmojiGrid { current: iconDialog.mark; onPicked: (e) => iconDialog.set(e) }
+        contentItem: EmojiGrid { current: iconDialog.mark; onPicked: (e) => iconDialog.mark = e }
         footer: Options {
-            ActionButton { kind: "outline"; text: qsTr("No icon"); visible: iconDialog.mark !== ""; onClicked: iconDialog.set("") }
-            ActionButton { kind: "filled"; text: qsTr("Done"); onClicked: iconDialog.close() }
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: iconDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Apply"); onClicked: { if (store.setFolderIcon(iconDialog.folderId, iconDialog.mark)) iconDialog.close() } }
         }
     }
     ModalDialog { // the note's own look
         id: styleDialog
+        property var draft: ({}) // what was picked, until it is applied
+        function pick(part) { draft = Object.assign({}, draft, part) }
+        onAboutToShow: draft = Object.assign({}, win.style)
         width: Math.min(win.width - 32, win.sp(520))
         title: qsTr("Look of this note")
         topMargin: 16; bottomMargin: 16
@@ -2523,18 +2616,18 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: win.sp(64)
                     radius: 16
-                    color: win.style.card ? win.tint(win.m3.surface, win.style.card, 0.42) : win.m3.surface
+                    color: styleDialog.draft.card ? win.tint(win.m3.surface, styleDialog.draft.card, 0.42) : win.m3.surface
                     RowLayout {
                         anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                         spacing: 12
-                        Marker { mark: win.style.icon ?? "" }
+                        Marker { mark: styleDialog.draft.icon ?? "" }
                         Label { text: titleField.text.trim() || qsTr("Untitled"); textFormat: Text.PlainText; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
                     }
                 }
                 Label { text: qsTr("Card colour"); color: win.m3.primary; font.weight: Font.Medium }
-                Swatches { Layout.fillWidth: true; current: win.style.card ?? ""; onPicked: (c) => win.setStyle({card: c}) }
+                Swatches { Layout.fillWidth: true; current: styleDialog.draft.card ?? ""; onPicked: (c) => styleDialog.pick({card: c}) }
                 Label { text: qsTr("Background"); color: win.m3.primary; font.weight: Font.Medium }
-                Swatches { Layout.fillWidth: true; current: win.style.back ?? ""; onPicked: (c) => win.setStyle({back: c}) }
+                Swatches { Layout.fillWidth: true; current: styleDialog.draft.back ?? ""; onPicked: (c) => styleDialog.pick({back: c}) }
                 RowLayout { // the patterns, as they will look
                     Layout.fillWidth: true
                     spacing: 8
@@ -2543,21 +2636,21 @@ ApplicationWindow {
                         delegate: AbstractButton {
                             id: sheet
                             required property var modelData
-                            readonly property bool on: (win.style.pattern ?? "") === modelData[0]
+                            readonly property bool on: (styleDialog.draft.pattern ?? "") === modelData[0]
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             text: modelData[1]
                             Accessible.role: Accessible.RadioButton
                             Accessible.checkable: true
                             Accessible.checked: on
-                            onClicked: win.setStyle({pattern: modelData[0]})
+                            onClicked: styleDialog.pick({pattern: modelData[0]})
                             contentItem: ColumnLayout {
                                 spacing: 4
                                 Paper {
                                     Layout.fillWidth: true
                                     implicitHeight: win.sp(56)
                                     step: win.sp(12)
-                                    back: win.style.back ?? ""
+                                    back: styleDialog.draft.back ?? ""
                                     pattern: sheet.modelData[0]
                                     border { width: sheet.on || sheet.visualFocus ? 2 : 1; color: sheet.on || sheet.visualFocus ? win.m3.primary : sheet.hovered ? win.m3.outline : win.m3.outlineVariant }
                                 }
@@ -2566,15 +2659,14 @@ ApplicationWindow {
                         }
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label { text: qsTr("Marker"); color: win.m3.primary; font.weight: Font.Medium; Layout.fillWidth: true }
-                    ActionButton { kind: "outline"; text: qsTr("No marker"); visible: win.style.icon ? true : false; onClicked: win.setStyle({icon: ""}) }
-                }
-                EmojiGrid { Layout.fillWidth: true; whole: true; current: win.style.icon ?? ""; onPicked: (e) => win.setStyle({icon: e}) }
+                Label { text: qsTr("Marker"); color: win.m3.primary; font.weight: Font.Medium }
+                EmojiGrid { Layout.fillWidth: true; whole: true; current: styleDialog.draft.icon ?? ""; onPicked: (e) => styleDialog.pick({icon: e}) }
             }
         }
-        footer: Options { ActionButton { kind: "filled"; text: qsTr("Done"); onClicked: styleDialog.close() } }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: styleDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Apply"); onClicked: { win.setStyle(styleDialog.draft); styleDialog.close() } }
+        }
     }
     // The whiteboard, over the whole window.
     Popup {
@@ -2799,6 +2891,41 @@ ApplicationWindow {
         visible: /^\s*http:/i.test(address)
         text: qsTr("With http:// anyone on the way can read your password and notes. Use https:// outside your own network.")
         color: win.m3.error; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+    }
+    ModalDialog { // the master password, of Joplin's encryption
+        id: passwordDialog
+        property bool fresh // to switch encryption on; otherwise the target is encrypted already
+        function show(on) { fresh = on; masterPassword.clear(); masterAgain.clear(); open() }
+        readonly property bool ready: masterPassword.text !== "" && (!fresh || masterAgain.text === masterPassword.text)
+        function done() {
+            Qt.inputMethod.commit()
+            if (!ready) { if (fresh && masterAgain.text) win.toast(qsTr("The two passwords are not the same")); return }
+            if (!store.setMasterPassword(masterPassword.text)) return
+            close()
+            win.encrypt(fresh ? "on" : win.encryptionAsked)
+        }
+        title: qsTr("End-to-end encryption")
+        onOpened: masterPassword.forceActiveFocus()
+        onClosed: { masterPassword.clear(); masterAgain.clear() }
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                text: passwordDialog.fresh ? qsTr("Choose a master password. Your other devices, with Joplin or Qroku, will ask for it. If encryption was on here before, use the same one.")
+                                           : qsTr("The notes on the target are encrypted. Give the master password that you chose in Joplin or Qroku.")
+                wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+            TextField { id: masterPassword; Layout.fillWidth: true; placeholderText: qsTr("Master password"); echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase; onAccepted: passwordDialog.fresh ? masterAgain.forceActiveFocus() : passwordDialog.done() }
+            TextField { id: masterAgain; visible: passwordDialog.fresh; Layout.fillWidth: true; placeholderText: qsTr("Once more"); echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase; onAccepted: passwordDialog.done() }
+            Label {
+                visible: passwordDialog.fresh
+                text: qsTr("Nobody can recover this password. Write it down in a safe place. All notes are sent again now; let that finish before you go on with another device. On this device the notes stay unencrypted.")
+                color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: passwordDialog.close() }
+            ActionButton { kind: "filled"; text: passwordDialog.fresh ? qsTr("Switch on") : qsTr("Synchronise"); enabled: passwordDialog.ready || masterPassword.preeditText !== "" || masterAgain.preeditText !== ""; onClicked: passwordDialog.done() }
+        }
     }
     ModalDialog {
         id: serverDialog
