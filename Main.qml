@@ -14,6 +14,8 @@ ApplicationWindow {
     minimumHeight: 480
     visible: true
     title: "Qroku Calmnote"
+    // iOS: up to the screen's edges, instead of black bars. The contents keep to the safe area.
+    flags: Qt.platform.os === "ios" ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
     font.family: shell.systemFont ? shell.systemFontFamily : "Roboto"
     font.pixelSize: sp(14)
     // Text, icons and the boxes that hold them follow the system's font size.
