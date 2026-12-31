@@ -6,7 +6,7 @@
 
 *Thy thoughts, most finely penned*
 
-Markdown notes, to-dos and whiteboards for Linux and Android,
+Markdown notes, to-dos and whiteboards for desktop and mobile,
 that can share their notes with Joplin.
 
 **Qroku** is said *kiroku* (**きろく**), like the Japanese word 記録: a record, something written down.

@@ -652,8 +652,8 @@
         <translation>版本 %1</translation>
     </message>
     <message>
-        <source>A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
-        <translation>适用于 Linux 和 Android 的笔记应用：Markdown、富文本和白板，可与 Joplin 一起同步。</translation>
+        <source>A notes app for desktop and mobile: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
+        <translation>适用于桌面和移动设备的笔记应用：Markdown、富文本和白板，可与 Joplin 一起同步。</translation>
     </message>
     <message>
         <source>Developed by &lt;b&gt;%1&lt;/b&gt;</source>

@@ -644,8 +644,8 @@
         <translation>バージョン %1</translation>
     </message>
     <message>
-        <source>A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
-        <translation>Linux と Android のためのノートアプリ。Markdown、リッチテキスト、ホワイトボードを Joplin と一緒に同期できます。</translation>
+        <source>A notes app for desktop and mobile: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
+        <translation>デスクトップとモバイルのためのノートアプリ。Markdown、リッチテキスト、ホワイトボードを Joplin と一緒に同期できます。</translation>
     </message>
     <message>
         <source>Developed by &lt;b&gt;%1&lt;/b&gt;</source>

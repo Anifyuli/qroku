@@ -592,8 +592,8 @@
         <translation>Tentang</translation>
     </message>
     <message>
-        <source>A notes app for Linux and Android: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
-        <translation>Aplikasi catatan untuk Linux dan Android: Markdown, teks kaya, dan papan tulis, tersinkron bersama Joplin.</translation>
+        <source>A notes app for desktop and mobile: Markdown, rich text and whiteboards, synchronised together with Joplin.</source>
+        <translation>Aplikasi catatan untuk desktop dan ponsel: Markdown, teks kaya, dan papan tulis, tersinkron bersama Joplin.</translation>
     </message>
     <message>
         <source>Developed by &lt;b&gt;%1&lt;/b&gt;</source>
