@@ -1,0 +1,16 @@
+2027-01-01 06:18:57,877 - aqt.helper - DEBUG - helper 139925057222528 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:18:59,096 - aqt.helper - DEBUG - helper 139925057222528 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:19:00,587 - aqt.helper - DEBUG - helper 139925057222528 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:19:01,722 - aqt.helper - DEBUG - helper 139925057222528 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:19:02,893 - aqt.helper - DEBUG - helper 139925057222528 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:19:04,007 - aqt.main - ERROR - installer 139925057222528 Failed to download checksum for the file 'Updates.xml' from mirrors '['https://download.qt.io']
+==============================Suggested follow-up:==============================
+* Check your internet connection
+* Consider modifying `requests.max_retries_to_retrieve_hash` in settings.ini
+* Consider modifying `mirrors.trusted_mirrors` in settings.ini (see https://aqtinstall.readthedocs.io/en/stable/configuration.html#configuration)
+* Please use 'aqt list-qt mac ios' to show versions of Qt available.
+2027-01-01 06:19:04,247 - aqt.helper - DEBUG - helper 139832104970112 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:19:07,039 - aqt.helper - DEBUG - helper 139703731079040 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/Updates.xml.sha256
+2027-01-01 06:19:09,575 - aqt.helper - DEBUG - helper 140457136605056 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6102/qt6_6102/Updates.xml.sha256
+2027-01-01 06:19:12,621 - aqt.helper - DEBUG - helper 140138040256384 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6102/qt6_6102/Updates.xml.sha256
+2027-01-01 06:19:15,272 - aqt.helper - DEBUG - helper 140293713188736 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6102/qt6_6102/Updates.xml.sha256

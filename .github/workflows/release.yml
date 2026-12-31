@@ -1,0 +1,82 @@
+name: AppImage
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # attach the AppImage to the tag's release
+
+jobs:
+  appimage:
+    # The AppImage then runs on glibc 2.35 and newer (Debian 12, Ubuntu 22.04 and up).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-12 zsync libssl-dev libgl-dev libxkbcommon-dev libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          cache: true
+
+      - name: Build
+        env:
+          CXX: g++-12
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build -j"$(nproc)"
+          ctest --test-dir build --output-on-failure
+          DESTDIR="$PWD/AppDir" cmake --install build
+
+      - name: Package
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          QML_SOURCES_PATHS: ${{ github.workspace }}
+          EXTRA_QT_MODULES: "waylandclient;svg"
+          EXTRA_PLATFORM_PLUGINS: "libqwayland-generic.so"
+          # Lets AppImageUpdate and similar tools fetch the next release, only the changed parts.
+          LDAI_UPDATE_INFORMATION: "gh-releases-zsync|Anifyuli|qroku|latest|Qroku_Calmnote-*-x86_64.AppImage.zsync"
+        run: |
+          base=https://github.com/linuxdeploy
+          wget -q $base/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q $base/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy*.AppImage
+          export QMAKE="$QT_ROOT_DIR/bin/qmake"
+          version="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || version="$(git rev-parse --short HEAD)"
+          # Only SQLite is used; the other database plugins want libraries that are not here.
+          find "$QT_ROOT_DIR/plugins/sqldrivers" -name '*.so' ! -name 'libqsqlite.so' -delete
+          # The Qt plugin leaves out Wayland's OpenGL support: without it no window opens there.
+          egl=AppDir/usr/plugins/wayland-graphics-integration-client
+          mkdir -p "$egl"
+          cp "$QT_ROOT_DIR/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so" "$egl/"
+          # It also leaves out SVG icons.
+          icons=AppDir/usr/plugins/iconengines
+          mkdir -p "$icons"
+          cp "$QT_ROOT_DIR/plugins/iconengines/libqsvgicon.so" "$icons/"
+          # Qt opens libssl at run time: it has to match the libcrypto that Qroku links and brings along.
+          LINUXDEPLOY_OUTPUT_VERSION="$version" ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage \
+            --deploy-deps-only "$egl" --deploy-deps-only "$icons" --library /usr/lib/x86_64-linux-gnu/libssl.so.3 \
+            -d AppDir/usr/share/applications/qroku.desktop \
+            -i AppDir/usr/share/icons/hicolor/scalable/apps/qroku.svg
+          find AppDir -name 'libssl*' -o -name 'libcrypto*' -o -name '*sqlite*' -o -name '*openssl*' -o -name '*xdgdesktop*'
+          ls Qroku_Calmnote-*.AppImage.zsync # fail here rather than release without it
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qroku-appimage
+          path: "Qroku_Calmnote-*.AppImage*"
+
+      - if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Qroku Calmnote ${{ github.ref_name }}
+          files: "Qroku_Calmnote-*.AppImage*"

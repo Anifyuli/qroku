@@ -13,7 +13,7 @@ that can share their notes with Joplin.
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**[Features](#-features)** · **[Moving from Joplin](#-moving-from-joplin)** · **[Not there yet](#-not-there-yet)** · **[Build](#-build)**
+**[Install](#-install)** · **[Features](#-features)** · **[Moving from Joplin](#-moving-from-joplin)** · **[Not there yet](#-not-there-yet)** · **[Build](#-build)**
 
 <p><img src="data/screenshots/notes.png" alt="Notebooks, notes with colours and icons, and a note beside its preview" width="720"></p>
 
@@ -82,9 +82,21 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 - Synchronising with Dropbox
 - Synchronising on Android while the app is not open
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
-- Ready-made packages
+- Packages for each distro, and a signed APK
 
 The whole plan is in [TODO.md](TODO.md).
+
+## 📦 Install
+
+**Any Linux distro from 2022 on** (Debian 12, Ubuntu 22.04, Fedora…): download the AppImage from
+[Releases](https://github.com/Anifyuli/qroku/releases/latest), then run it. It needs no root.
+
+```console
+$ chmod +x Qroku_Calmnote-*-x86_64.AppImage
+$ ./Qroku_Calmnote-*-x86_64.AppImage
+```
+
+**Android**: only by building it yourself for now, see below.
 
 ## 🔧 Build
 

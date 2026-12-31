@@ -1680,6 +1680,15 @@ ApplicationWindow {
                                 }
                                 Label { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 4; text: qsTr("Developed by <b>%1</b>").arg("Anifyuli"); textFormat: Text.StyledText; font.pixelSize: win.sp(14) }
                                 Label { Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 8; text: qsTr("Built with Qt %1").arg(shell.techStack[0].version); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12) }
+                                ActionButton {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.bottomMargin: 8
+                                    kind: "outline"
+                                    text: "GitHub"
+                                    icon.source: "data/icons/github.svg"
+                                    tip: "github.com/Anifyuli/qroku"
+                                    onClicked: Qt.openUrlExternally("https://github.com/Anifyuli/qroku")
+                                }
                             }
                         }
                         SectionLabel { name: "hard_drive"; text: qsTr("System") }

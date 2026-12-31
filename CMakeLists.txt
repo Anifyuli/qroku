@@ -49,6 +49,7 @@ target_link_libraries(qroku PRIVATE Qt6::Widgets OpenSSL::Crypto)
 include(GNUInstallDirs)
 install(TARGETS qroku)
 install(FILES data/qroku.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/io.github.anifyuli.qroku.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES data/qroku.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES data/icons/qroku-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
 
