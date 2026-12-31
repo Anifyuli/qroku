@@ -1,4 +1,5 @@
 #include "render.h"
+#include "lists.h"
 #include "markdown.h"
 #include <QCoreApplication>
 #include <QFile>
@@ -603,10 +604,11 @@ void pictures(QTextDocument &doc, const Markdown::Look &look)
 
 void Markdown::render(QTextDocument &doc, const QString &body, const Look &look)
 {
-    Source source(body, look);
+    Source source(Lists::lettersToNumbers(body), look);
     const QString text = source.rewrite();
     doc.setUndoRedoEnabled(false);
     doc.setMarkdown(text);
+    Lists::dress(&doc);
     QTextCursor edit(&doc);
     edit.beginEditBlock();
     for (QTextBlock b = doc.begin(); b.isValid(); b = b.next()) apply(doc, b, source.formats, look);

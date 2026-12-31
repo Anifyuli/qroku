@@ -111,6 +111,7 @@ ApplicationWindow {
     function fill(n, cursor = 0) {
         loading = true
         titleField.text = savedTitle = n.title
+        titleField.cursorPosition = 0
         body.text = savedBody = n.body
         body.cursorPosition = Math.min(cursor, body.length)
         loading = false
@@ -125,6 +126,12 @@ ApplicationWindow {
     // ---- synchronising
     readonly property bool syncing: store.busy === "sync"
     property string syncError: ""
+    property var syncMoved: null // [sent, received] by the last run
+    readonly property string syncSaid: { // how the last good run went, and when
+        if (!syncSet.last) return ""
+        const at = new Date(syncSet.last), when = at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString(Qt.locale(), Locale.ShortFormat) : at.toLocaleString(Qt.locale(), Locale.ShortFormat)
+        return syncMoved && syncMoved[0] + syncMoved[1] ? qsTr("%1 · %2 sent, %3 received").arg(when).arg(syncMoved[0]).arg(syncMoved[1]) : qsTr("%1 · Up to date").arg(when)
+    }
     property bool syncAsked: false // by hand, so say how it went
     function sync(asked) {
         if (!syncSet.folder || !store.ready) return
@@ -135,7 +142,22 @@ ApplicationWindow {
         store.sync(syncSet.folder, qsTr("Conflicts"))
     }
     function chooseSyncFolder() {
-        pick({mode: "folder", title: qsTr("Choose the sync folder"), then: (url) => { store.resetSync(url); syncSet.last = 0; syncSet.folder = url; sync(true) }})
+        pick({mode: "folder", title: qsTr("Choose the sync folder"), then: (url) => syncWith(String(url))})
+    }
+    function syncWith(where) {
+        store.resetSync(where)
+        syncSet.last = 0
+        syncMoved = null
+        syncError = ""
+        syncSet.folder = where
+        sync(true)
+    }
+    readonly property bool onOneDrive: syncSet.folder.startsWith("onedrive:")
+    function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else store.signIn() }
+    function stopSync() {
+        if (onOneDrive) store.signOut()
+        syncSet.folder = ""
+        syncError = ""
     }
     // A sync may have changed the open note, or removed it.
     function pull() {
@@ -148,7 +170,7 @@ ApplicationWindow {
     Settings {
         id: syncSet
         category: "sync"
-        property string folder: ""
+        property string folder: "" // an address, or "onedrive:" and a path there
         property double last: 0 // ms since the epoch
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
@@ -206,8 +228,8 @@ ApplicationWindow {
     function exportNote(format) {
         if (!flush()) return
         const id = note.id, name = (titleField.text.trim() || qsTr("Untitled")).replace(/[\x00-\x1f<>:"\/\\|?*]+/g, "_").replace(/^[. ]+|[. ]+$/g, "").slice(0, 60)
-        pick({mode: "save", title: format === "pdf" ? qsTr("Save as PDF") : qsTr("Save as HTML"), name: (name || qsTr("Untitled")) + "." + format, suffix: format,
-              filters: [[format.toUpperCase(), ["*." + format]]], then: (url) => store.exportNotes(url, format, id)})
+        pick({mode: "save", title: ({pdf: qsTr("Save as PDF"), html: qsTr("Save as HTML"), md: qsTr("Save as Markdown")})[format], name: (name || qsTr("Untitled")) + "." + format, suffix: format,
+              filters: [[format === "md" ? "Markdown" : format.toUpperCase(), ["*." + format]]], then: (url) => store.exportNotes(url, format, id)})
     }
 
     function toast(msg) {
@@ -221,10 +243,15 @@ ApplicationWindow {
         function onChanged() { Qt.callLater(win.reload); if (syncSet.folder) syncTimer.restart() }
         function onSynced(r) {
             win.syncError = r.error
-            if (!r.error) syncSet.last = Date.now()
+            if (!r.error) { win.syncMoved = [r.uploaded + r.removedThere, r.downloaded + r.removedHere]; syncSet.last = Date.now() }
             if (r.changed) win.pull()
             if (r.conflicts) win.toast(qsTr("Changed on two devices: %1. The version from here is in “%2”.").arg(r.conflicts).arg(qsTr("Conflicts")))
             else if (win.syncAsked) win.toast(r.error ? qsTr("Not synchronised: %1").arg(r.error) : qsTr("Synchronised: %1 sent, %2 received").arg(r.uploaded + r.removedThere).arg(r.downloaded + r.removedHere))
+        }
+        function onSignedIn(r) {
+            win.raise()
+            if (!r.error) oneDriveDialog.show(r.folders)
+            else if (!r.stopped) report.show(qsTr("Not signed in"), r.error)
         }
         function onImported(r) {
             if (r.error) { report.show(qsTr("Nothing was imported"), r.error); return }
@@ -307,6 +334,7 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.Italic]; enabled: win.writer.activeFocus; onActivated: win.format("italic") }
     Shortcut { sequence: "Ctrl+Shift+X"; enabled: win.writer.activeFocus; onActivated: win.format("strike") }
     Shortcut { sequence: "Ctrl+K"; enabled: win.writer.activeFocus; onActivated: win.format("link") }
+    Shortcut { sequence: "Ctrl+P"; onActivated: goDialog.show("open") }
     Shortcut { sequence: "Ctrl+Shift+H"; enabled: win.writer.activeFocus; onActivated: win.format("mark") }
 
     // ------------------------------------------------------------ editing
@@ -367,6 +395,43 @@ ApplicationWindow {
         richText.toggle(rich.textDocument, a, b, what)
         rich.forceActiveFocus()
     }
+    // Enter, Tab and the like in a list. what: enter, in, out or restart. False if there is no list.
+    function listKey(what) {
+        if (mode === "rich") {
+            const a = rich.selectionStart, b = rich.selectionEnd
+            return what === "restart" ? richText.restart(rich.textDocument, b) : richText.indent(rich.textDocument, a, b, what === "in" ? 1 : -1)
+        }
+        const e = richText.listEdit(body.text, body.selectionStart, body.selectionEnd, what)
+        if (!e.handled) return false
+        if (e.length) body.remove(e.from, e.from + e.length)
+        if (e.text) body.insert(e.from, e.text)
+        body.select(e.anchor, e.cursor)
+        return true
+    }
+    function listTool(what) {
+        if (!listKey(what)) toast(what === "restart" ? qsTr("Put the cursor in a numbered list first") : qsTr("Put the cursor in a list first"))
+        writer.forceActiveFocus()
+    }
+    function margin(width) { return look.editorWidth ? Math.max(16, (width - win.sp(look.editorWidth)) / 2) : 16 }
+    // Brackets and quotation marks come in pairs; true if the key was dealt with.
+    function pair(e) {
+        if (!look.autoPair || e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) return false
+        const a = body.selectionStart, b = body.selectionEnd, before = body.getText(a - 1, a), after = body.getText(b, b + 1)
+        const closing = {"(": ")", "[": "]", "{": "}", "\"": "\"", "`": "`"}
+        if (e.key === Qt.Key_Backspace) { // both go while nothing is between them
+            if (a !== b || !before || closing[before] !== after) return false
+            body.remove(a - 1, a + 1)
+            return true
+        }
+        const end = closing[e.text]
+        if (a === b && after === e.text && Object.values(closing).includes(e.text)) { body.cursorPosition = a + 1; return true } // over the one that is there
+        if (!end) return false
+        if (a === b && (/[\w\\]/.test(after) || (e.text === end && /[\w`"\\]/.test(before)))) return false // in front of or behind a word: a single one
+        body.insert(b, end)
+        body.insert(a, e.text)
+        body.select(a + 1, b + 1)
+        return true
+    }
     // Puts marks around the selection, or takes them off again.
     function wrap(mark, end) {
         end = end ?? mark
@@ -425,6 +490,22 @@ ApplicationWindow {
               filters: [[qsTr("Pictures"), ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif", "*.svg", "*.bmp"]], [qsTr("All files"), ["*"]]],
               then: (url) => { if (note.id === id) addPhoto(store.addPicture(url)) }})
     }
+    function attachFile(url) {
+        const f = store.addFile(url)
+        if (!f.id) return
+        if (f.picture) addPhoto(f.id)
+        else insertInline(linkTo(f.title, f.id) + " ")
+    }
+    function pickFile() {
+        const id = note.id
+        pick({mode: "open", title: qsTr("Attach a file"), typed: true, folder: StandardPaths.DocumentsLocation, filters: [[qsTr("All files"), ["*"]]],
+              then: (url) => { if (note.id === id) attachFile(url) }})
+    }
+    function linkTo(title, id) { return "[" + title.replace(/[\\\[\]]/g, "\\$&") + "](:/" + id + ")" }
+    function insertInline(text) {
+        if (mode === "rich") viaSource([[rich.cursorPosition, text]])
+        else { body.insert(mode === "view" ? body.length : body.selectionEnd, text); if (mode !== "view") body.forceActiveFocus() }
+    }
     // True if the clipboard had a picture and no text.
     function pastePhoto() {
         if (!store.pictureCopied()) return false
@@ -456,6 +537,17 @@ ApplicationWindow {
         boards = store.boards(body.text)
         preview.draw()
         return id
+    }
+    // Opens a note wherever it is.
+    function goTo(id) {
+        if (!leave()) return
+        settingsOpen = false
+        search.clear()
+        const n = store.note(id)
+        view = n.trashed ? "trash" : "all"
+        reload()
+        openNote(id)
+        noteList.positionViewAtIndex(notes.findIndex(x => x.id === id), ListView.Contain)
     }
     // ---- the note's own look
     function setStyle(change) {
@@ -517,6 +609,11 @@ ApplicationWindow {
             body.cursorPosition = pos
             preview.draw()
             preview.contentY = at
+        } else if (/^(?::\/|joplin:\/\/x-callback-url\/openNote\?id=)[0-9a-f]{32}/i.test(link)) { // another note, or an attachment
+            const id = /[0-9a-f]{32}/i.exec(link)[0].toLowerCase(), n = store.note(id), file = store.attachment(id)
+            if (n.id) goTo(id)
+            else if (file.title) attachmentDialog.show(id, file)
+            else toast(qsTr("What this links to is not here"))
         } else if (/^(https?|mailto):/i.test(link)) { // notes may come from others: nothing local
             Qt.openUrlExternally(link)
         } else {
@@ -534,6 +631,10 @@ ApplicationWindow {
         property string mode: "edit"    // edit (Markdown) | rich | split | view
         property string lastFolder: ""
         property bool whiteboards: true
+        property int editorSize: 16
+        property bool editorMono: false // Markdown in a monospace font
+        property int editorWidth: 0 // the text's greatest width, 0 for all there is
+        property bool autoPair: true
         property string fileChooser: "system" // the desktop's dialog, or "qroku" for its own
     }
     SystemPalette { id: sysPalette; colorGroup: SystemPalette.Active }
@@ -635,8 +736,23 @@ ApplicationWindow {
         ToolTip.delay: win.tipDelay
         ToolTip.text: tip
     }
+    // As wide as its longest entry, in any language; Material's own is 200 px and cuts them off.
+    component FitMenu: Menu {
+        id: fit
+        width: {
+            let w = win.sp(200)
+            for (let i = 0; i < count; ++i) w = Math.max(w, Math.ceil(itemAt(i)?.implicitWidth ?? 0))
+            return Math.min(w + leftPadding + rightPadding, win.width - 16)
+        }
+        margins: 8
+        Material.background: win.m3.surfaceContainer
+        Material.roundedScale: Material.SmallScale
+    }
+    component Group: MenuSeparator { height: visible ? implicitHeight : 0; contentItem: Rectangle { implicitHeight: 1; color: win.m3.outlineVariant } }
     component Action: MenuItem {
+        id: entry
         property string name
+        background: Rectangle { implicitHeight: win.sp(48); color: win.alpha(win.m3.surfaceInk, entry.down ? 0.12 : entry.highlighted ? 0.08 : 0) } // one row at a time
         icon.source: name ? "data/icons/" + name + ".svg" : ""
         icon.color: win.m3.surfaceVariantInk
         height: visible ? implicitHeight : 0 // hidden entries leave no gap
@@ -679,19 +795,23 @@ ApplicationWindow {
         property string target
         property string name: "folder"
         property string mark // an emoji in the icon's place
+        property bool busy: false // turns the icon
+        property string detail // a second line
+        property real done: -1 // 0 to 1: a bar below the text
+        property bool bad: false
         property int depth: 0
         property int count: -1
         property bool current: target !== "" && win.view === target && !search.text && !win.settingsOpen
         width: ListView.view ? ListView.view.width - win.gutter(ListView.view) : implicitWidth
-        implicitHeight: win.sp(48)
+        implicitHeight: win.sp(detail ? 60 : 48)
         leftPadding: 16 + Math.min(depth, 6) * 16
         rightPadding: 16
         focusPolicy: Qt.StrongFocus
         onClicked: if (target) win.show(target)
         Accessible.role: Accessible.PageTab
-        Accessible.name: text
+        Accessible.name: detail ? text + ". " + detail : text
         Accessible.selected: current
-        readonly property color ink: current ? win.m3.secondaryContainerInk : win.m3.surfaceVariantInk
+        readonly property color ink: bad ? win.m3.error : current ? win.m3.secondaryContainerInk : win.m3.surfaceVariantInk
         background: Rectangle {
             radius: height / 2
             color: nav.current ? win.m3.secondaryContainer : nav.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"
@@ -699,9 +819,27 @@ ApplicationWindow {
         }
         contentItem: RowLayout {
             spacing: 12
-            IconImage { visible: !nav.mark; source: "data/icons/" + nav.name + ".svg"; sourceSize: Qt.size(win.sp(22), win.sp(22)); color: nav.ink }
+            IconImage {
+                id: navIcon
+                visible: !nav.mark
+                source: "data/icons/" + nav.name + ".svg"; sourceSize: Qt.size(win.sp(22), win.sp(22)); color: nav.ink
+                // Whole turns, so that even a sync of a moment is seen.
+                RotationAnimation on rotation { id: turn; running: false; from: 0; to: -360; duration: 900; onFinished: if (nav.busy) start() }
+                Connections { target: nav; function onBusyChanged() { if (nav.busy && !turn.running) turn.start() } }
+            }
             Marker { mark: nav.mark; size: win.sp(22) }
-            Label { text: nav.text; color: nav.ink; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+            ColumnLayout {
+                spacing: 2
+                Label { text: nav.text; color: nav.ink; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                Label { text: nav.detail; visible: text !== ""; color: nav.ink; textFormat: Text.PlainText; font.pixelSize: win.sp(12); elide: Text.ElideRight; Layout.fillWidth: true }
+                Rectangle {
+                    visible: nav.done >= 0
+                    Layout.fillWidth: true
+                    implicitHeight: 3; radius: 1.5
+                    color: win.m3.outlineVariant
+                    Rectangle { height: parent.height; radius: 1.5; color: win.m3.primary; width: parent.width * Math.min(1, nav.done) }
+                }
+            }
             Label { text: nav.count; visible: nav.count > 0; color: nav.ink; font.pixelSize: win.sp(12) }
         }
     }
@@ -905,7 +1043,7 @@ ApplicationWindow {
             fillMode: Image.Tile
             horizontalAlignment: Image.AlignLeft
             verticalAlignment: Image.AlignTop
-            source: paper.pattern ? "data:image/svg+xml;base64," + Qt.btoa("<svg xmlns='http://www.w3.org/2000/svg' width='" + paper.step + "' height='" + paper.step + "'>"
+            source: paper.pattern ? "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + paper.step + "' height='" + paper.step + "'>"
                     + shapes[paper.pattern].replace("%1", paper.step - 1).replace(/%2/g, paper.step).replace("%3", stroke) + "</svg>") : ""
         }
     }
@@ -1073,6 +1211,13 @@ ApplicationWindow {
             visible: syncSet.folder !== ""
             text: win.syncing ? qsTr("Synchronising…") : win.syncError ? qsTr("Not synchronised") : qsTr("Synchronise")
             name: "sync"
+            busy: win.syncing
+            bad: !win.syncing && win.syncError !== ""
+            done: win.syncing && store.total > 0 ? store.done / store.total : -1
+            detail: win.syncing ? store.total > 0 ? qsTr("%1% (%2 of %3)").arg(Math.floor(100 * store.done / store.total)).arg(store.done).arg(store.total) : qsTr("Comparing…") : win.syncError || win.syncSaid
+            ToolTip.visible: hovered && bad
+            ToolTip.delay: win.tipDelay
+            ToolTip.text: win.syncError
             Layout.fillWidth: true
             onClicked: win.sync(true)
         }
@@ -1215,7 +1360,8 @@ ApplicationWindow {
                                         width: Math.min(win.sp(280), options.room)
                                         textRole: "label"
                                         valueRole: "code"
-                                        model: [{label: qsTr("Same as the system"), code: "system"}, {label: "English", code: "en"}, {label: "Bahasa Indonesia", code: "id"}]
+                                        model: [{label: qsTr("Same as the system"), code: "system"}, {label: "English", code: "en"}, {label: "Bahasa Indonesia", code: "id"},
+                                                {label: "日本語", code: "ja"}, {label: "简体中文", code: "zh_CN"}, {label: "繁體中文", code: "zh_HK"}, {label: "繁體中文（台灣）", code: "zh_TW"}]
                                         currentIndex: Math.max(0, model.findIndex(l => l.code === shell.language))
                                         onActivated: shell.language = currentValue
                                     }
@@ -1344,6 +1490,36 @@ ApplicationWindow {
                                 Switch { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked; Accessible.name: qsTr("Keep running in the system tray") }
                             }
                         }
+                        SectionLabel { text: qsTr("Editor") }
+                        Card {
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 20
+                                SettingRow {
+                                    title: qsTr("Text size")
+                                    SpinBox { from: 10; to: 32; value: look.editorSize; onValueModified: look.editorSize = value }
+                                }
+                                SettingRow {
+                                    title: qsTr("Text width")
+                                    subtitle: qsTr("Long lines are hard to read in a wide window.")
+                                    ComboBox {
+                                        readonly property var widths: [0, 560, 720, 960]
+                                        model: [qsTr("Full"), qsTr("Narrow"), qsTr("Medium"), qsTr("Wide")]
+                                        currentIndex: Math.max(0, widths.indexOf(look.editorWidth))
+                                        onActivated: (i) => look.editorWidth = widths[i]
+                                    }
+                                }
+                                SettingRow {
+                                    title: qsTr("Monospace font for Markdown")
+                                    Switch { checked: look.editorMono; onToggled: look.editorMono = checked }
+                                }
+                                SettingRow {
+                                    title: qsTr("Close brackets and quotation marks")
+                                    subtitle: qsTr("Typing one adds its other half. In Markdown.")
+                                    Switch { checked: look.autoPair; onToggled: look.autoPair = checked }
+                                }
+                            }
+                        }
                         SectionLabel { text: qsTr("Whiteboard") }
                         Card {
                             SettingRow {
@@ -1353,20 +1529,23 @@ ApplicationWindow {
                                 Switch { checked: look.whiteboards; onToggled: look.whiteboards = checked; Accessible.name: qsTr("Whiteboards") }
                             }
                         }
-                        SectionLabel { text: qsTr("Synchronisation"); visible: !win.phone }
+                        SectionLabel { text: qsTr("Synchronisation"); visible: !win.phone || store.canSignIn }
                         Card {
-                            visible: !win.phone // apps cannot reach shared folders there
+                            visible: !win.phone || store.canSignIn // on phones apps cannot reach shared folders
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 20
                                 SettingRow {
-                                    title: qsTr("Sync folder")
-                                    subtitle: syncSet.folder ? shell.toPath(syncSet.folder)
-                                                           : qsTr("A folder that Joplin (“File system”) and other devices use too. The notes on both sides are merged.")
+                                    title: win.onOneDrive ? "OneDrive" : syncSet.folder ? qsTr("Sync folder") : qsTr("Synchronise with")
+                                    subtitle: win.onOneDrive ? syncSet.folder.slice(9) + (store.oneDrive ? "\n" + store.oneDrive : "")
+                                            : syncSet.folder ? shell.toPath(syncSet.folder)
+                                            : win.phone ? qsTr("The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.")
+                                            : qsTr("OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.")
                                     Row {
                                         spacing: 8
-                                        ActionButton { visible: syncSet.folder !== ""; kind: "outline"; text: qsTr("Stop"); enabled: !win.syncing; onClicked: { syncSet.folder = ""; win.syncError = "" } }
-                                        ActionButton { text: qsTr("Choose…"); enabled: store.ready && !store.busy; onClicked: win.chooseSyncFolder() }
+                                        ActionButton { visible: syncSet.folder !== ""; kind: "outline"; text: qsTr("Stop"); enabled: !win.syncing; onClicked: win.stopSync() }
+                                        ActionButton { text: "OneDrive…"; visible: store.canSignIn; enabled: store.ready && !store.busy; onClicked: win.chooseOneDrive() }
+                                        ActionButton { text: qsTr("Folder…"); visible: !win.phone; enabled: store.ready && !store.busy; onClicked: win.chooseSyncFolder() }
                                     }
                                 }
                                 SettingRow {
@@ -1462,11 +1641,11 @@ ApplicationWindow {
                         name: "sort"
                         tip: qsTr("Sort")
                         onClicked: sortMenu.popup(this, 0, height)
-                        Menu {
+                        FitMenu {
                             id: sortMenu
                             Repeater {
                                 model: [["updated", qsTr("Last changed")], ["created", qsTr("Newest")], ["title", qsTr("Title")]]
-                                MenuItem {
+                                Action {
                                     required property var modelData
                                     text: modelData[1]
                                     checkable: true
@@ -1603,7 +1782,7 @@ ApplicationWindow {
                     FocusRing { control: fab }
                 }
                 onClicked: addMenu.popup(fab, fab.width - addMenu.width, -addMenu.height - 8)
-                Menu {
+                FitMenu {
                     id: addMenu
                     Action { text: qsTr("New note"); name: "description"; onTriggered: win.create(false) }
                     Action { text: qsTr("New to-do"); name: "check_box"; onTriggered: win.create(true) }
@@ -1627,11 +1806,11 @@ ApplicationWindow {
                 back: win.style.back ?? ""
                 pattern: win.style.pattern ?? ""
             }
-            DropArea { // pictures from a file manager
+            DropArea { // files from a file manager
                 anchors.fill: parent
                 enabled: win.open && !win.note.trashed && win.mode !== "view"
                 keys: ["text/uri-list"]
-                onDropped: (drop) => { for (const url of drop.urls) win.addPhoto(store.addPicture(url)); drop.accept(Qt.CopyAction) }
+                onDropped: (drop) => { for (const url of drop.urls) win.attachFile(url); drop.accept(Qt.CopyAction) }
             }
             Label {
                 anchors.centerIn: parent
@@ -1673,6 +1852,7 @@ ApplicationWindow {
                         Accessible.name: qsTr("Title")
                         onTextChanged: win.edited()
                         onAccepted: win.writer.forceActiveFocus()
+                        onActiveFocusChanged: if (!activeFocus) cursorPosition = 0 // a long title shows its start
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             x: 8
@@ -1725,7 +1905,7 @@ ApplicationWindow {
                         name: "more_vert"
                         tip: qsTr("More")
                         onClicked: noteMenu.popup(this, width - noteMenu.width, height)
-                        Menu {
+                        FitMenu {
                             id: noteMenu
                             Action {
                                 text: win.note.todo ? qsTr("Turn into a note") : qsTr("Turn into a to-do")
@@ -1734,9 +1914,21 @@ ApplicationWindow {
                                 onTriggered: if (win.flush() && store.setTodo(win.note.id, !win.note.todo)) win.refreshNote()
                             }
                             Action { text: qsTr("Look of this note…"); name: "palette"; visible: !win.note.trashed; onTriggered: styleDialog.open() }
-                            Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; visible: !win.note.trashed; onTriggered: moveDialog.open() }
+                            Action { text: qsTr("History…"); name: "history"; onTriggered: historyDialog.show() }
+                            Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; visible: !win.note.trashed; onTriggered: moveDialog.show(null) }
+                            Action {
+                                text: qsTr("Duplicate"); name: "file_copy"; visible: !win.note.trashed
+                                onTriggered: { const id = win.flush() ? store.duplicateNote(win.note.id) : ""; if (id) { win.goTo(id); win.toast(qsTr("This is the copy")) } }
+                            }
+                            Action { text: qsTr("Copy the text"); name: "content_copy"; onTriggered: { win.richSave(); shell.copy(body.text); win.toast(qsTr("Copied")) } }
+                            Action { text: qsTr("Copy a link to this note"); name: "link"; onTriggered: { shell.copy(win.linkTo(titleField.text.trim() || qsTr("Untitled"), win.note.id)); win.toast(qsTr("Copied")) } }
+                            Action { text: qsTr("Tags…"); name: "sell"; visible: !win.note.trashed; onTriggered: tagDialog.show() }
+                            Action { text: qsTr("Links to this note…"); name: "link_2"; onTriggered: if (win.flush()) goDialog.show("back") }
+                            Group { visible: !win.note.trashed }
                             Action { text: qsTr("Save as PDF…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("pdf") }
                             Action { text: qsTr("Save as HTML…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("html") }
+                            Action { text: qsTr("Save as Markdown…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("md") }
+                            Group { visible: !win.note.trashed }
                             Action {
                                 text: qsTr("Move to the trash")
                                 name: "delete"
@@ -1798,8 +1990,8 @@ ApplicationWindow {
                             property int before: 0 // the length when autoformat() last looked
                             wrapMode: TextEdit.Wrap
                             textFormat: TextEdit.RichText
-                            font.pixelSize: win.sp(16)
-                            leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
+                            font.pixelSize: win.sp(look.editorSize)
+                            leftPadding: win.margin(width); rightPadding: leftPadding; topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, formatted")
                             onTextChanged: {
@@ -1816,12 +2008,14 @@ ApplicationWindow {
                             Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto() }
                             Keys.onReturnPressed: (e) => newLine(e)
                             Keys.onEnterPressed: (e) => newLine(e)
+                            Keys.onTabPressed: (e) => e.accepted = win.listKey("in")
+                            Keys.onBacktabPressed: (e) => e.accepted = win.listKey("out")
                             function newLine(e) {
                                 e.accepted = !(e.modifiers & Qt.ShiftModifier)
                                 if (e.accepted) richText.newLine(textDocument, selectionStart, selectionEnd)
                             }
                             Label {
-                                x: 16; y: 8
+                                x: parent.leftPadding; y: 8
                                 text: qsTr("Write…")
                                 font: parent.font
                                 color: win.m3.surfaceVariantInk
@@ -1841,20 +2035,25 @@ ApplicationWindow {
                         ScrollBar.vertical: ThinBar {}
                         TextArea.flickable: TextArea {
                             id: body
+                            font.family: look.editorMono ? "monospace" : win.font.family
                             wrapMode: TextEdit.Wrap
                             textFormat: TextEdit.PlainText
-                            font.pixelSize: win.sp(16)
-                            leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
+                            font.pixelSize: win.sp(look.editorSize)
+                            leftPadding: win.margin(width); rightPadding: leftPadding; topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, in Markdown")
-                            Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto() }
+                            Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto(); else if (win.pair(e)) e.accepted = true }
+                            Keys.onReturnPressed: (e) => e.accepted = !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
+                            Keys.onEnterPressed: (e) => e.accepted = !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
+                            Keys.onTabPressed: (e) => e.accepted = win.listKey("in")
+                            Keys.onBacktabPressed: (e) => e.accepted = win.listKey("out")
                             property string before: "" // colouring the text counts as a change, too
                             onTextChanged: if (text !== before) { before = text; win.edited(); if (preview.visible) drawTimer.restart() }
                             readonly property var colors: [win.m3.primary, win.m3.surfaceVariantInk, win.m3.surfaceVariantInk]
                             onColorsChanged: richText.highlight(textDocument, colors[0], win.alpha(colors[1], 0.7), colors[2])
                             Component.onCompleted: colorsChanged()
                             Label {
-                                x: 16; y: 8
+                                x: parent.leftPadding; y: 8
                                 text: qsTr("Write in Markdown…")
                                 font: parent.font
                                 color: win.m3.surfaceVariantInk
@@ -1869,7 +2068,7 @@ ApplicationWindow {
                         readonly property var colors: [win.m3.surfaceInk, win.m3.surfaceVariantInk, win.m3.outlineVariant, win.m3.surfaceContainerHighest, win.m3.primary]
                         function draw() {
                             drawTimer.stop()
-                            if (visible) richText.show(rendered.textDocument, body.text, width - 34, win.dark, colors, win.folds)
+                            if (visible) richText.show(rendered.textDocument, body.text, width - 2 * win.margin(width) - 2, win.dark, colors, win.folds)
                             Qt.callLater(layGrounds)
                         }
                         property var grounds: []
@@ -1903,13 +2102,13 @@ ApplicationWindow {
                             id: rendered
                             onContentSizeChanged: Qt.callLater(preview.layGrounds)
                             width: preview.width
-                            leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
+                            leftPadding: win.margin(width); rightPadding: leftPadding; topPadding: 8; bottomPadding: 24
                             readOnly: true
                             selectByMouse: true
                             wrapMode: TextEdit.Wrap
                             textFormat: TextEdit.RichText
                             font.family: win.font.family
-                            font.pixelSize: win.sp(16)
+                            font.pixelSize: win.sp(look.editorSize)
                             color: win.m3.surfaceInk
                             selectionColor: win.m3.primary
                             selectedTextColor: win.m3.primaryInk
@@ -1939,16 +2138,17 @@ ApplicationWindow {
                         Tool { name: "undo"; tip: qsTr("Undo"); enabled: win.writer.canUndo; onClicked: win.writer.undo() }
                         Tool { name: "redo"; tip: qsTr("Redo"); enabled: win.writer.canRedo; onClicked: win.writer.redo() }
                         Tool { name: "add_photo_alternate"; tip: qsTr("Add a photo"); onClicked: win.phone ? photoMenu.popup(this, 0, -photoMenu.height) : win.pickPhoto()
-                            Menu {
+                            FitMenu {
                                 id: photoMenu
                                 Action { text: qsTr("Take a photo"); name: "photo_camera"; onTriggered: if (!shell.takePhoto()) win.toast(qsTr("No camera app found")) }
                                 Action { text: qsTr("Choose a picture"); name: "image"; onTriggered: win.pickPhoto() }
                             }
                         }
+                        Tool { name: "attach_file"; tip: qsTr("Attach a file"); onClicked: win.pickFile() }
                         Tool { name: "draw"; tip: qsTr("Add a whiteboard"); visible: look.whiteboards; onClicked: win.openBoard() }
                         Split {}
                         Tool { name: "title"; tip: qsTr("Heading"); onClicked: headingMenu.popup(this, 0, -headingMenu.height)
-                            Menu {
+                            FitMenu {
                                 id: headingMenu
                                 Action { text: qsTr("Heading 1"); font.pixelSize: win.sp(20); onTriggered: win.format("h1") }
                                 Action { text: qsTr("Heading 2"); font.pixelSize: win.sp(17); onTriggered: win.format("h2") }
@@ -1964,6 +2164,9 @@ ApplicationWindow {
                         Tool { name: "format_list_bulleted"; tip: qsTr("List"); onClicked: win.format("list") }
                         Tool { name: "format_list_numbered"; tip: qsTr("Numbered list"); onClicked: win.format("numbers") }
                         Tool { name: "checklist"; tip: qsTr("Checklist"); onClicked: win.format("checklist") }
+                        Tool { name: "format_indent_increase"; tip: qsTr("One level in (Tab)"); onClicked: win.listTool("in") }
+                        Tool { name: "format_indent_decrease"; tip: qsTr("One level out (Shift+Tab)"); onClicked: win.listTool("out") }
+                        Tool { name: "restart_alt"; tip: qsTr("Restart the numbering here, or go on again"); onClicked: win.listTool("restart") }
                         Tool { name: "format_quote"; tip: qsTr("Quote"); onClicked: win.format("quote") }
                         Split {}
                         Tool { name: "link"; tip: qsTr("Link (Ctrl+K)"); onClicked: win.format("link") }
@@ -1972,8 +2175,9 @@ ApplicationWindow {
                         Tool { name: "table"; tip: qsTr("Table"); onClicked: win.format("table") }
                         Tool { name: "horizontal_rule"; tip: qsTr("Line across"); onClicked: win.format("rule") }
                         Tool { name: "add"; tip: qsTr("More to insert"); onClicked: moreMenu.popup(this, 0, -moreMenu.height)
-                            Menu {
+                            FitMenu {
                                 id: moreMenu
+                                Action { text: qsTr("Link to a note…"); onTriggered: goDialog.show("link") }
                                 Action { text: qsTr("Callout"); onTriggered: win.format("callout") }
                                 Action { text: qsTr("Fold-out"); onTriggered: win.format("details") }
                                 Action { text: qsTr("Footnote"); onTriggered: win.format("footnote") }
@@ -1990,14 +2194,14 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------ menus and dialogs
-    Menu {
+    FitMenu {
         id: folderMenu
-        width: win.sp(260)
         property var folder: ({})
         function show(f, item) { folder = f; popup(item, 24, item.height) }
         Action { text: qsTr("New notebook inside"); name: "create_new_folder"; onTriggered: folderDialog.create(folderMenu.folder.id) }
         Action { text: qsTr("Rename"); name: "edit"; onTriggered: folderDialog.rename(folderMenu.folder) }
         Action { text: qsTr("Icon…"); name: "mood"; onTriggered: iconDialog.show(folderMenu.folder) }
+        Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; onTriggered: moveDialog.show(folderMenu.folder) }
         Action {
             text: qsTr("Move to the trash")
             name: "delete"
@@ -2034,11 +2238,24 @@ ApplicationWindow {
         id: moveDialog
         rightPadding: 8 // the scroll bar goes in the margin
         title: qsTr("Move to a notebook")
+        property var folder: null // the notebook to move, or null for the open note
+        property var places: []
+        function show(f) {
+            folder = f
+            places = win.folders
+            if (f) { // not into itself or what is in it
+                const at = win.folders.findIndex(x => x.id === f.id)
+                let end = at + 1
+                while (end < win.folders.length && win.folders[end].depth > win.folders[at].depth) ++end
+                places = [{id: "", title: qsTr("At the top"), depth: 0}].concat(win.folders.slice(0, at), win.folders.slice(end))
+            }
+            open()
+        }
         ListView {
             width: parent.width
-            implicitHeight: Math.min(win.folders.length * win.sp(48), win.height * 0.6)
+            implicitHeight: Math.min(moveDialog.places.length * win.sp(48), win.height * 0.6)
             clip: true
-            model: win.folders
+            model: moveDialog.places
             ScrollBar.vertical: ThinBar {}
             delegate: ItemDelegate {
                 required property var modelData
@@ -2046,9 +2263,10 @@ ApplicationWindow {
                 height: win.sp(48)
                 leftPadding: 16 + Math.min(modelData.depth, 6) * 16
                 text: modelData.title
-                highlighted: modelData.id === win.note.folder
+                highlighted: !moveDialog.folder && modelData.id === win.note.folder
                 onClicked: {
-                    if (store.moveNote(win.note.id, modelData.id)) win.refreshNote()
+                    if (moveDialog.folder) store.moveFolder(moveDialog.folder.id, modelData.id)
+                    else if (store.moveNote(win.note.id, modelData.id)) win.refreshNote()
                     moveDialog.close()
                 }
             }
@@ -2099,7 +2317,7 @@ ApplicationWindow {
             let p = path.trim()
             if (!p || p.endsWith("/")) return
             if (!p.startsWith("/")) p = folder.replace(/\/$/, "") + "/" + p
-            if (saving && !p.toLowerCase().endsWith("." + job.suffix)) p += "." + job.suffix
+            if (saving && job.suffix && !p.toLowerCase().endsWith("." + job.suffix)) p += "." + job.suffix
             if (saving && shell.exists(p)) confirm.ask(qsTr("Replace “%1”?").arg(p.split("/").pop()), qsTr("The file that is there now is lost."), qsTr("Replace"), () => then(p))
             else then(p)
         }
@@ -2500,6 +2718,314 @@ ApplicationWindow {
         title: store.busy === "export" ? qsTr("Exporting…") : qsTr("Importing…")
         closePolicy: Popup.NoAutoClose
         contentItem: ProgressBar { indeterminate: true }
+    }
+    ModalDialog {
+        visible: store.busy === "signin"
+        title: qsTr("Sign in to OneDrive")
+        closePolicy: Popup.NoAutoClose
+        contentItem: ColumnLayout {
+            spacing: 16
+            Label { text: qsTr("Go on in your browser. Microsoft asks there whether Qroku may use your files."); wrapMode: Text.Wrap; Layout.fillWidth: true }
+            ProgressBar { indeterminate: true; Layout.fillWidth: true }
+        }
+        footer: Options { ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: store.stop() } }
+    }
+    ModalDialog {
+        id: oneDriveDialog
+        property string found
+        function show(folders) {
+            found = folders[0] ?? ""
+            oneDriveFolder.text = found || (win.onOneDrive ? syncSet.folder.slice(9) : "Apps/Joplin")
+            open()
+        }
+        readonly property string folder: oneDriveFolder.text.split("/").map(s => s.trim()).filter(s => s).join("/")
+        function done() {
+            Qt.inputMethod.commit()
+            if (!folder || !oneDriveFolder.acceptableInput) return
+            close()
+            win.syncWith("onedrive:" + folder)
+        }
+        title: qsTr("Folder on OneDrive")
+        onOpened: oneDriveFolder.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            RowLayout {
+                spacing: 8
+                Label { text: store.oneDrive; color: win.m3.surfaceVariantInk; elide: Text.ElideRight; Layout.fillWidth: true }
+                ActionButton { kind: "outline"; text: qsTr("Other account…"); onClicked: { oneDriveDialog.close(); store.signIn() } }
+            }
+            TextField {
+                id: oneDriveFolder
+                Layout.fillWidth: true
+                placeholderText: qsTr("Folder")
+                validator: RegularExpressionValidator { regularExpression: /[^"*:<>?|\\]+/ } // what OneDrive allows
+                onAccepted: oneDriveDialog.done()
+            }
+            Label {
+                text: (oneDriveDialog.found ? qsTr("Joplin's folder was found.") : qsTr("Joplin's is “Apps/Joplin”, with “Apps” in the language of your account.")) + " "
+                    + qsTr("The notes there and here are merged. A folder that does not exist is made.")
+                color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: oneDriveDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Synchronise"); enabled: oneDriveDialog.folder && oneDriveFolder.acceptableInput; onClicked: oneDriveDialog.done() }
+        }
+    }
+    ModalDialog { // goes to a note, links to one, or lists those that link here
+        id: goDialog
+        property string job: "open" // open | link | back
+        property var found: []
+        function show(what) {
+            if (what !== "open" && !win.open) return
+            job = what
+            goText.clear()
+            seek()
+            open()
+        }
+        function seek() {
+            const t = goText.text.trim()
+            found = job === "back" ? store.linksTo(win.note.id)
+                  : t.startsWith("#") ? win.tags.filter(x => x.title.includes(t.slice(1).toLowerCase())).map(x => ({view: "tag:" + x.id, title: "#" + x.title, folder: ""}))
+                  : t.startsWith("@") ? win.folders.filter(x => x.title.toLowerCase().includes(t.slice(1).toLowerCase())).map(x => ({view: x.id, title: x.title, folder: ""}))
+                  : store.find(t).filter(n => job !== "link" || n.id !== win.note.id)
+            goList.currentIndex = found.length ? 0 : -1
+        }
+        function use(x) {
+            if (!x) return
+            close()
+            if (job === "link") { if (x.id) win.insertInline(win.linkTo(x.title, x.id)) }
+            else if (x.view) { if (win.leave()) win.show(x.view) }
+            else win.goTo(x.id)
+        }
+        rightPadding: 8 // the scroll bar goes in the margin
+        title: job === "link" ? qsTr("Link to a note") : job === "back" ? qsTr("Links to this note") : qsTr("Go to")
+        width: Math.min(win.width - 32, win.sp(520))
+        height: Math.min(win.height - 32, win.sp(520))
+        onOpened: if (job !== "back") goText.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            TextField {
+                id: goText
+                visible: goDialog.job !== "back"
+                Layout.fillWidth: true
+                Layout.rightMargin: 16
+                placeholderText: goDialog.job === "link" ? qsTr("Title") : qsTr("Title, #tag or @notebook")
+                onTextChanged: goDialog?.seek() // null while the window closes
+                onAccepted: goDialog.use(goDialog.found[goList.currentIndex])
+                Keys.onDownPressed: goList.incrementCurrentIndex()
+                Keys.onUpPressed: goList.decrementCurrentIndex()
+            }
+            ListView {
+                id: goList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: goDialog.found
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ThinBar {}
+                delegate: ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width - 16
+                    height: win.sp(modelData.folder ? 56 : 48)
+                    highlighted: goDialog.job !== "back" && ListView.isCurrentItem
+                    onClicked: goDialog.use(modelData)
+                    Accessible.name: modelData.title
+                    contentItem: ColumnLayout {
+                        spacing: 0
+                        Label { text: modelData.title || qsTr("Untitled"); textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Label { text: modelData.folder; visible: text; textFormat: Text.PlainText; color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12); elide: Text.ElideRight; Layout.fillWidth: true }
+                    }
+                }
+                Label { anchors.centerIn: parent; visible: goList.count === 0; text: goDialog.job === "back" ? qsTr("No note links here") : qsTr("Nothing found"); color: win.m3.surfaceVariantInk }
+            }
+        }
+        footer: Options { ActionButton { kind: "outline"; text: qsTr("Close"); onClicked: goDialog.close() } }
+    }
+    ModalDialog {
+        id: tagDialog
+        property var chosen: []
+        function show() { chosen = store.tagsOf(win.note.id); tagText.clear(); open() }
+        function set(titles) { if (store.setTags(win.note.id, titles)) chosen = store.tagsOf(win.note.id) }
+        function add(title) { Qt.inputMethod.commit(); set(chosen.concat(title.split(","))); tagText.clear() }
+        readonly property var others: win.tags.filter(t => !chosen.includes(t.title) && t.title.includes(tagText.text.trim().toLowerCase())).slice(0, 12)
+        component Chip: AbstractButton {
+            id: chip
+            property bool on: false
+            padding: 12
+            implicitHeight: win.sp(40)
+            contentItem: RowLayout {
+                spacing: 6
+                Label { text: chip.text; textFormat: Text.PlainText; color: chip.on ? win.m3.secondaryContainerInk : win.m3.surfaceVariantInk; elide: Text.ElideRight; Layout.maximumWidth: win.sp(220) }
+                IconImage { visible: chip.on; source: "data/icons/close.svg"; sourceSize: Qt.size(win.sp(16), win.sp(16)); color: win.m3.secondaryContainerInk }
+            }
+            background: Rectangle {
+                radius: 8
+                color: chip.on ? win.m3.secondaryContainer : chip.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"
+                border { width: chip.on ? 0 : 1; color: win.m3.outlineVariant }
+                FocusRing { control: chip }
+            }
+        }
+        title: qsTr("Tags")
+        onOpened: tagText.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            TextField { id: tagText; Layout.fillWidth: true; placeholderText: qsTr("New tag"); onAccepted: if (text.trim()) tagDialog.add(text) }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+                visible: tagDialog.chosen.length > 0
+                Repeater { model: tagDialog.chosen; Chip { required property string modelData; on: true; text: modelData; Accessible.name: qsTr("Remove %1").arg(modelData); onClicked: tagDialog.set(tagDialog.chosen.filter(t => t !== modelData)) } }
+            }
+            Label { visible: tagDialog.others.length > 0; text: qsTr("Used before"); color: win.m3.primary; font.weight: Font.Medium }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater { model: tagDialog.others; Chip { required property var modelData; text: modelData.title; onClicked: tagDialog.add(modelData.title) } }
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Add"); enabled: tagText.text.trim() !== "" || tagText.preeditText !== ""; onClicked: tagDialog.add(tagText.text) }
+            ActionButton { kind: "filled"; text: qsTr("Done"); onClicked: { if (tagText.text.trim()) tagDialog.add(tagText.text); tagDialog.close() } }
+        }
+    }
+    ModalDialog {
+        id: attachmentDialog
+        property string file
+        property bool safe: true
+        function show(id, a) { file = id; title = a.title; safe = a.safe; open() }
+        contentItem: Label {
+            wrapMode: Text.Wrap
+            text: attachmentDialog.safe ? qsTr("Another app shows a copy. What you change there does not come back to the note.")
+                                        : qsTr("This kind of file can start programs. Open it only if you trust where the note came from.")
+            color: attachmentDialog.safe ? win.m3.surfaceVariantInk : win.m3.error
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: attachmentDialog.close() }
+            ActionButton {
+                kind: "outline"; text: qsTr("Save as…")
+                onClicked: { const id = attachmentDialog.file; attachmentDialog.close(); win.pick({mode: "save", title: qsTr("Save as…"), name: attachmentDialog.title, folder: StandardPaths.DocumentsLocation, filters: [[qsTr("All files"), ["*"]]], then: (url) => { if (store.saveAttachment(id, url)) win.toast(qsTr("Saved")) }}) }
+            }
+            ActionButton { kind: attachmentDialog.safe ? "filled" : "danger"; text: qsTr("Open"); onClicked: { attachmentDialog.close(); if (!store.openAttachment(attachmentDialog.file)) win.toast(qsTr("No app opened it")) } }
+        }
+    }
+    ModalDialog {
+        id: historyDialog
+        property var versions: []
+        property var lines: []
+        property int shown: 0
+        readonly property bool since: historyMode.current === 1
+        readonly property color green: win.dark ? "#66bb6a" : "#2e7d32"
+        readonly property color red: win.dark ? "#ef5350" : "#c62828"
+        onGreenChanged: if (opened) compare()
+        function show() {
+            if (!win.flush()) return
+            versions = store.history(win.note.id)
+            shown = 0
+            historyMode.current = 0
+            compare()
+            open()
+        }
+        // One step, from the version before to this one; or all that came after this one.
+        function compare() {
+            const v = versions[shown]
+            if (!v) return
+            const from = since ? v.id : versions[shown + 1]?.id ?? -1, to = since ? 0 : v.id
+            lines = store.changes(win.note.id, from, to, String(win.alpha(green, 0.4)), String(win.alpha(red, 0.4)))
+            changeList.positionViewAtBeginning()
+        }
+        function when(v) { return v.id ? v.time.toLocaleString(Qt.locale(), Locale.ShortFormat) : qsTr("Now") }
+        title: qsTr("History")
+        width: Math.min(win.width - 32, win.sp(860))
+        height: Math.min(win.height - 32, win.sp(720))
+        contentItem: ColumnLayout {
+            spacing: 12
+            GridLayout {
+                columns: historyDialog.width < win.sp(560) ? 1 : 2
+                columnSpacing: 12
+                Layout.fillWidth: true
+                ComboBox {
+                    id: versionBox
+                    Layout.fillWidth: true
+                    model: historyDialog.versions.map(v => historyDialog.when(v) + "   +" + v.added + " −" + v.removed)
+                    currentIndex: historyDialog.shown
+                    onActivated: (i) => { historyDialog.shown = i; historyDialog.compare() }
+                    Accessible.name: qsTr("Version")
+                }
+                Segmented {
+                    id: historyMode
+                    options: [qsTr("This change"), qsTr("Since then")]
+                    onPicked: (i) => { current = i; historyDialog.compare() }
+                }
+            }
+            ListView {
+                id: changeList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: historyDialog.lines
+                ScrollBar.vertical: ThinBar {}
+                delegate: Rectangle {
+                    id: change
+                    required property var modelData
+                    readonly property string kind: modelData.kind
+                    width: ListView.view.width - win.gutter(ListView.view)
+                    height: changeText.implicitHeight + (kind === "@" ? 12 : 6)
+                    color: kind === "+" ? win.alpha(historyDialog.green, 0.18) : kind === "-" ? win.alpha(historyDialog.red, 0.18) : "transparent"
+                    Label { // the line's number where it is, and the sign
+                        id: changeSign
+                        width: win.sp(56)
+                        y: 3
+                        horizontalAlignment: Text.AlignRight
+                        text: change.kind === "@" ? "⋯" : ((change.kind === "-" ? change.modelData.before : change.modelData.after) || "") + (change.kind === " " ? "   " : change.kind === "-" ? " −" : " +")
+                        color: win.m3.surfaceVariantInk
+                        font.family: "monospace"
+                        font.pixelSize: win.sp(12)
+                    }
+                    Label {
+                        id: changeText
+                        x: changeSign.width + 10; y: change.kind === "@" ? 6 : 3
+                        width: parent.width - x - 6
+                        text: change.kind === "@" ? qsTr("%1 unchanged lines").arg(change.modelData.before) : "<span style='white-space:pre-wrap'>" + change.modelData.text + "</span>"
+                        textFormat: change.kind === "@" ? Text.PlainText : Text.RichText
+                        color: change.kind === "@" ? win.m3.surfaceVariantInk : win.m3.surfaceInk
+                        font.pixelSize: win.sp(change.kind === "@" ? 12 : 14)
+                        wrapMode: Text.Wrap
+                        Accessible.name: (change.kind === "+" ? qsTr("Added") + ": " : change.kind === "-" ? qsTr("Removed") + ": " : "") + text.replace(/<[^>]*>/g, "")
+                    }
+                }
+                Label {
+                    anchors.centerIn: parent
+                    width: parent.width - 32
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    visible: changeList.count === 0
+                    text: qsTr("Nothing changed")
+                    color: win.m3.surfaceVariantInk
+                }
+            }
+            Label {
+                text: qsTr("Versions stay on this device for 90 days.")
+                color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Close"); onClicked: historyDialog.close() }
+            ActionButton {
+                kind: "filled"
+                text: qsTr("Restore this version")
+                visible: !win.note.trashed
+                enabled: (historyDialog.versions[historyDialog.shown]?.id ?? 0) > 0
+                onClicked: {
+                    if (!store.restoreVersion(win.note.id, historyDialog.versions[historyDialog.shown].id)) return
+                    win.pull()
+                    historyDialog.close()
+                    win.toast(qsTr("Version restored. The one before is in the history."))
+                }
+            }
+        }
     }
     ModalDialog {
         id: report

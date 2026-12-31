@@ -23,6 +23,10 @@ public:
     static void link(QTextDocument *doc, int from, int to, const QString &url);
     // Enter: leaves an empty list item or a heading, else goes on as before.
     void newLine(QTextDocument *doc, int from, int to);
+    // Items one level in (by 1) or out (-1), with what is below them. False outside lists.
+    bool indent(QTextDocument *doc, int from, int to, int by);
+    // Counts from 1 at that item, or goes on with the list before it again. False if it has no number.
+    bool restart(QTextDocument *doc, int at);
     // Markdown typed in front of the cursor ("# ", "- ", "**bold**") becomes the format it stands for.
     // Call it after each insertion of that many characters.
     bool autoformat(QTextDocument *doc, int position, int added = 1);
@@ -54,6 +58,10 @@ public:
     Q_INVOKABLE void toggle(QQuickTextDocument *doc, int from, int to, const QString &what);
     Q_INVOKABLE void link(QQuickTextDocument *doc, int from, int to, const QString &url);
     Q_INVOKABLE void newLine(QQuickTextDocument *doc, int from, int to);
+    Q_INVOKABLE bool indent(QQuickTextDocument *doc, int from, int to, int by);
+    Q_INVOKABLE bool restart(QQuickTextDocument *doc, int at);
+    // The same in Markdown source. what: enter, in, out or restart. {handled, from, length, text, anchor, cursor}
+    Q_INVOKABLE QVariantMap listEdit(const QString &markdown, int from, int to, const QString &what) const;
     Q_INVOKABLE bool autoformat(QQuickTextDocument *doc, int position, int added);
     Q_INVOKABLE void highlight(QQuickTextDocument *doc, const QColor &accent, const QColor &dim, const QColor &code);
 

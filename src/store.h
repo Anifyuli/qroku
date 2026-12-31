@@ -13,12 +13,20 @@ class QThread;
 class Store : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool ready READ ready CONSTANT)
-    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export", "sync" or ""
+    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export", "sync", "signin" or ""
+    Q_PROPERTY(QString oneDrive READ oneDrive NOTIFY oneDriveChanged) // who is signed in, or ""
+    Q_PROPERTY(bool canSignIn READ canSignIn CONSTANT)
+    Q_PROPERTY(int done READ done NOTIFY progressed)   // of a sync; total is 0 while it compares
+    Q_PROPERTY(int total READ total NOTIFY progressed)
 public:
     explicit Store(const QString &path, QObject *parent = nullptr);
     ~Store() override;
     bool ready() const { return m_ready; }
     QString busy() const { return m_busy; }
+    QString oneDrive() const;
+    bool canSignIn() const;
+    int done() const { return m_done; }
+    int total() const { return m_total; }
 
     // Depth first, sorted by title: {id, title, depth, count}.
     Q_INVOKABLE QVariantList folders();
@@ -26,11 +34,15 @@ public:
     // view: "all", "trash", "tag:<id>" or a notebook's id. A search looks through all notebooks, trash excluded.
     // sort: "updated", "created" or "title".
     Q_INVOKABLE QVariantList notes(const QString &view, const QString &search, const QString &sort);
+    // For going to a note: {id, title, folder}, the last changed first. All words are in the title.
+    Q_INVOKABLE QVariantList find(const QString &words);
+    Q_INVOKABLE QVariantList linksTo(const QString &id); // the notes that link to it, likewise
     Q_INVOKABLE QVariantMap note(const QString &id); // empty if there is none
 
     // These return the new id, or "" on failure.
     Q_INVOKABLE QString newFolder(const QString &title, const QString &parentId = {});
     Q_INVOKABLE QString newNote(const QString &folderId, bool todo);
+    Q_INVOKABLE QString duplicateNote(const QString &id); // beside it, with its look and tags; both show the same attachments
 
     // These return false on failure, after failed() told why.
     Q_INVOKABLE bool saveNote(const QString &id, const QString &title, const QString &body);
@@ -40,6 +52,13 @@ public:
     Q_INVOKABLE bool setTodo(const QString &id, bool todo);
     Q_INVOKABLE bool setDone(const QString &id, bool done);
     // How a note looks: {icon: an emoji, card and back: "#rrggbb", pattern: "lines", "grid" or "dots"}, "" for none.
+    // Earlier versions of a note, kept on this device for 90 days. One is kept when the note changes for
+    // the first time in 10 minutes, loses much text at once, or is replaced by a sync.
+    // Newest first, the present one at the top: {id (0: the present), time, added, removed}, against the one before.
+    Q_INVOKABLE QVariantList history(const QString &id);
+    // From version "from" to version "to", as in history(); from -1: from nothing. {kind, before, after, text}, text as HTML.
+    Q_INVOKABLE QVariantList changes(const QString &id, qint64 from, qint64 to, const QString &strongAdded, const QString &strongRemoved);
+    Q_INVOKABLE bool restoreVersion(const QString &id, qint64 version);
     // Kept in Joplin's user_data, so it syncs, and Joplin leaves it alone.
     Q_INVOKABLE bool setStyle(const QString &id, const QVariantMap &style);
     Q_INVOKABLE bool moveNote(const QString &id, const QString &folderId);
@@ -47,12 +66,20 @@ public:
     Q_INVOKABLE bool restoreNote(const QString &id); // with the notebooks it sits in
     Q_INVOKABLE bool deleteNote(const QString &id);  // for good
     Q_INVOKABLE bool renameFolder(const QString &id, const QString &title);
+    // Into another one, or to the top (""). Not into itself or what is in it.
+    Q_INVOKABLE bool moveFolder(const QString &id, const QString &parentId);
+    Q_INVOKABLE QStringList tagsOf(const QString &noteId); // titles
+    Q_INVOKABLE bool setTags(const QString &noteId, const QStringList &titles); // makes those that are new
     Q_INVOKABLE bool setFolderIcon(const QString &id, const QString &emoji); // "" for none
     Q_INVOKABLE bool trashFolder(const QString &id); // with everything in it
     Q_INVOKABLE bool emptyTrash();
 
     // Attachments. These return the new one's id, or "" on failure.
     Q_INVOKABLE QString addPicture(const QUrl &file);
+    Q_INVOKABLE QVariantMap addFile(const QUrl &file); // of any kind: {id, title, picture}; empty on failure
+    Q_INVOKABLE QVariantMap attachment(const QString &id); // {title, safe: opening it cannot start a program}; empty if there is none
+    Q_INVOKABLE bool openAttachment(const QString &id); // a copy, in the app for it
+    Q_INVOKABLE bool saveAttachment(const QString &id, const QUrl &to);
     Q_INVOKABLE QString pastePicture(); // from the clipboard
     Q_INVOKABLE bool pictureCopied() const;
     Q_INVOKABLE QString addBoard(const QByteArray &svg, const QString &title);
@@ -68,9 +95,13 @@ public:
     Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QString &noteId = {});
 
     // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
-    Q_INVOKABLE void sync(const QUrl &folder, const QString &conflictFolder);
+    // where: the address of a local folder, or "onedrive:" and a path there.
+    Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder);
+    Q_INVOKABLE void signIn(); // to OneDrive, in the browser; signedIn() tells how it went
+    Q_INVOKABLE void signOut();
+    Q_INVOKABLE void stop(); // what is running in the background, if it can be
     // Starts anew with a target: both sides are merged, and nothing counts as deleted.
-    Q_INVOKABLE void resetSync(const QUrl &folder);
+    Q_INVOKABLE void resetSync(const QString &where);
 
     Q_INVOKABLE QString toggleCheckbox(const QString &body, int line) const;
 
@@ -78,6 +109,9 @@ signals:
     void changed();
     void failed(const QString &message);
     void busyChanged();
+    void oneDriveChanged();
+    void signedIn(const QVariantMap &result); // {error, stopped, folders: those that Joplin seems to use}
+    void progressed();
     void imported(const QVariantMap &result); // Joplin::ImportResult's fields
     void exported(const QVariantMap &result); // Joplin::ExportResult's
     void synced(const QVariantMap &result);   // Joplin::SyncResult's
@@ -88,9 +122,14 @@ private:
     bool transaction(const std::function<bool()> &work);
     QString attach(const QByteArray &data, const QString &title, const QString &mime, const QString &extension);
     QString files() const; // the attachments' folder
+    QString fileOf(const QString &id, QString *title = nullptr); // "" if it is not here
+    QVariantList titles(QSqlQuery &&q);
+    QString signInFile() const;
+    QString syncKey(const QString &where) const;
     QSqlDatabase m_db;
     bool m_ready = false;
     void inBackground(const QString &what, const std::function<QVariantMap()> &work);
     QThread *m_worker = nullptr;
     QString m_busy;
+    int m_done = 0, m_total = 0;
 };

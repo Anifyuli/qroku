@@ -1,4 +1,5 @@
 #include "../src/foreign.h"
+#include "../src/diff.h"
 #include "../src/joplin.h"
 #include "../src/markdown.h"
 #include "../src/publish.h"
@@ -251,7 +252,14 @@ static void testSync()
         QString db, files, shared;
         Store s;
         Device(const QString &d, const QString &shared) : db((QDir().mkpath(d), d + "/t.sqlite")), files(d + "/resources"), shared(shared), s(db) {}
-        SyncResult sync() { return Joplin::sync(*Joplin::folderTarget(shared), "x", db, files, "Conflicts"); }
+        SyncResult sync()
+        {
+            int last = 0, of = 0; // the progress ends at its total, and never runs backwards
+            const auto r = Joplin::sync(*Joplin::folderTarget(shared), "x", db, files, "Conflicts", [&](int done, int total) { assert(done == last + 1 && total >= done); last = done; of = total; });
+            assert(!r.error.isEmpty() || last == of);
+            assert(!r.error.isEmpty() || last >= r.uploaded + r.downloaded);
+            return r;
+        }
         QString id(const QString &title) { return s.notes("all", '"' + title + '"', "title").value(0).toMap()["id"].toString(); }
         QString body(const QString &title) { return s.note(id(title))["body"].toString(); }
     };
@@ -275,6 +283,7 @@ static void testSync()
     const auto r = b.sync(); // Pay goes, with its tags
     assert(r.error.isEmpty() && r.uploaded == 1 && r.downloaded == 1 && r.removedThere >= 1);
     is(a.sync(), 0, 1, 0, r.removedThere);
+    assert(b.s.history(minutes).size() == 2); // what a sync replaces is kept
     assert(b.body("Minutes") == "from a" && a.id("Pay").isEmpty() && a.s.note(water)["done"].toBool());
 
     // The same note on both sides: b is later, its text goes to Conflicts, on both devices in the end.
@@ -328,6 +337,89 @@ static void testSync()
     bool thrown = false;
     try { Joplin::folderTarget(dir.filePath("gone")); } catch (const Joplin::Failure &) { thrown = true; }
     assert(thrown);
+}
+
+static void testHistory()
+{
+    const auto shown = [](const QString &a, const QString &b, int context = 3) {
+        QString out;
+        for (const auto &l : Diff::lines(a, b, context)) {
+            out += QChar(l.kind);
+            if (l.kind == '@') out += QString::number(l.before);
+            for (const auto &p : l.parts) out += p.changed ? '[' + p.text + ']' : p.text;
+            out += '|';
+        }
+        return out;
+    };
+    assert(shown("a\nb\nc", "a\nx\nc") == " a|-b|+x| c|");
+    assert(shown("same", "same").isEmpty() && shown("", "new") == "+new|" && shown("old", "") == "-old|");
+    assert(shown("1\n2\n3\n4\n5\n6", "1\n2\n3\n4\n5\n6\n7", 1) == "@5| 6|+7|");
+    assert(shown("the quick brown fox", "the slow brown fox") == "-the [quick] brown fox|+the [slow] brown fox|");
+    // Any two texts: the lines give back both.
+    quint32 seed = 7;
+    const auto random = [&](int n) { return int((seed = seed * 1664525 + 1013904223) >> 16) % n; };
+    for (int round = 0; round < 300; ++round) {
+        QStringList a, b;
+        for (int i = random(12) + 1; i > 0; --i) a << QString(QChar('a' + random(4)));
+        for (int i = random(12) + 1; i > 0; --i) b << QString(QChar('a' + random(4)));
+        QStringList was, is;
+        const auto all = Diff::lines(a.join('\n'), b.join('\n'), 99);
+        for (const auto &l : all) { if (l.kind != '+') was << l.parts[0].text; if (l.kind != '-') is << l.parts[0].text; }
+        assert(a == b ? all.isEmpty() : was == a && is == b);
+    }
+    QStringList far, away;
+    for (int i = 0; i < 4000; ++i) { far << "a" + QString::number(i); away << "b" + QString::number(i); }
+    assert(Diff::count(far.join('\n'), away.join('\n')).added == 4000);
+
+    QTemporaryDir dir;
+    Store s(dir.filePath("t.sqlite"));
+    const QString folder = s.newFolder("F"), id = s.newNote(folder, false), text = QString("long line\n").repeated(40);
+    assert(s.saveNote(id, "T", "one") && s.history(id).size() == 1); // there was nothing before
+    assert(s.saveNote(id, "T", "one\n" + text) && s.history(id).size() == 2); // the first change is kept
+    assert(s.saveNote(id, "T", "one\n" + text + "x") && s.history(id).size() == 2); // the next, a moment later, is not
+    assert(s.saveNote(id, "T2", "two") && s.history(id).size() == 3); // much is gone: kept
+    const auto h = s.history(id);
+    assert(h[0].toMap()["id"].toLongLong() == 0 && h[0].toMap()["removed"].toInt() > 40 && h[2].toMap()["added"].toInt() == 1);
+    const auto c = s.changes(id, h[2].toMap()["id"].toLongLong(), 0, "green", "red");
+    assert(c.size() == 4 && c[0].toMap()["text"].toString().contains("T") && c[3].toMap()["text"] == "two");
+    assert(s.restoreVersion(id, h[1].toMap()["id"].toLongLong()) && s.note(id)["title"] == "T" && s.note(id)["body"] == "one\n" + text + "x");
+    assert(s.history(id).size() == 4 && !s.changes(id, -1, 0, "green", "red").isEmpty());
+    const QString other = s.newNote(folder, false);
+    assert(s.saveNote(other, "O", "<b>&") && s.changes(other, -1, 0, "green", "red")[1].toMap()["text"] == "&lt;b&gt;&amp;");
+    assert(!s.restoreVersion(other, h[1].toMap()["id"].toLongLong()) || s.note(other)["body"] == "<b>&"); // another note's version
+    assert(s.deleteNote(id) && s.history(id).isEmpty()); // forgotten with the note
+}
+
+static void testOrder()
+{
+    QTemporaryDir dir;
+    Store s(dir.filePath("t.sqlite"));
+    const QString a = s.newFolder("Work"), b = s.newFolder("Deep", a), c = s.newFolder("Home");
+    assert(!s.moveFolder(a, b) && !s.moveFolder(a, a) && s.moveFolder(b, c) && s.moveFolder(a, b) && !s.moveFolder(c, a) && s.moveFolder(a, "") && s.moveFolder(b, a));
+    const QString one = s.newNote(a, false), two = s.newNote(b, true), three = s.newNote(c, false);
+    assert(s.saveNote(one, "One 100%", "see https://x.y/z") && s.saveNote(two, "Two", "links [One](:/" + one + ")") && s.saveNote(three, "Three", "ÄPFEL note:taking"));
+    assert(s.setTags(one, {" Big  Idea ", "x", "X", ""}) && s.tagsOf(one) == (QStringList{"big idea", "x"}) && s.setTags(two, {"x"}) && s.tags().size() == 2);
+    assert(s.setTags(one, {"big idea"}) && s.tagsOf(one) == QStringList{"big idea"} && s.tagsOf(two) == QStringList{"x"} && s.setTags(one, {"big idea"}) && s.tagsOf(one).size() == 1);
+    const auto found = [&](const QString &q) { QStringList out; for (const auto &n : s.notes("all", q, "title")) out << n.toMap()["title"].toString().left(3); out.sort(); return out.join(' '); };
+    const auto is = [&](const char *q, const char *want) { if (found(q) != want) qFatal("search %s: \"%s\", not \"%s\"", q, qPrintable(found(q)), want); };
+    is("tag:x", "Two"); is("tag:\"big idea\"", "One"); is("tag:b*", "One"); is("-tag:x", "One Thr");
+    is("notebook:work", "One Two"); is("notebook:deep", "Two"); is("type:todo", "Two"); is("type:note", "One Thr");
+    is("iscompleted:0", "Two"); is("iscompleted:1", ""); is("title:t*o", "Two"); is("body:links", "Two");
+    is("any:1 tag:x title:three", "Thr Two"); is("created:day-1", "One Thr Two"); is("-created:day-1", ""); is("updated:2020 one", "One Two"); is("created:29990101", "");
+    is("https://x.y", "One"); is("note:taking", "Thr"); is("100%", "One"); is("a%b", ""); is("' OR 1=1 --", ""); is("-one", "Thr"); is("any:1", "One Thr Two");
+    assert(s.find("tw").size() == 1 && s.find("").size() == 3 && s.linksTo(one).size() == 1 && s.linksTo(one)[0].toMap()["title"] == "Two" && s.linksTo(two).isEmpty());
+
+    assert(s.setStyle(two, {{"icon", "🚀"}}));
+    const QString copy = s.duplicateNote(two);
+    const auto n = s.note(copy), o = s.note(two);
+    assert(copy != two && n["title"] == "Two (copy)" && n["body"] == o["body"] && n["folder"] == b && n["todo"].toBool() && n["style"] == o["style"] && s.tagsOf(copy) == QStringList{"x"} && s.duplicateNote("nothing").isEmpty());
+    assert(s.setTags(copy, {}) && s.tagsOf(two) == QStringList{"x"});
+
+    const QString file = dir.filePath("Report 1.pdf"), script = dir.filePath("run.sh"), back = dir.filePath("back.pdf");
+    put(file, "%PDF-1.4 x"); put(script, "#!/bin/sh\n");
+    const auto f = s.addFile(QUrl::fromLocalFile(file)), g = s.addFile(QUrl::fromLocalFile(script));
+    assert(f["title"] == "Report 1.pdf" && !f["picture"].toBool() && s.attachment(f["id"].toString())["safe"].toBool() && !s.attachment(g["id"].toString())["safe"].toBool());
+    assert(s.saveAttachment(f["id"].toString(), QUrl::fromLocalFile(back)) && get(back) == "%PDF-1.4 x" && s.attachment("0123456789abcdef0123456789abcdef").isEmpty());
 }
 
 static void testHtml()
@@ -412,6 +504,14 @@ static void testForeign()
     assert(raw.error.isEmpty() && raw.notes == 0 && raw.kept == 13);
     assert(Joplin::exportNote(alpha["id"].toString(), dir.filePath("one.html"), Joplin::Format::Html, db, files).error.isEmpty());
     assert(get(dir.filePath("one.html")).contains("src=\"data:image/png;base64,") && !get(dir.filePath("one.html")).contains(":/" + pic.toLatin1()));
+    // One note as Markdown: its pictures beside it, once, and never over a file that was there.
+    QDir().mkpath(dir.filePath("My one_files"));
+    for (int n = 0; n < 2; ++n) assert(Joplin::exportNote(alpha["id"].toString(), dir.filePath("My one.md"), Joplin::Format::Markdown, db, files).error.isEmpty());
+    const QStringList beside = QDir(dir.filePath("My one_files")).entryList(QDir::Files);
+    assert(beside.size() == 1 && get(dir.filePath("My one.md")).contains("](My%20one_files/") && !get(dir.filePath("My one.md")).contains(":/" + pic.toLatin1()));
+    { QFile other(dir.filePath("My one_files/" + beside[0])); assert(other.open(QIODevice::WriteOnly) && other.write("mine") == 4); }
+    assert(Joplin::exportNote(alpha["id"].toString(), dir.filePath("My one.md"), Joplin::Format::Markdown, db, files).error.isEmpty());
+    assert(get(dir.filePath("My one_files/" + beside[0])) == "mine" && QDir(dir.filePath("My one_files")).entryList(QDir::Files).size() == 2);
     assert(!Joplin::exportNotes(dir.filePath("none"), Joplin::Format::Pdf, db, files).error.isEmpty());
 }
 
@@ -426,6 +526,8 @@ int main(int argc, char *argv[])
     testForeign();
     testImport();
     testSync();
+    testHistory();
+    testOrder();
 
     // Markdown
     const QString md = "# T\n- [ ] a\n```\n- [ ] code\n```\n1. [x] b\n\nend";

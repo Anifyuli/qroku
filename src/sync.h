@@ -1,6 +1,7 @@
 // Synchronisation with a target that the real Joplin can use at the same time.
 #pragma once
 #include "joplin.h"
+#include <functional>
 #include <memory>
 
 namespace Joplin {
@@ -26,6 +27,8 @@ struct SyncResult {
     int skipped = 0;   // encrypted, locked or unknown: left alone on the target
     int missing = 0;   // attachments whose file is gone
 };
+// Told now and then: item number done of total. The total may still grow a little.
+using SyncProgress = std::function<void(int done, int total)>;
 // key names the target: what is known about one says nothing about another.
-SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder);
+SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder, const SyncProgress &progress = {});
 }

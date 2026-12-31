@@ -1,34 +1,114 @@
 <div align="center">
+
 <img src="data/qroku.svg" alt="Qroku Calmnote logo" width="128">
 
 # Qroku Calmnote
 
-Markdown notes and to-dos for Linux and Android, in the spirit of Joplin,
-built with Qt Quick and Material 3.
+*Thy thoughts, most finely penned*
+
+Markdown notes, to-dos and whiteboards for Linux and Android,
+that can share their notes with Joplin.
+
+**Qroku** is said *kiroku* (**きろく**), like the Japanese word 記録: a record, something written down.
+
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
+**[Features](#-features)** · **[Moving from Joplin](#-moving-from-joplin)** · **[Not there yet](#-not-there-yet)** · **[Build](#-build)**
+
+<p><img src="data/screenshots/notes.png" alt="Notebooks, notes with colours and icons, and a note beside its preview" width="720"></p>
+
+| <img src="data/screenshots/whiteboard.png" alt="A whiteboard with shapes, arrows and sticky notes" width="360"><br>**Whiteboards** | <img src="data/screenshots/look.png" alt="Choosing a note's colours, paper and icon" width="360"><br>**A look for every note** |
+| :---: | :---: |
+
+<p><img src="data/screenshots/phone.png" alt="The list, a note and the notebooks in a narrow window, in the dark theme" width="620"><br><b>Fits a phone</b></p>
+
 </div>
 
-Early days: see [TODO.md](TODO.md) for what works and what comes next. Not affiliated with Joplin.
+## 💙 Inspired by Joplin
 
-## Build
+Qroku is inspired through and through by [Joplin](https://joplinapp.org/), the open source note-taking app
+by Laurent Cozic and its contributors. Its way of working, its data format and its synchronisation are the
+model that Qroku follows, and we are grateful for them.
 
-Desktop (Qt 6.9 or newer):
+What Qroku wants to add is a character of its own: a native app built with **Qt Quick** in Material 3,
+one program for the desktop and the phone, with whiteboards, 3D icons and colours that make each note
+easy to recognise.
 
-```sh
-cmake -S . -B build -GNinja && ninja -C build && ctest --test-dir build
-./build/qroku
+It is a separate project, written from scratch: it contains no Joplin code, and it is neither made nor
+endorsed by the Joplin project. "Joplin" is a trademark of its owner.
+
+## ✨ Features
+
+**Write**
+
+- ✍️ **Four ways to edit**: Markdown with highlighting, rich text, side by side, or only reading
+- 🧾 **The whole Markdown text syntax**: tables, checklists, callouts, footnotes, highlights, fold-outs, tables of contents and more
+- 🧰 **A full toolbar**, so nobody has to know Markdown
+- 🔢 **Lists as in a word processor**: Enter goes on, Tab nests (1, a, i), and numbering can start anew
+- 📷 **Photos** from a file, the clipboard, by dropping them, or with the phone's camera
+- 🎨 **Whiteboards** inside a note: pen, highlighter, shapes, text and sticky notes on endless paper. You can switch them off
+
+**Keep order**
+
+- 📚 Notebooks in notebooks, to-dos, a trash, and search with `"phrases"` and `-exclusions`
+- 🚀 **A look for every note**: card colour, background, paper pattern and a 3D icon. Notebooks have icons too
+- 🌏 **Speaks your language**: English, Indonesian, Japanese, Simplified and Traditional Chinese (incl. Taiwan)
+- 🌗 Light, dark or your desktop's own colours, with any accent colour
+
+**Yours to keep**
+
+- 🕰️ **History like `git diff`**: see what changed in a note, word by word, and bring an older version back
+- 🔗 **Links between notes**, both ways, attachments of any kind, tags, and Ctrl+P to go anywhere
+- 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
+- 💾 **Offline first**: all notes are on your device, no account needed
+- 🔄 **Synchronises with OneDrive or a folder** that Joplin uses at the same time, with its progress in the sidebar. OneDrive is new and hardly tried yet
+- 📤 **Export** everything as PDF, HTML, Markdown, JEX or RAW, or a single note as PDF, HTML or Markdown
+- 📥 **Import** from Joplin, Evernote, Obsidian, Markdown, HTML and plain text
+
+## 🚚 Moving from Joplin
+
+- **Once:** in Joplin, export everything as JEX. In Qroku, open **Settings → Import and export → File…**
+- **Both side by side (desktop):** in Joplin, synchronise with **File system** and a folder. In Qroku, choose the same folder in
+  **Settings → Synchronisation**. If a note was changed in both, no text is lost: the other version goes to a "Conflicts" notebook
+
+> [!WARNING]
+> Qroku is young. Keep a JEX export of your notes before you let it synchronise with them.
+
+Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. The look of a note is kept there, but Joplin does not show it.
+
+## 🚧 Not there yet
+
+- Synchronising with Nextcloud, Dropbox and Joplin Cloud
+- Synchronising on Android
+- End-to-end encryption: encrypted targets are refused, not damaged
+- Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
+- Ready-made packages
+
+The whole plan is in [TODO.md](TODO.md).
+
+## 🔧 Build
+
+**Desktop**, with Qt 6.9 or newer:
+
+```console
+$ cmake -S . -B build -GNinja && ninja -C build && ctest --test-dir build
+$ ./build/qroku
 ```
 
-Android (Qt for Android in the same version as the desktop Qt, NDK 30, JDK 21):
+**Android**, with Qt for Android in the same version as the desktop Qt, NDK 30 and JDK 21:
 
-```sh
-uvx --from aqtinstall aqt install-qt all_os android 6.12.1 android_arm64_v8a -O ~/Qt
-~/Qt/6.12.1/android_arm64_v8a/bin/qt-cmake -S . -B build/android-arm64 -GNinja -DCMAKE_BUILD_TYPE=Release \
-    -DQT_HOST_PATH=/usr -DANDROID_SDK_ROOT=$ANDROID_HOME -DANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370
-cmake --build build/android-arm64 --target apk
+```console
+$ uvx --from aqtinstall aqt install-qt all_os android 6.12.1 android_arm64_v8a -O ~/Qt
+$ ~/Qt/6.12.1/android_arm64_v8a/bin/qt-cmake -S . -B build/android-arm64 -GNinja -DCMAKE_BUILD_TYPE=Release \
+      -DQT_HOST_PATH=/usr -DANDROID_SDK_ROOT=$ANDROID_HOME -DANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370
+$ cmake --build build/android-arm64 --target apk
 ```
 
-Notes live in `~/.local/share/Qroku/Calmnote/qroku.sqlite`; on Android in the app's private storage.
+The APK is not signed yet: sign it before you install it.
 
-## License
+Notes are kept in `~/.local/share/Qroku/Calmnote/`, on Android in the app's private storage.
 
-GPL-3.0-or-later. Icons: Apache-2.0 ([details](data/icons/LICENSE.md)). Roboto: [OFL](data/fonts/OFL.txt).
+## 📄 License
+
+[GPL-3.0-or-later](LICENSE). Icons: Material Symbols, Apache-2.0 ([details](data/icons/LICENSE.md)).
+3D emoji: Fluent Emoji by Microsoft, MIT ([details](data/emoji/LICENSE.md)). Roboto: [OFL](data/fonts/OFL.txt).

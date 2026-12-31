@@ -1,0 +1,1464 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ja" sourcelanguage="en">
+<context>
+    <name>Main</name>
+    <message>
+        <source>Search results</source>
+        <translation>検索結果</translation>
+    </message>
+    <message>
+        <source>All notes</source>
+        <translation>すべてのノート</translation>
+    </message>
+    <message>
+        <source>Trash</source>
+        <translation>ごみ箱</translation>
+    </message>
+    <message>
+        <source>Conflicts</source>
+        <translation>競合</translation>
+    </message>
+    <message>
+        <source>%1 · %2 sent, %3 received</source>
+        <translation>%1 · 送信 %2、受信 %3</translation>
+    </message>
+    <message>
+        <source>%1 · Up to date</source>
+        <translation>%1 · 最新の状態</translation>
+    </message>
+    <message>
+        <source>Choose the sync folder</source>
+        <translation>同期フォルダーを選択</translation>
+    </message>
+    <message>
+        <source>The open note was deleted on another device</source>
+        <translation>開いていたノートは別のデバイスで削除されました</translation>
+    </message>
+    <message>
+        <source>My notes</source>
+        <translation>マイノート</translation>
+    </message>
+    <message>
+        <source>Import a folder</source>
+        <translation>フォルダーをインポート</translation>
+    </message>
+    <message>
+        <source>Import a file</source>
+        <translation>ファイルをインポート</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>ノート</translation>
+    </message>
+    <message>
+        <source>All files</source>
+        <translation>すべてのファイル</translation>
+    </message>
+    <message>
+        <source>Imported</source>
+        <translation>インポート済み</translation>
+    </message>
+    <message>
+        <source>Export a JEX file</source>
+        <translation>JEX ファイルをエクスポート</translation>
+    </message>
+    <message>
+        <source>Export to a folder</source>
+        <translation>フォルダーへエクスポート</translation>
+    </message>
+    <message>
+        <source>Joplin archives</source>
+        <translation>Joplin アーカイブ</translation>
+    </message>
+    <message>
+        <source>Untitled</source>
+        <translation>無題</translation>
+    </message>
+    <message>
+        <source>Save as PDF</source>
+        <translation>PDF として保存</translation>
+    </message>
+    <message>
+        <source>Save as HTML</source>
+        <translation>HTML として保存</translation>
+    </message>
+    <message>
+        <source>Save as Markdown</source>
+        <translation>Markdown として保存</translation>
+    </message>
+    <message>
+        <source>Changed on two devices: %1. The version from here is in “%2”.</source>
+        <translation>2 台のデバイスで変更されました：%1。こちらの版は「%2」にあります。</translation>
+    </message>
+    <message>
+        <source>Not synchronised: %1</source>
+        <translation>同期できませんでした：%1</translation>
+    </message>
+    <message>
+        <source>Synchronised: %1 sent, %2 received</source>
+        <translation>同期完了：送信 %1、受信 %2</translation>
+    </message>
+    <message>
+        <source>Nothing was imported</source>
+        <translation>何もインポートされませんでした</translation>
+    </message>
+    <message>
+        <source>Notes: %1</source>
+        <translation>ノート：%1</translation>
+    </message>
+    <message>
+        <source>Notebooks: %1</source>
+        <translation>ノートブック：%1</translation>
+    </message>
+    <message>
+        <source>Tags: %1</source>
+        <translation>タグ：%1</translation>
+    </message>
+    <message>
+        <source>Attachments: %1</source>
+        <translation>添付ファイル：%1</translation>
+    </message>
+    <message>
+        <source>Already here and left as they are: %1</source>
+        <translation>すでにあるため変更なし：%1</translation>
+    </message>
+    <message>
+        <source>Attachments whose file is not in the archive: %1</source>
+        <translation>アーカイブにファイルがない添付：%1</translation>
+    </message>
+    <message>
+        <source>Skipped, because they are locked, encrypted or damaged: %1. Keep the original.</source>
+        <translation>ロック、暗号化、または破損のためスキップ：%1。元のファイルは残しておいてください。</translation>
+    </message>
+    <message>
+        <source>Import finished</source>
+        <translation>インポートが完了しました</translation>
+    </message>
+    <message>
+        <source>Nothing was exported</source>
+        <translation>何もエクスポートされませんでした</translation>
+    </message>
+    <message>
+        <source>Attachments whose file is missing: %1</source>
+        <translation>ファイルが見つからない添付：%1</translation>
+    </message>
+    <message>
+        <source>Note saved</source>
+        <translation>ノートを保存しました</translation>
+    </message>
+    <message>
+        <source>Export finished</source>
+        <translation>エクスポートが完了しました</translation>
+    </message>
+    <message>
+        <source>Could not reach your notes: %1</source>
+        <translation>ノートにアクセスできませんでした：%1</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>タイトル</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>テキスト</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>写真</translation>
+    </message>
+    <message>
+        <source>Add a photo</source>
+        <translation>写真を追加</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>ピクチャ</translation>
+    </message>
+    <message>
+        <source>Whiteboard</source>
+        <translation>ホワイトボード</translation>
+    </message>
+    <message>
+        <source>Qroku does not open this kind of link: %1</source>
+        <translation>Qroku ではこの種類のリンクを開けません：%1</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>なし</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>赤</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>オレンジ</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>黄</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>緑</translation>
+    </message>
+    <message>
+        <source>Teal</source>
+        <translation>青緑</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>青</translation>
+    </message>
+    <message>
+        <source>Indigo</source>
+        <translation>インディゴ</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>紫</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>ピンク</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>茶</translation>
+    </message>
+    <message>
+        <source>Another colour…</source>
+        <translation>その他の色…</translation>
+    </message>
+    <message>
+        <source>Another colour</source>
+        <translation>その他の色</translation>
+    </message>
+    <message>
+        <source>Notebooks</source>
+        <translation>ノートブック</translation>
+    </message>
+    <message>
+        <source>New notebook</source>
+        <translation>新しいノートブック</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>タグ</translation>
+    </message>
+    <message>
+        <source>Synchronising…</source>
+        <translation>同期中…</translation>
+    </message>
+    <message>
+        <source>Not synchronised</source>
+        <translation>未同期</translation>
+    </message>
+    <message>
+        <source>Synchronise</source>
+        <translation>同期</translation>
+    </message>
+    <message>
+        <source>%1% (%2 of %3)</source>
+        <translation>%1%（%3 件中 %2 件）</translation>
+    </message>
+    <message>
+        <source>Comparing…</source>
+        <translation>比較中…</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <source>Thy thoughts, most finely penned</source>
+        <translation>汝が想い、いと麗しく綴られたり</translation>
+    </message>
+    <message>
+        <source>A quiet page for a restless mind</source>
+        <translation>騒ぐ心に、静けき一葉</translation>
+    </message>
+    <message>
+        <source>Every fancy, faithfully kept</source>
+        <translation>うたかたの夢も、違わず留めん</translation>
+    </message>
+    <message>
+        <source>Pray, set down thy musings here</source>
+        <translation>いざ、想いをここに記したまえ</translation>
+    </message>
+    <message>
+        <source>Naught shall be forgotten, I daresay</source>
+        <translation>忘るること、つゆあらじ</translation>
+    </message>
+    <message>
+        <source>Ink most obliging, paper most serene</source>
+        <translation>墨はしとやか、紙は静けし</translation>
+    </message>
+    <message>
+        <source>A most tranquil contrivance, upon my word</source>
+        <translation>げに静けき絡繰なり</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>外観</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>言語</translation>
+    </message>
+    <message>
+        <source>Same as the system</source>
+        <translation>システムと同じ</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>フォント</translation>
+    </message>
+    <message>
+        <source>Using your system font (%1).</source>
+        <translation>システムフォントを使用中（%1）。</translation>
+    </message>
+    <message>
+        <source>Roboto, the Material default.</source>
+        <translation>Roboto（Material の標準）。</translation>
+    </message>
+    <message>
+        <source>Roboto</source>
+        <translation>Roboto</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>システム</translation>
+    </message>
+    <message>
+        <source>The font that comes with Qroku</source>
+        <translation>Qroku に付属のフォント</translation>
+    </message>
+    <message>
+        <source>The font your system uses</source>
+        <translation>システムのフォント</translation>
+    </message>
+    <message>
+        <source>File chooser</source>
+        <translation>ファイル選択</translation>
+    </message>
+    <message>
+        <source>Qroku&apos;s own dialog, matching the app&apos;s look.</source>
+        <translation>アプリの外観に合った Qroku 独自のダイアログ。</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own dialog.</source>
+        <translation>デスクトップ標準のダイアログ。</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>テーマ</translation>
+    </message>
+    <message>
+        <source>Uses your desktop&apos;s colour scheme: background, text and accent.</source>
+        <translation>デスクトップの配色（背景・文字・アクセント）を使います。</translation>
+    </message>
+    <message>
+        <source>Follows your system&apos;s light or dark setting.</source>
+        <translation>システムのライト／ダーク設定に従います。</translation>
+    </message>
+    <message>
+        <source>Colours are built from the accent below.</source>
+        <translation>色は下のアクセントから作られます。</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>デスクトップ</translation>
+    </message>
+    <message>
+        <source>Desktop colours</source>
+        <translation>デスクトップの色</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>ライト</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>ダーク</translation>
+    </message>
+    <message>
+        <source>Always light</source>
+        <translation>常にライト</translation>
+    </message>
+    <message>
+        <source>Always dark</source>
+        <translation>常にダーク</translation>
+    </message>
+    <message>
+        <source>Accent colour</source>
+        <translation>アクセントカラー</translation>
+    </message>
+    <message>
+        <source>The whole palette follows its hue; brightness is tuned for readable contrast.</source>
+        <translation>パレット全体がその色相に従い、明るさは読みやすいコントラストに調整されます。</translation>
+    </message>
+    <message>
+        <source>Light blue</source>
+        <translation>水色</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>すみれ色</translation>
+    </message>
+    <message>
+        <source>System accent</source>
+        <translation>システムのアクセント</translation>
+    </message>
+    <message>
+        <source>Custom…</source>
+        <translation>カスタム…</translation>
+    </message>
+    <message>
+        <source>Pick any accent colour</source>
+        <translation>好きなアクセントカラーを選びます</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>ウィンドウ</translation>
+    </message>
+    <message>
+        <source>Keep running in the system tray</source>
+        <translation>システムトレイで動作し続ける</translation>
+    </message>
+    <message>
+        <source>Closing the window keeps Qroku at hand in the tray.</source>
+        <translation>ウィンドウを閉じても Qroku はトレイに残ります。</translation>
+    </message>
+    <message>
+        <source>No system tray found on this desktop.</source>
+        <translation>このデスクトップにはシステムトレイがありません。</translation>
+    </message>
+    <message>
+        <source>Whiteboards</source>
+        <translation>ホワイトボード</translation>
+    </message>
+    <message>
+        <source>Draw, write and stick notes on endless paper inside a note. Switched off, the ones you have stay as pictures.</source>
+        <translation>ノートの中の果てしない紙に、描いたり書いたり付箋を貼ったりできます。オフにしても、既存のものは画像として残ります。</translation>
+    </message>
+    <message>
+        <source>Synchronisation</source>
+        <translation>同期</translation>
+    </message>
+    <message>
+        <source>Sync folder</source>
+        <translation>同期フォルダー</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Synchronised</source>
+        <translation>同期済み</translation>
+    </message>
+    <message>
+        <source>Last time: %1</source>
+        <translation>前回：%1</translation>
+    </message>
+    <message>
+        <source>Runs after every change and every 5 minutes.</source>
+        <translation>変更のたびに、また 5 分ごとに実行されます。</translation>
+    </message>
+    <message>
+        <source>Import and export</source>
+        <translation>インポートとエクスポート</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>インポート</translation>
+    </message>
+    <message>
+        <source>From Joplin (JEX), Evernote (ENEX), Markdown, HTML or plain text.</source>
+        <translation>Joplin（JEX）、Evernote（ENEX）、Markdown、HTML、プレーンテキストから。</translation>
+    </message>
+    <message>
+        <source>From Joplin (JEX or RAW), Evernote (ENEX), Obsidian, Markdown with or without front matter, HTML or plain text. A folder&apos;s subfolders become notebooks.</source>
+        <translation>Joplin（JEX・RAW）、Evernote（ENEX）、Obsidian、Markdown（フロントマターの有無は不問）、HTML、プレーンテキストから。サブフォルダーはノートブックになります。</translation>
+    </message>
+    <message>
+        <source>File…</source>
+        <translation>ファイル…</translation>
+    </message>
+    <message>
+        <source>Folder…</source>
+        <translation>フォルダー…</translation>
+    </message>
+    <message>
+        <source>Not signed in</source>
+        <translation>サインインしていません</translation>
+    </message>
+    <message>
+        <source>Put the cursor in a numbered list first</source>
+        <translation>先にカーソルを番号付きリストに置いてください</translation>
+    </message>
+    <message>
+        <source>Put the cursor in a list first</source>
+        <translation>先にカーソルをリストに置いてください</translation>
+    </message>
+    <message>
+        <source>Attach a file</source>
+        <translation>ファイルを添付</translation>
+    </message>
+    <message>
+        <source>What this links to is not here</source>
+        <translation>リンク先はここにありません</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>エディター</translation>
+    </message>
+    <message>
+        <source>Text size</source>
+        <translation>文字サイズ</translation>
+    </message>
+    <message>
+        <source>Text width</source>
+        <translation>文字の幅</translation>
+    </message>
+    <message>
+        <source>Long lines are hard to read in a wide window.</source>
+        <translation>広いウィンドウでは長い行が読みにくくなります。</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>全幅</translation>
+    </message>
+    <message>
+        <source>Narrow</source>
+        <translation>狭い</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>標準</translation>
+    </message>
+    <message>
+        <source>Wide</source>
+        <translation>広い</translation>
+    </message>
+    <message>
+        <source>Monospace font for Markdown</source>
+        <translation>Markdown に等幅フォントを使う</translation>
+    </message>
+    <message>
+        <source>Close brackets and quotation marks</source>
+        <translation>括弧と引用符を自動で閉じる</translation>
+    </message>
+    <message>
+        <source>Typing one adds its other half. In Markdown.</source>
+        <translation>片方を入力すると対になる記号が入ります(Markdown のみ)。</translation>
+    </message>
+    <message>
+        <source>Synchronise with</source>
+        <translation>同期先</translation>
+    </message>
+    <message>
+        <source>The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Joplin やほかのデバイスも使う OneDrive のフォルダー。両方のノートが統合されます。</translation>
+    </message>
+    <message>
+        <source>OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Joplin やほかのデバイスも使う OneDrive、またはこのコンピューターのフォルダー。両方のノートが統合されます。</translation>
+    </message>
+    <message>
+        <source>Export everything</source>
+        <translation>すべてエクスポート</translation>
+    </message>
+    <message>
+        <source>All of it in one file, for Joplin or to keep safe.</source>
+        <translation>すべてを 1 つのファイルに。Joplin 用、または保管用。</translation>
+    </message>
+    <message>
+        <source>Goes to a new folder in the one you choose.</source>
+        <translation>選んだフォルダー内の新しいフォルダーに保存します。</translation>
+    </message>
+    <message>
+        <source>The trash is left out.</source>
+        <translation>ごみ箱は含まれません。</translation>
+    </message>
+    <message>
+        <source>A single note: its ⋮ menu.</source>
+        <translation>ノート 1 件だけなら、その ⋮ メニューから。</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>形式</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>エクスポート…</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>バージョン %1</translation>
+    </message>
+    <message>
+        <source>Empty the trash</source>
+        <translation>ごみ箱を空にする</translation>
+    </message>
+    <message>
+        <source>Empty the trash?</source>
+        <translation>ごみ箱を空にしますか？</translation>
+    </message>
+    <message>
+        <source>Its notes and notebooks are gone for good.</source>
+        <translation>中のノートとノートブックは完全に削除されます。</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>空にする</translation>
+    </message>
+    <message>
+        <source>Sort</source>
+        <translation>並べ替え</translation>
+    </message>
+    <message>
+        <source>Last changed</source>
+        <translation>最終更新</translation>
+    </message>
+    <message>
+        <source>Newest</source>
+        <translation>新しい順</translation>
+    </message>
+    <message>
+        <source>Search all notes</source>
+        <translation>すべてのノートを検索</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>消去</translation>
+    </message>
+    <message>
+        <source>Mark as not done</source>
+        <translation>未完了にする</translation>
+    </message>
+    <message>
+        <source>Mark as done</source>
+        <translation>完了にする</translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <translation>見つかりませんでした</translation>
+    </message>
+    <message>
+        <source>The trash is empty</source>
+        <translation>ごみ箱は空です</translation>
+    </message>
+    <message>
+        <source>No notes here yet</source>
+        <translation>まだノートがありません</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新規</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>新しいノート</translation>
+    </message>
+    <message>
+        <source>New to-do</source>
+        <translation>新しい ToDo</translation>
+    </message>
+    <message>
+        <source>New whiteboard</source>
+        <translation>新しいホワイトボード</translation>
+    </message>
+    <message>
+        <source>Pick a note, or write a new one</source>
+        <translation>ノートを選ぶか、新しく書きましょう</translation>
+    </message>
+    <message>
+        <source>Look of this note</source>
+        <translation>このノートの外観</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>復元</translation>
+    </message>
+    <message>
+        <source>Note restored</source>
+        <translation>ノートを復元しました</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>The Markdown source</source>
+        <translation>Markdown のソース</translation>
+    </message>
+    <message>
+        <source>Rich text</source>
+        <translation>リッチテキスト</translation>
+    </message>
+    <message>
+        <source>Formatted text, as in a word processor</source>
+        <translation>ワープロのような書式付きテキスト</translation>
+    </message>
+    <message>
+        <source>Side by side</source>
+        <translation>左右に並べる</translation>
+    </message>
+    <message>
+        <source>Markdown with its preview</source>
+        <translation>Markdown とプレビュー</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>プレビュー</translation>
+    </message>
+    <message>
+        <source>Only read</source>
+        <translation>閲覧のみ</translation>
+    </message>
+    <message>
+        <source>Editor mode</source>
+        <translation>エディターのモード</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Turn into a note</source>
+        <translation>ノートに変換</translation>
+    </message>
+    <message>
+        <source>Turn into a to-do</source>
+        <translation>ToDo に変換</translation>
+    </message>
+    <message>
+        <source>Look of this note…</source>
+        <translation>このノートの外観…</translation>
+    </message>
+    <message>
+        <source>History…</source>
+        <translation>履歴…</translation>
+    </message>
+    <message>
+        <source>Move to a notebook…</source>
+        <translation>ノートブックへ移動…</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>This is the copy</source>
+        <translation>これが複製です</translation>
+    </message>
+    <message>
+        <source>Copy the text</source>
+        <translation>本文をコピー</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>コピーしました</translation>
+    </message>
+    <message>
+        <source>Copy a link to this note</source>
+        <translation>このノートへのリンクをコピー</translation>
+    </message>
+    <message>
+        <source>Tags…</source>
+        <translation>タグ…</translation>
+    </message>
+    <message>
+        <source>Links to this note…</source>
+        <translation>このノートへのリンク…</translation>
+    </message>
+    <message>
+        <source>Save as PDF…</source>
+        <translation>PDF として保存…</translation>
+    </message>
+    <message>
+        <source>Save as HTML…</source>
+        <translation>HTML として保存…</translation>
+    </message>
+    <message>
+        <source>Save as Markdown…</source>
+        <translation>Markdown として保存…</translation>
+    </message>
+    <message>
+        <source>Move to the trash</source>
+        <translation>ごみ箱へ移動</translation>
+    </message>
+    <message>
+        <source>Note moved to the trash</source>
+        <translation>ノートをごみ箱へ移動しました</translation>
+    </message>
+    <message>
+        <source>Delete for good…</source>
+        <translation>完全に削除…</translation>
+    </message>
+    <message>
+        <source>Delete this note?</source>
+        <translation>このノートを削除しますか？</translation>
+    </message>
+    <message>
+        <source>It is gone for good.</source>
+        <translation>元に戻すことはできません。</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Edit the whiteboard</source>
+        <translation>ホワイトボードを編集</translation>
+    </message>
+    <message>
+        <source>Note text, formatted</source>
+        <translation>ノートの本文（書式付き）</translation>
+    </message>
+    <message>
+        <source>Write…</source>
+        <translation>書く…</translation>
+    </message>
+    <message>
+        <source>Note text, in Markdown</source>
+        <translation>ノートの本文（Markdown）</translation>
+    </message>
+    <message>
+        <source>Write in Markdown…</source>
+        <translation>Markdown で書く…</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>やり直す</translation>
+    </message>
+    <message>
+        <source>Take a photo</source>
+        <translation>写真を撮る</translation>
+    </message>
+    <message>
+        <source>No camera app found</source>
+        <translation>カメラアプリが見つかりません</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>画像を選択</translation>
+    </message>
+    <message>
+        <source>Add a whiteboard</source>
+        <translation>ホワイトボードを追加</translation>
+    </message>
+    <message>
+        <source>Heading</source>
+        <translation>見出し</translation>
+    </message>
+    <message>
+        <source>Heading 1</source>
+        <translation>見出し 1</translation>
+    </message>
+    <message>
+        <source>Heading 2</source>
+        <translation>見出し 2</translation>
+    </message>
+    <message>
+        <source>Heading 3</source>
+        <translation>見出し 3</translation>
+    </message>
+    <message>
+        <source>Bold (Ctrl+B)</source>
+        <translation>太字（Ctrl+B）</translation>
+    </message>
+    <message>
+        <source>Italic (Ctrl+I)</source>
+        <translation>斜体（Ctrl+I）</translation>
+    </message>
+    <message>
+        <source>Underline</source>
+        <translation>下線</translation>
+    </message>
+    <message>
+        <source>Strike out (Ctrl+Shift+X)</source>
+        <translation>取り消し線（Ctrl+Shift+X）</translation>
+    </message>
+    <message>
+        <source>Highlight (Ctrl+Shift+H)</source>
+        <translation>ハイライト（Ctrl+Shift+H）</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation>リスト</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>番号付きリスト</translation>
+    </message>
+    <message>
+        <source>Checklist</source>
+        <translation>チェックリスト</translation>
+    </message>
+    <message>
+        <source>One level in (Tab)</source>
+        <translation>レベルを下げる (Tab)</translation>
+    </message>
+    <message>
+        <source>One level out (Shift+Tab)</source>
+        <translation>レベルを上げる (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Restart the numbering here, or go on again</source>
+        <translation>ここで番号を振り直す、または続ける</translation>
+    </message>
+    <message>
+        <source>Quote</source>
+        <translation>引用</translation>
+    </message>
+    <message>
+        <source>Link (Ctrl+K)</source>
+        <translation>リンク（Ctrl+K）</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>コード</translation>
+    </message>
+    <message>
+        <source>Code block</source>
+        <translation>コードブロック</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>表</translation>
+    </message>
+    <message>
+        <source>Line across</source>
+        <translation>区切り線</translation>
+    </message>
+    <message>
+        <source>More to insert</source>
+        <translation>その他の挿入</translation>
+    </message>
+    <message>
+        <source>Link to a note…</source>
+        <translation>ノートへのリンク…</translation>
+    </message>
+    <message>
+        <source>Callout</source>
+        <translation>コールアウト</translation>
+    </message>
+    <message>
+        <source>Fold-out</source>
+        <translation>折りたたみ</translation>
+    </message>
+    <message>
+        <source>Footnote</source>
+        <translation>脚注</translation>
+    </message>
+    <message>
+        <source>Formula</source>
+        <translation>数式</translation>
+    </message>
+    <message>
+        <source>Table of contents</source>
+        <translation>目次</translation>
+    </message>
+    <message>
+        <source>Raised text</source>
+        <translation>上付き文字</translation>
+    </message>
+    <message>
+        <source>Lowered text</source>
+        <translation>下付き文字</translation>
+    </message>
+    <message>
+        <source>New notebook inside</source>
+        <translation>中に新しいノートブック</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>名前を変更</translation>
+    </message>
+    <message>
+        <source>Icon…</source>
+        <translation>アイコン…</translation>
+    </message>
+    <message>
+        <source>Move “%1” to the trash?</source>
+        <translation>「%1」をごみ箱へ移動しますか？</translation>
+    </message>
+    <message>
+        <source>The notes and notebooks in it go along. Restoring a note brings its notebook back.</source>
+        <translation>中のノートとノートブックも一緒に移動します。ノートを復元すると、そのノートブックも戻ります。</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation>移動</translation>
+    </message>
+    <message>
+        <source>Rename notebook</source>
+        <translation>ノートブックの名前を変更</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Move to a notebook</source>
+        <translation>ノートブックへ移動</translation>
+    </message>
+    <message>
+        <source>At the top</source>
+        <translation>最上位</translation>
+    </message>
+    <message>
+        <source>Your notes could not be opened</source>
+        <translation>ノートを開けませんでした</translation>
+    </message>
+    <message>
+        <source>The file is damaged, not readable, or from a newer version of Qroku. Nothing in it was changed.</source>
+        <translation>ファイルが破損しているか、読み取れないか、より新しい Qroku のものです。内容は変更されていません。</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>終了</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>ホーム</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>ドキュメント</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>ダウンロード</translation>
+    </message>
+    <message>
+        <source>File system</source>
+        <translation>ファイルシステム</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>「%1」を置き換えますか？</translation>
+    </message>
+    <message>
+        <source>The file that is there now is lost.</source>
+        <translation>現在のファイルは失われます。</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>置き換える</translation>
+    </message>
+    <message>
+        <source>Parent folder</source>
+        <translation>親フォルダー</translation>
+    </message>
+    <message>
+        <source>Hide hidden files</source>
+        <translation>隠しファイルを隠す</translation>
+    </message>
+    <message>
+        <source>Show hidden files</source>
+        <translation>隠しファイルを表示</translation>
+    </message>
+    <message>
+        <source>No folders in here</source>
+        <translation>フォルダーはありません</translation>
+    </message>
+    <message>
+        <source>No matching files</source>
+        <translation>一致するファイルなし</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>ファイル</translation>
+    </message>
+    <message>
+        <source>Choose this folder</source>
+        <translation>このフォルダーを選択</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>No icon</source>
+        <translation>アイコンなし</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+    <message>
+        <source>Card colour</source>
+        <translation>カードの色</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>背景</translation>
+    </message>
+    <message>
+        <source>Plain</source>
+        <translation>無地</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>罫線</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>方眼</translation>
+    </message>
+    <message>
+        <source>Dots</source>
+        <translation>ドット</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>目印</translation>
+    </message>
+    <message>
+        <source>No marker</source>
+        <translation>目印なし</translation>
+    </message>
+    <message>
+        <source>This whiteboard cannot be edited here</source>
+        <translation>このホワイトボードはここでは編集できません</translation>
+    </message>
+    <message>
+        <source>Save and go back</source>
+        <translation>保存して戻る</translation>
+    </message>
+    <message>
+        <source>Delete what is selected</source>
+        <translation>選択したものを削除</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>全体を表示</translation>
+    </message>
+    <message>
+        <source>Paper: plain, dots or grid</source>
+        <translation>用紙：無地、ドット、方眼</translation>
+    </message>
+    <message>
+        <source>Select and move</source>
+        <translation>選択して移動</translation>
+    </message>
+    <message>
+        <source>Move the paper</source>
+        <translation>用紙を動かす</translation>
+    </message>
+    <message>
+        <source>Pen</source>
+        <translation>ペン</translation>
+    </message>
+    <message>
+        <source>Highlighter</source>
+        <translation>蛍光ペン</translation>
+    </message>
+    <message>
+        <source>Eraser</source>
+        <translation>消しゴム</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>直線</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>矢印</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>四角形</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>楕円</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>付箋</translation>
+    </message>
+    <message>
+        <source>Colour %1</source>
+        <translation>色 %1</translation>
+    </message>
+    <message>
+        <source>Width %1</source>
+        <translation>太さ %1</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>リンク</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>アドレス</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>挿入</translation>
+    </message>
+    <message>
+        <source>Exporting…</source>
+        <translation>エクスポート中…</translation>
+    </message>
+    <message>
+        <source>Importing…</source>
+        <translation>インポート中…</translation>
+    </message>
+    <message>
+        <source>Sign in to OneDrive</source>
+        <translation>OneDrive にサインイン</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. Microsoft asks there whether Qroku may use your files.</source>
+        <translation>ブラウザーで続けてください。Qroku にファイルの使用を許可するか、Microsoft が確認します。</translation>
+    </message>
+    <message>
+        <source>Folder on OneDrive</source>
+        <translation>OneDrive のフォルダー</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>フォルダー</translation>
+    </message>
+    <message>
+        <source>Joplin&apos;s folder was found.</source>
+        <translation>Joplin のフォルダーが見つかりました。</translation>
+    </message>
+    <message>
+        <source>Joplin&apos;s is “Apps/Joplin”, with “Apps” in the language of your account.</source>
+        <translation>Joplin のフォルダーは「Apps/Joplin」です。「Apps」はアカウントの言語で表示されます。</translation>
+    </message>
+    <message>
+        <source>The notes there and here are merged. A folder that does not exist is made.</source>
+        <translation>そこにあるノートとここのノートが統合されます。フォルダーがなければ作成されます。</translation>
+    </message>
+    <message>
+        <source>Link to a note</source>
+        <translation>ノートへのリンク</translation>
+    </message>
+    <message>
+        <source>Links to this note</source>
+        <translation>このノートへのリンク</translation>
+    </message>
+    <message>
+        <source>Go to</source>
+        <translation>移動</translation>
+    </message>
+    <message>
+        <source>Title, #tag or @notebook</source>
+        <translation>タイトル、#タグ、@ノートブック</translation>
+    </message>
+    <message>
+        <source>No note links here</source>
+        <translation>ここへリンクしているノートはありません</translation>
+    </message>
+    <message>
+        <source>New tag</source>
+        <translation>新しいタグ</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 を外す</translation>
+    </message>
+    <message>
+        <source>Used before</source>
+        <translation>使ったことのあるタグ</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
+    </message>
+    <message>
+        <source>Another app shows a copy. What you change there does not come back to the note.</source>
+        <translation>別のアプリがコピーを開きます。そこでの変更はノートに反映されません。</translation>
+    </message>
+    <message>
+        <source>This kind of file can start programs. Open it only if you trust where the note came from.</source>
+        <translation>この種類のファイルはプログラムを起動できます。ノートの出所を信頼できる場合だけ開いてください。</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>名前を付けて保存…</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>保存しました</translation>
+    </message>
+    <message>
+        <source>No app opened it</source>
+        <translation>開けるアプリがありませんでした</translation>
+    </message>
+    <message>
+        <source>Restore this version</source>
+        <translation>このバージョンに戻す</translation>
+    </message>
+    <message>
+        <source>Version restored. The one before is in the history.</source>
+        <translation>バージョンを復元しました。以前のものは履歴にあります。</translation>
+    </message>
+    <message>
+        <source>Other account…</source>
+        <translation>別のアカウント…</translation>
+    </message>
+    <message>
+        <source>Now</source>
+        <translation>現在</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation>履歴</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>バージョン</translation>
+    </message>
+    <message>
+        <source>This change</source>
+        <translation>この変更</translation>
+    </message>
+    <message>
+        <source>Since then</source>
+        <translation>それ以降</translation>
+    </message>
+    <message>
+        <source>%1 unchanged lines</source>
+        <translation>変更のない %1 行</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation>追加</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Nothing changed</source>
+        <translation>変更はありません</translation>
+    </message>
+    <message>
+        <source>Versions stay on this device for 90 days.</source>
+        <translation>バージョンはこのデバイスに90日間保存されます。</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+</context>
+<context>
+    <name>Markdown</name>
+    <message>
+        <source>Note</source>
+        <translation>メモ</translation>
+    </message>
+    <message>
+        <source>Tip</source>
+        <translation>ヒント</translation>
+    </message>
+    <message>
+        <source>Important</source>
+        <translation>重要</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>Caution</source>
+        <translation>警戒</translation>
+    </message>
+    <message>
+        <source>Success</source>
+        <translation>成功</translation>
+    </message>
+    <message>
+        <source>Question</source>
+        <translation>質問</translation>
+    </message>
+    <message>
+        <source>Example</source>
+        <translation>例</translation>
+    </message>
+    <message>
+        <source>Quote</source>
+        <translation>引用</translation>
+    </message>
+</context>
+<context>
+    <name>Shell</name>
+    <message>
+        <source>Show Qroku Calmnote</source>
+        <translation>Qroku Calmnote を表示</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>新しいノート</translation>
+    </message>
+    <message>
+        <source>New to-do</source>
+        <translation>新しい ToDo</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>終了</translation>
+    </message>
+</context>
+<context>
+    <name>Store</name>
+    <message>
+        <source>%1 (copy)</source>
+        <translation>%1(コピー)</translation>
+    </message>
+    <message>
+        <source>This picture is too large.</source>
+        <translation>この画像は大きすぎます。</translation>
+    </message>
+    <message>
+        <source>Qroku cannot read this kind of picture.</source>
+        <translation>Qroku はこの種類の画像を読み取れません。</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>写真</translation>
+    </message>
+    <message>
+        <source>This file is too large.</source>
+        <translation>このファイルは大きすぎます。</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>ファイル</translation>
+    </message>
+    <message>
+        <source>The file could not be saved.</source>
+        <translation>ファイルを保存できませんでした。</translation>
+    </message>
+</context>
+</TS>

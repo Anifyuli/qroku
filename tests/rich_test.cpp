@@ -1,9 +1,12 @@
 // Markdown <-> formatted text: nothing may get lost on the way.
+#include "../src/lists.h"
+#include "../src/render.h"
 #include "../src/richtext.h"
 #include <QGuiApplication>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextList>
 #include <cstdio>
 #include <cstdlib>
 
@@ -30,11 +33,28 @@ static QString typed(const QString &keys)
     QTextCursor c(&d);
     for (const QChar k : keys) {
         if (k == '\n') r.newLine(&d, c.position(), c.position());
+        else if (k == '\t') r.indent(&d, c.position(), c.position(), 1);
+        else if (k == u'\2') r.indent(&d, c.position(), c.position(), -1); // Shift+Tab
+        else if (k == u'\3') r.restart(&d, c.position());
         else if (k == u'\1') r.toggle(&d, c.position(), c.position(), "bold"); // Ctrl+B
         else c.insertText(k);
-        if (k != u'\1' && k != '\n') r.autoformat(&d, c.position());
+        if (k > u'\3' && k != '\n' && k != '\t') r.autoformat(&d, c.position());
     }
     return r.markdown(&d);
+}
+
+// The same in Markdown source: | is the cursor.
+static QString source(const QString &text, const char *keys)
+{
+    QString t = text;
+    int at = int(t.indexOf('|'));
+    t.remove(at, 1);
+    for (const char *k = keys; *k; ++k) {
+        const auto e = *k == '\n' ? Lists::enter(t, at, at) : *k == '\t' ? Lists::indent(t, at, at, 1) : *k == '\2' ? Lists::indent(t, at, at, -1) : *k == '\3' ? Lists::restart(t, at) : Lists::Edit();
+        if (e.handled) { t.replace(e.from, e.length, e.text); at = e.cursor; }
+        else t.insert(at++, QChar::fromLatin1(*k));
+    }
+    return t.insert(at, '|');
 }
 
 int main(int argc, char *argv[])
@@ -109,5 +129,54 @@ int main(int argc, char *argv[])
     SAME(typed("last \1fat\1 thin"), "last **fat** thin");
     SAME(typed("2 * 3 * 4, a_b_c, 1 < 2"), "2 * 3 * 4, a_b_c, 1 < 2");
     SAME(typed("<b> x"), "\\<b> x");
+
+    // Lists as in a word processor, typed as formatted text
+    SAME(typed("- a\n\tb\nc\n\nd"), "- a\n    - b\n    - c\n- d"); // Enter in an empty item: one level out
+    SAME(typed("1. a\n\tb\nc\n\2d\ne"), "1. a\n    1. b\n    2. c\n2. d\n3. e");
+    SAME(typed("a. x\ny\n\nend"), "a. x\nb. y\n\nend");
+    SAME(typed("1. a\nb\nc\3\nd"), "1. a\n2. b\n1) c\n2) d");
+    SAME(typed("1. a\nb\3\3\nc"), "1. a\n2. b\n3. c");
+    SAME(typed("[ ] a\n\tb"), "- [ ] a\n    - [ ] b");
+    SAME(edited("1. a\n2. b\n    1. c\n3. d", "b", [](QTextDocument *e, int a, int b) { RichText().indent(e, a, b, 1); }), "1. a\n    1. b\n        1. c\n2. d");
+    SAME(edited("- a\n    - b\n    - c", "b", [](QTextDocument *e, int a, int b) { RichText().indent(e, a, b, -1); }), "- a\n- b\n    - c");
+    SAME(edited("- a\n    - b", "b", toggle("numbers")), "- a\n    1. b");
+    SAME(edited("a. x\nb. y", "y", toggle("bold")), "a. x\nb. **y**");
+    for (const QString &s : {QStringLiteral("a. x\nb. *y*\n    1. z"), QStringLiteral("1. a\n2. b\n1) c"), QStringLiteral("A. Einstein wrote"), QStringLiteral("A) x\nB) y")}) {
+        QTextDocument e;
+        RichText q;
+        q.load(&e, s);
+        same(q.markdown(&e), s, __LINE__);
+        const bool list = !s.contains("Einstein");
+        if ((e.begin().textList() != nullptr) != list || e.toPlainText().contains(QChar(0x2E0E))) { fprintf(stderr, "read wrong: %s\n", qPrintable(s)); return 1; }
+    }
+
+    { // lists side by side stay apart, whatever their signs
+        for (const QString &s : {QStringLiteral("1. a\n2. b\n\na. x\nb. y"), QStringLiteral("a) x\n\n1) a\n2) b")}) {
+            QTextDocument e;
+            Markdown::render(e, s, {});
+            QSet<QTextList *> lists;
+            for (QTextBlock b = e.begin(); b.isValid(); b = b.next()) if (b.textList()) lists << b.textList();
+            if (lists.size() != 2) { fprintf(stderr, "%d lists: %s\n", int(lists.size()), qPrintable(s)); return 1; }
+        }
+    }
+    // And in the source
+    SAME(source("- a|", "\nb"), "- a\n- b|");
+    SAME(source("- [x] a|", "\nb"), "- [x] a\n- [ ] b|");
+    SAME(source("1. a|b\n2. c", "\n"), "1. a\n2. |b\n3. c");
+    SAME(source("a. x|\nb. y", "\nz"), "a. x\nb. z|\nc. y");
+    SAME(source("- a|", "\n\n"), "- a\n|");
+    SAME(source("1. a\n    - b|\n2. c", "\n\nd"), "1. a\n    - b\n2. d|\n3. c");
+    SAME(source("1. a\n2. b|\n    1. c\n3. d", "\t"), "1. a\n    1. b|\n        1. c\n2. d");
+    SAME(source("1. a\n    1. b|\n    2. c\n2. d", "\2"), "1. a\n2. b|\n    1. c\n3. d");
+    SAME(source("- a\n    - b\n- c|", "\t"), "- a\n    - b\n    - c|");
+    SAME(source("- a|", "\t"), "- a|"); // nothing to go under
+    SAME(source("1. a\n2. b\n3. c|\n4. d", "\3"), "1. a\n2. b\n1) c|\n2) d");
+    SAME(source("1. a\n2. b\n1) c|\n2) d", "\3"), "1. a\n2. b\n3. c|\n4. d");
+    SAME(source("5. a|\n6. b", "\3"), "1. a|\n2. b");
+    SAME(source("1. a|\n1. b\n1. c", "\nx"), "1. a\n1. x|\n1. b\n1. c");
+    SAME(source("text|", "\n\tx"), "text\n\tx|");
+    SAME(source("```\n- a|\n```", "\n"), "```\n- a\n|\n```");
+    SAME(source("A. Einstein|", "\n"), "A. Einstein\n|");
+    SAME(source("---|", "\n"), "---\n|");
     puts("ok");
 }

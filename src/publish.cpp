@@ -81,6 +81,13 @@ public:
 
     ExportResult one(const QString &id, const QString &target, Format format)
     {
+        // Pictures go into a folder beside the file, or, where an Android document has no "beside", into the file.
+        m_embed = target.startsWith("content:");
+        if (!m_embed) {
+            const QFileInfo to(target);
+            m_root = QDir(to.path());
+            m_copies = to.completeBaseName() + "_files";
+        }
         note(id, target, format, true);
         return m_result;
     }
@@ -108,6 +115,12 @@ private:
         return m_folders[id].path;
     }
 
+    static QByteArray contents(const QString &path)
+    {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }
+
     // An attachment's place next to the notes, copied there when first asked for.
     QString copyOf(const QString &id)
     {
@@ -115,10 +128,13 @@ private:
         if (!a.copy.isEmpty()) return a.copy;
         QFile in(a.file);
         if (!in.exists()) { if (!m_missing.contains(id)) { m_missing << id; ++m_result.missing; } return {}; }
-        if (!m_root.mkpath("_resources")) throw Failure{"cannot write to " + m_root.path()};
+        if (m_embed) return a.copy = a.mime.startsWith("image/") ? "data:" + a.mime + ";base64," + QString::fromLatin1(contents(a.file).toBase64()) : QString();
+        if (!m_root.mkpath(m_copies)) throw Failure{"cannot write to " + m_root.path()};
         const QString suffix = QFileInfo(a.file).suffix(), title = QFileInfo(a.title).suffix().toLower() == suffix ? QFileInfo(a.title).completeBaseName() : a.title;
-        const QString to = unique("_resources/", fileName(title.isEmpty() ? id : title), suffix.isEmpty() ? QString() : '.' + suffix);
-        if (!in.copy(m_root.filePath(to))) throw Failure{in.errorString()};
+        QString to;
+        do to = unique(m_copies + '/', fileName(title.isEmpty() ? id : title), suffix.isEmpty() ? QString() : '.' + suffix);
+        while (QFile::exists(m_root.filePath(to)) && contents(m_root.filePath(to)) != contents(a.file)); // from an earlier export, or not ours
+        if (!QFile::exists(m_root.filePath(to)) && !in.copy(m_root.filePath(to))) throw Failure{in.errorString()};
         ++m_result.resources;
         return a.copy = to;
     }
@@ -140,7 +156,7 @@ private:
                 QString to;
                 if (alone) to = !m.captured(1).isEmpty() || m.captured(6) == "src" ? ":/" + id : QString();
                 else if (m_notes.contains(id)) to = m_up + encoded(m_notes[id]);
-                else if (m_resources.contains(id)) if (const QString copy = copyOf(id); !copy.isEmpty()) to = m_up + encoded(copy);
+                else if (m_resources.contains(id)) if (const QString copy = copyOf(id); !copy.isEmpty()) to = m_embed ? copy : m_up + encoded(copy);
                 out += line.mid(at, m.capturedStart() - at);
                 if (html) out += to.isEmpty() ? m.captured() : m.captured(6) + '=' + (m.captured(7).isEmpty() ? to : m.captured(7) + to);
                 else out += to.isEmpty() ? m.captured(2) : m.captured(1) + '[' + m.captured(2) + "](" + to + m.captured(5) + ')'; // no target: just its name
@@ -327,6 +343,8 @@ private:
 
     QDir m_files, m_root;
     QString m_up;
+    QString m_copies = "_resources"; // where copies of the attachments go
+    bool m_embed = false;
     QHash<QString, Attachment> m_resources;
     QHash<QString, Dir> m_folders;
     QHash<QString, QString> m_notes; // id → path below m_root

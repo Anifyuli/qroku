@@ -272,6 +272,14 @@
         <translation>Konflik</translation>
     </message>
     <message>
+        <source>%1 · %2 sent, %3 received</source>
+        <translation>%1 · %2 terkirim, %3 diterima</translation>
+    </message>
+    <message>
+        <source>%1 · Up to date</source>
+        <translation>%1 · Sudah terbaru</translation>
+    </message>
+    <message>
         <source>Choose the sync folder</source>
         <translation>Pilih folder sinkron</translation>
     </message>
@@ -304,6 +312,10 @@
         <translation>Simpan sebagai HTML</translation>
     </message>
     <message>
+        <source>Save as Markdown</source>
+        <translation>Simpan sebagai Markdown</translation>
+    </message>
+    <message>
         <source>Changed on two devices: %1. The version from here is in “%2”.</source>
         <translation>Diubah di dua perangkat: %1. Versi dari sini ada di “%2”.</translation>
     </message>
@@ -314,6 +326,10 @@
     <message>
         <source>Synchronised: %1 sent, %2 received</source>
         <translation>Tersinkron: %1 dikirim, %2 diterima</translation>
+    </message>
+    <message>
+        <source>Not signed in</source>
+        <translation>Belum masuk</translation>
     </message>
     <message>
         <source>Skipped, because they are locked, encrypted or damaged: %1. Keep the original.</source>
@@ -332,6 +348,14 @@
         <translation>Teks</translation>
     </message>
     <message>
+        <source>Put the cursor in a numbered list first</source>
+        <translation>Letakkan kursor di daftar bernomor dulu</translation>
+    </message>
+    <message>
+        <source>Put the cursor in a list first</source>
+        <translation>Letakkan kursor di daftar dulu</translation>
+    </message>
+    <message>
         <source>Photo</source>
         <translation>Foto</translation>
     </message>
@@ -340,8 +364,16 @@
         <translation>Tambah foto</translation>
     </message>
     <message>
+        <source>Attach a file</source>
+        <translation>Lampirkan berkas</translation>
+    </message>
+    <message>
         <source>Whiteboard</source>
         <translation>Papan tulis</translation>
+    </message>
+    <message>
+        <source>What this links to is not here</source>
+        <translation>Tujuan tautan ini tidak ada di sini</translation>
     </message>
     <message>
         <source>None</source>
@@ -376,6 +408,14 @@
         <translation>Sinkronkan</translation>
     </message>
     <message>
+        <source>%1% (%2 of %3)</source>
+        <translation>%1% (%2 dari %3)</translation>
+    </message>
+    <message>
+        <source>Comparing…</source>
+        <translation>Membandingkan…</translation>
+    </message>
+    <message>
         <source>Thy thoughts, most finely penned</source>
         <translation>Buah pikirmu, tersurat seindah-indahnya</translation>
     </message>
@@ -404,6 +444,50 @@
         <translation>Perkakas nan amat teduh, demi kehormatanku</translation>
     </message>
     <message>
+        <source>Editor</source>
+        <translation>Penyunting</translation>
+    </message>
+    <message>
+        <source>Text size</source>
+        <translation>Ukuran teks</translation>
+    </message>
+    <message>
+        <source>Text width</source>
+        <translation>Lebar teks</translation>
+    </message>
+    <message>
+        <source>Long lines are hard to read in a wide window.</source>
+        <translation>Baris panjang sulit dibaca di jendela yang lebar.</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Penuh</translation>
+    </message>
+    <message>
+        <source>Narrow</source>
+        <translation>Sempit</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Sedang</translation>
+    </message>
+    <message>
+        <source>Wide</source>
+        <translation>Lebar</translation>
+    </message>
+    <message>
+        <source>Monospace font for Markdown</source>
+        <translation>Font monospace untuk Markdown</translation>
+    </message>
+    <message>
+        <source>Close brackets and quotation marks</source>
+        <translation>Tutup kurung dan tanda kutip otomatis</translation>
+    </message>
+    <message>
+        <source>Typing one adds its other half. In Markdown.</source>
+        <translation>Mengetik satu menambahkan pasangannya. Di mode Markdown.</translation>
+    </message>
+    <message>
         <source>Whiteboards</source>
         <translation>Papan tulis</translation>
     </message>
@@ -420,16 +504,8 @@
         <translation>Folder sinkron</translation>
     </message>
     <message>
-        <source>A folder that Joplin (“File system”) and other devices use too. The notes on both sides are merged.</source>
-        <translation>Folder yang juga dipakai Joplin (“Sistem berkas”) dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
-    </message>
-    <message>
         <source>Stop</source>
         <translation>Berhenti</translation>
-    </message>
-    <message>
-        <source>Choose…</source>
-        <translation>Pilih…</translation>
     </message>
     <message>
         <source>Synchronised</source>
@@ -462,6 +538,106 @@
     <message>
         <source>File…</source>
         <translation>Berkas…</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplikat</translation>
+    </message>
+    <message>
+        <source>This is the copy</source>
+        <translation>Ini salinannya</translation>
+    </message>
+    <message>
+        <source>Copy the text</source>
+        <translation>Salin teksnya</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Tersalin</translation>
+    </message>
+    <message>
+        <source>Copy a link to this note</source>
+        <translation>Salin tautan ke catatan ini</translation>
+    </message>
+    <message>
+        <source>Tags…</source>
+        <translation>Tag…</translation>
+    </message>
+    <message>
+        <source>Links to this note…</source>
+        <translation>Tautan ke catatan ini…</translation>
+    </message>
+    <message>
+        <source>Link to a note…</source>
+        <translation>Tautkan ke catatan…</translation>
+    </message>
+    <message>
+        <source>At the top</source>
+        <translation>Di tingkat teratas</translation>
+    </message>
+    <message>
+        <source>Link to a note</source>
+        <translation>Tautkan ke catatan</translation>
+    </message>
+    <message>
+        <source>Links to this note</source>
+        <translation>Tautan ke catatan ini</translation>
+    </message>
+    <message>
+        <source>Go to</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Title, #tag or @notebook</source>
+        <translation>Judul, #tag, atau @buku</translation>
+    </message>
+    <message>
+        <source>No note links here</source>
+        <translation>Belum ada catatan yang menautkan ke sini</translation>
+    </message>
+    <message>
+        <source>New tag</source>
+        <translation>Tag baru</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Lepas %1</translation>
+    </message>
+    <message>
+        <source>Used before</source>
+        <translation>Pernah dipakai</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Tambah</translation>
+    </message>
+    <message>
+        <source>Another app shows a copy. What you change there does not come back to the note.</source>
+        <translation>Aplikasi lain menampilkan salinannya. Perubahan di sana tidak kembali ke catatan.</translation>
+    </message>
+    <message>
+        <source>This kind of file can start programs. Open it only if you trust where the note came from.</source>
+        <translation>Jenis berkas ini bisa menjalankan program. Buka hanya jika kamu percaya asal catatannya.</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Simpan sebagai…</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Tersimpan</translation>
+    </message>
+    <message>
+        <source>No app opened it</source>
+        <translation>Tidak ada aplikasi yang membukanya</translation>
+    </message>
+    <message>
+        <source>Restore this version</source>
+        <translation>Kembalikan versi ini</translation>
+    </message>
+    <message>
+        <source>Version restored. The one before is in the history.</source>
+        <translation>Versi dikembalikan. Versi sebelumnya ada di riwayat.</translation>
     </message>
     <message>
         <source>Folder…</source>
@@ -518,6 +694,10 @@
     <message>
         <source>Save as HTML…</source>
         <translation>Simpan sebagai HTML…</translation>
+    </message>
+    <message>
+        <source>Save as Markdown…</source>
+        <translation>Simpan sebagai Markdown…</translation>
     </message>
     <message>
         <source>Edit the whiteboard</source>
@@ -712,6 +892,78 @@
         <translation>Mengekspor…</translation>
     </message>
     <message>
+        <source>Sign in to OneDrive</source>
+        <translation>Masuk ke OneDrive</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. Microsoft asks there whether Qroku may use your files.</source>
+        <translation>Lanjutkan di peramban. Di sana Microsoft menanyakan apakah Qroku boleh memakai berkasmu.</translation>
+    </message>
+    <message>
+        <source>Folder on OneDrive</source>
+        <translation>Folder di OneDrive</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>Joplin&apos;s folder was found.</source>
+        <translation>Folder Joplin ditemukan.</translation>
+    </message>
+    <message>
+        <source>Joplin&apos;s is “Apps/Joplin”, with “Apps” in the language of your account.</source>
+        <translation>Milik Joplin adalah “Apps/Joplin”, dengan “Apps” dalam bahasa akunmu.</translation>
+    </message>
+    <message>
+        <source>The notes there and here are merged. A folder that does not exist is made.</source>
+        <translation>Catatan di sana dan di sini digabungkan. Folder yang belum ada akan dibuat.</translation>
+    </message>
+    <message>
+        <source>Other account…</source>
+        <translation>Akun lain…</translation>
+    </message>
+    <message>
+        <source>Now</source>
+        <translation>Sekarang</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation>Riwayat</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Versi</translation>
+    </message>
+    <message>
+        <source>This change</source>
+        <translation>Perubahan ini</translation>
+    </message>
+    <message>
+        <source>Since then</source>
+        <translation>Sejak itu</translation>
+    </message>
+    <message>
+        <source>%1 unchanged lines</source>
+        <translation>%1 baris tidak berubah</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation>Ditambahkan</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation>Dihapus</translation>
+    </message>
+    <message>
+        <source>Nothing changed</source>
+        <translation>Tidak ada yang berubah</translation>
+    </message>
+    <message>
+        <source>Versions stay on this device for 90 days.</source>
+        <translation>Versi disimpan di perangkat ini selama 90 hari.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Tutup</translation>
     </message>
@@ -852,6 +1104,22 @@
         <translation>Gambar</translation>
     </message>
     <message>
+        <source>Synchronise with</source>
+        <translation>Sinkronkan dengan</translation>
+    </message>
+    <message>
+        <source>The OneDrive folder that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>Folder OneDrive yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
+    </message>
+    <message>
+        <source>OneDrive, or a folder on this computer, that Joplin and other devices use too. The notes on both sides are merged.</source>
+        <translation>OneDrive, atau folder di komputer ini, yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
+    </message>
+    <message>
+        <source>History…</source>
+        <translation>Riwayat…</translation>
+    </message>
+    <message>
         <source>Underline</source>
         <translation>Garis bawah</translation>
     </message>
@@ -866,6 +1134,18 @@
     <message>
         <source>Numbered list</source>
         <translation>Daftar bernomor</translation>
+    </message>
+    <message>
+        <source>One level in (Tab)</source>
+        <translation>Masuk satu tingkat (Tab)</translation>
+    </message>
+    <message>
+        <source>One level out (Shift+Tab)</source>
+        <translation>Keluar satu tingkat (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Restart the numbering here, or go on again</source>
+        <translation>Mulai ulang penomoran di sini, atau lanjutkan lagi</translation>
     </message>
     <message>
         <source>Quote</source>
@@ -1153,6 +1433,10 @@
 <context>
     <name>Store</name>
     <message>
+        <source>%1 (copy)</source>
+        <translation>%1 (salinan)</translation>
+    </message>
+    <message>
         <source>This picture is too large.</source>
         <translation>Gambar ini terlalu besar.</translation>
     </message>
@@ -1163,6 +1447,18 @@
     <message>
         <source>Photo</source>
         <translation>Foto</translation>
+    </message>
+    <message>
+        <source>This file is too large.</source>
+        <translation>Berkas ini terlalu besar.</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Berkas</translation>
+    </message>
+    <message>
+        <source>The file could not be saved.</source>
+        <translation>Berkas tidak bisa disimpan.</translation>
     </message>
 </context>
 </TS>

@@ -77,8 +77,8 @@ QString tableOf(int type) { for (const auto &t : kTables) if (t.first == type) r
 
 class Synchronizer : Connection {
 public:
-    Synchronizer(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder)
-        : Connection(database), m_target(target), m_key(key), m_files(resourceDir), m_conflictFolder(conflictFolder) {}
+    Synchronizer(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder, const SyncProgress &progress)
+        : Connection(database), m_target(target), m_key(key), m_files(resourceDir), m_conflictFolder(conflictFolder), m_progress(progress) {}
 
     void run(SyncResult &result)
     {
@@ -94,14 +94,39 @@ public:
         if (!files.contains("info.json") || (synced && m_remote.isEmpty())) throw Failure{"the target has lost its notes. Nothing was changed here"};
 
         if (!m_files.mkpath(".")) throw Failure{"cannot create " + m_files.path()};
+        m_total = int(pendingHere().size());
+        for (auto it = m_remote.cbegin(); it != m_remote.cend(); ++it) m_total += isNew(it.key(), it.value());
         download();
         removeHere();
+        m_total = m_done + int(pendingHere().size()); // conflicts add some, and what came down may settle others
         upload();
         removeThere();
     }
 
 private:
     struct Known { int type; qint64 time; QString version; }; // type 0: not ours to touch
+
+    bool isNew(const QString &id, const QString &version) const
+    {
+        const auto known = m_known.constFind(id);
+        return known == m_known.cend() || known->version != version;
+    }
+    // What changed here since the last run, in the order in which it goes up.
+    QList<QPair<int, QString>> pendingHere()
+    {
+        QList<QPair<int, QString>> out;
+        for (const auto &[type, table] : kTables)
+            for (auto q = exec("SELECT id, updated_time FROM " + table); q.next();) {
+                const auto known = m_known.constFind(q.value(0).toString());
+                if (known == m_known.cend() || (known->type > 0 && known->time != q.value(1).toLongLong())) out.append({type, q.value(0).toString()});
+            }
+        return out;
+    }
+    void step()
+    {
+        ++m_done;
+        if (m_progress) m_progress(m_done, qMax(m_done, m_total));
+    }
 
     void prepare()
     {
@@ -169,8 +194,8 @@ private:
         if (!staging.isValid()) throw Failure{staging.errorString()};
         for (auto it = m_remote.cbegin(); it != m_remote.cend(); ++it) {
             const QString id = it.key(), version = it.value();
-            const auto known = m_known.constFind(id);
-            if (known != m_known.cend() && known->version == version) { m_result->skipped += known->type == 0; continue; }
+            if (!isNew(id, version)) { m_result->skipped += m_known[id].type == 0; continue; }
+            step();
             QBuffer data;
             data.open(QIODevice::ReadWrite);
             if (!m_target.read(id + ".md", data)) continue; // removed since it was listed: next time
@@ -218,6 +243,9 @@ private:
             if (!QFile::rename(file, to)) throw Failure{"cannot write " + to};
         }
         Row row = toRow(item);
+        if (item.type == Note) // replacing a row is no update: its text would not be kept by itself
+            exec("INSERT INTO versions (note_id, time, taken, title, body) SELECT id, updated_time, ?, title, body FROM notes WHERE id = ? AND (title <> ? OR body <> ?)",
+                 {QDateTime::currentMSecsSinceEpoch(), id, item.title.isNull() ? "" : item.title, item.body.isNull() ? "" : item.body});
         exec("INSERT OR REPLACE INTO " + tableOf(item.type) + " (" + row.columns.join(", ") + ") VALUES (" + QStringList(row.columns.size(), "?").join(", ") + ")", row.values);
         know(id, item.type, item.time("updated_time"), version);
         ++m_result->downloaded;
@@ -278,31 +306,26 @@ private:
 
     void upload()
     {
-        for (const auto &[type, table] : kTables) {
-            QStringList ids;
-            for (auto q = exec("SELECT id, updated_time FROM " + table); q.next();) {
-                const auto known = m_known.constFind(q.value(0).toString());
-                if (known == m_known.cend() || (known->type > 0 && known->time != q.value(1).toLongLong())) ids << q.value(0).toString();
+        const auto pending = pendingHere();
+        for (const auto &[type, id] : pending) {
+            step();
+            auto q = exec("SELECT * FROM " + tableOf(type) + " WHERE id = ?", {id});
+            if (!q.next()) continue;
+            const Item item = fromRow(type, q.record());
+            const qint64 time = q.value("updated_time").toLongLong();
+            q.finish();
+            const auto known = m_known.constFind(id);
+            const bool fresh = known == m_known.cend();
+            if (type == Note && fresh && item.title.isEmpty() && item.body.isEmpty()) continue; // just made, nothing in it yet
+            if (type == Resource && fresh) { // its bytes never change here
+                QFile in(resourceFile(item));
+                if (!in.open(QIODevice::ReadOnly)) { ++m_result->missing; continue; }
+                m_target.write(".resource/" + id, in, {});
             }
-            for (const QString &id : std::as_const(ids)) {
-                auto q = exec("SELECT * FROM " + table + " WHERE id = ?", {id});
-                if (!q.next()) continue;
-                const Item item = fromRow(type, q.record());
-                const qint64 time = q.value("updated_time").toLongLong();
-                q.finish();
-                const auto known = m_known.constFind(id);
-                const bool fresh = known == m_known.cend();
-                if (type == Note && fresh && item.title.isEmpty() && item.body.isEmpty()) continue; // just made, nothing in it yet
-                if (type == Resource && fresh) { // its bytes never change here
-                    QFile in(resourceFile(item));
-                    if (!in.open(QIODevice::ReadOnly)) { ++m_result->missing; continue; }
-                    m_target.write(".resource/" + id, in, {});
-                }
-                const QString version = write(id + ".md", serialize(item).toUtf8(), fresh ? QString("") : known->version);
-                if (version.isNull()) continue; // someone else was faster
-                atomically([&] { know(id, type, time, version); });
-                ++m_result->uploaded;
-            }
+            const QString version = write(id + ".md", serialize(item).toUtf8(), fresh ? QString("") : known->version);
+            if (version.isNull()) continue; // someone else was faster
+            atomically([&] { know(id, type, time, version); });
+            ++m_result->uploaded;
         }
     }
 
@@ -324,6 +347,8 @@ private:
     QString m_key;
     QDir m_files;
     QString m_conflictFolder;
+    SyncProgress m_progress;
+    int m_done = 0, m_total = 0;
     QHash<QString, Known> m_known;
     QHash<QString, QString> m_remote; // id → version
     SyncResult *m_result = nullptr;
@@ -332,11 +357,11 @@ private:
 
 std::unique_ptr<Target> folderTarget(const QString &path) { return std::make_unique<FolderTarget>(path); }
 
-SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder)
+SyncResult sync(Target &target, const QString &key, const QString &database, const QString &resourceDir, const QString &conflictFolder, const SyncProgress &progress)
 {
     SyncResult result;
     try {
-        Synchronizer(target, key, database, resourceDir, conflictFolder).run(result);
+        Synchronizer(target, key, database, resourceDir, conflictFolder, progress).run(result);
     } catch (const Failure &f) {
         result.error = f.message;
     }

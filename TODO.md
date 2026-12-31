@@ -16,25 +16,27 @@ Ground rules:
 - [x] Search: words, `"phrases"`, `-exclusions`
 - [x] Markdown editor, preview, side by side, checklists that can be ticked in the preview
 - [x] File chooser: the desktop's own or Qroku's (Settings)
-- [x] Material 3 with Suzune's appearance options: language, font, theme (desktop colours, system, light, dark), accent; layouts with 1, 2 or 3 panes
+- [x] Material 3 with Suzune's appearance options: language (English, Indonesian, Japanese, Chinese: Simplified, Hong Kong, Taiwan), font, theme (desktop colours, system, light, dark), accent; layouts with 1, 2 or 3 panes
 - [x] Android APK
-- [ ] Move a notebook into another one
+- [x] Move a notebook into another one
+- [x] Duplicate a note; copy its text, or a link to it
 - [x] A format bar with everything Markdown has: headings, emphasis, highlight, lists, quotes, code, tables, callouts, footnotes…
 - [x] A 3D emoji as a notebook's icon, in Joplin's own field; its picture icons show too
 - [x] The look of a note: card colour, background, pattern, a 3D emoji as marker; kept in Joplin's `user_data`, so it syncs
 - [ ] A picture of one's own as a note's background
-- [ ] Enter continues a list (`- `, `1. `, `- [ ] `), on Android keyboards too
+- [x] Enter continues a list, Tab nests it, numbering restarts or goes on; letters as well (`a. `)
+- [ ] The same tried with Android keyboards
 
 ## Stage 2: moving in from Joplin (0.2)
 - [x] Read Joplin's item format; properties Qroku does not know are kept
 - [x] Import JEX, with tags and attachments; ids are kept, so importing twice makes no duplicates
 - [x] Browse by tag
-- [ ] Add and remove tags
+- [x] Add and remove tags
 - [x] Write Joplin's item format and export JEX, tested both ways with the real Joplin
 - [x] Import and export a RAW folder
 - [x] Import and export Markdown (+ front matter), files and folders; Obsidian vaults with `[[links]]`
 - [x] Import HTML, plain text and Evernote (ENEX): text to Markdown, attachments, tags, times, location
-- [x] Export to HTML and PDF: everything, or one note from its menu
+- [x] Export to HTML and PDF: everything, or one note from its menu (that also as Markdown)
 - [ ] Import OneNote (`.one`; until then through Joplin), Obsidian's inline `#tags`
 - [ ] Android: import and export of folders (one file at a time works)
 - [ ] Print
@@ -44,7 +46,7 @@ Ground rules:
 - [x] `resources` table and files, filled by the import
 - [x] Show `:/id` images in the preview, scaled to fit
 - [x] Add photos: from a file, the clipboard, by dropping them, or with the camera on Android
-- [ ] Attach and open other files
+- [x] Attach other files; open a copy of them, or save them (a warning first for kinds that can start programs)
 - [ ] HEIC pictures, as some phones take them
 - [ ] Share to Qroku from other Android apps
 
@@ -58,41 +60,50 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] SYNC and EXCLUSIVE locks: only for Joplin Server and Cloud; Joplin 3.7 takes none on file targets
 - [x] Local folder target ("File system"), tested in turns with the Joplin CLI
 - [ ] **OneDrive / Microsoft 365, the main target.** Joplin keeps plain files in `/Apps/Joplin`; Qroku uses the same folder
-  - [ ] Needs an app registration of its own at Microsoft (public client, scopes `Files.ReadWrite offline_access`); not Joplin's
-  - [ ] Sign in through the browser with OAuth 2 + PKCE; the refresh token in secure storage
-  - [ ] Microsoft Graph: list, read, write, delete; `delta` for changes; wait when throttled (429, `Retry-After`)
-  - [ ] Personal and work/school accounts; the folder can be chosen, as its name may be translated
+  - [x] An app registration of its own at Microsoft (public client, scopes `Files.ReadWrite offline_access`); not Joplin's
+  - [x] Sign in through the browser with OAuth 2 + PKCE; the refresh token in a file only the user can read
+  - [ ] The refresh token in the desktop's keyring
+  - [x] Microsoft Graph: list, read, write, delete; wait when throttled (429, `Retry-After`); tested against a server of our own
+  - [x] Tried with the real OneDrive (personal account), in a trial folder: signing in, sending, sending a change, and nothing to do after that
+  - [ ] In turns with Joplin on the real OneDrive
+  - [ ] Several requests at a time, for the first sync of a large collection; attachments over 250 MB
+  - [ ] Android: needs OpenSSL in the APK
+  - [x] The folder can be chosen, and Joplin's is looked for, as "Apps" may be translated
+  - [ ] Try both personal and work/school accounts
 - [ ] Nextcloud, and WebDAV in general
 - [ ] Dropbox (an app registration of its own; check first whether it can reach `/Apps/Joplin`)
 - [ ] Joplin Cloud, through the Joplin Server API: session, `api/items/root:/…:`, `delta` with a cursor, `api/batch_items`, `api/locks`
 - [x] Attachments (`.resource/`)
 - [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
 - [x] Unknown items stay untouched on the target
-- [x] Sync at intervals and after changes
+- [x] Sync at intervals and after changes; progress, result and errors in the sidebar
 - [ ] Passwords in secure storage (Keystore, Secret Service)
 - [ ] S3
 - [ ] Self-hosted Joplin Server (same API as Joplin Cloud), also with SAML
 
 ## Stage 5: encryption and history (0.5)
 - [ ] E2EE compatible with Joplin (`readme/dev/spec/e2ee`), for every target
-- [ ] Note history (revisions)
+- [x] Note history on this device, shown like `git diff`, with restoring
+- [ ] Exchange the history with Joplin (its revisions)
 
 ## Stage 6: comfort (0.6)
-- [ ] Editor options as in Joplin: font size, font family, monospace family, maximum width
-- [ ] Auto-pair braces, parentheses and quotation marks
+- [x] Editor options as in Joplin: font size, monospace, maximum width
+- [ ] Editor options: a font family of its own
+- [x] Auto-pair braces, parentheses and quotation marks (Markdown mode)
 - [ ] Rich text: switch for auto-formatting typed Markdown; keep or drop colours when pasting
 - [ ] Spell checking
 - [ ] Markdown editor: show markup rendered on lines without the cursor; edit tables in place
-- [ ] Search filters: `tag:`, `notebook:`, `type:`, `iscompleted:`, `created:`, `updated:`, `any:`
+- [x] Search filters: `tag:`, `notebook:`, `type:`, `iscompleted:`, `title:`, `body:`, `created:`, `updated:`, `any:`
+- [ ] The rest of Joplin's filters: `due:`, `resource:`, `sourceurl:`, `latitude:`…; saying in the app which there are
 - [ ] FTS5 index, once searching gets slow
-- [ ] Go to anything (Ctrl+P)
+- [x] Go to anything (Ctrl+P): notes, `#tags`, `@notebooks`
 - [x] Markdown syntax highlighting in the editor
 - [x] Rich text mode; untouched text keeps its Markdown source to the letter
 - [ ] Rich text: edit tables, HTML and maths as more than their source
 - [x] Monospace and a background for code in the preview
 - [x] All text syntax of [markdown.org](https://markdown.org/): highlight, sub- and superscript, footnotes, callouts, definition lists, abbreviations, heading ids, `[TOC]`, emoji codes, front matter, `<details>`, HTML inline tags
 - [ ] To-do alarms (desktop and Android notifications)
-- [ ] Links between notes, and backlinks
+- [x] Links between notes, and backlinks
 - [ ] Formulas set properly (now one line of text: Greek, fractions, roots, raised and lowered parts)
 - [ ] Diagrams: Mermaid, PlantUML, Graphviz, Vega-Lite (now shown as their source)
 - [x] Whiteboards, can be switched off: pen, highlighter, eraser, shapes, text, sticky notes; stored as SVG attachments, so Joplin shows them
@@ -102,7 +113,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] System tray icon on the desktop
 - [x] Adaptive Android icon
 - [ ] A signed APK
-- [ ] Japanese and Chinese, like Suzune and Koemori
+- [x] Japanese and Chinese, like Suzune and Koemori
 - [ ] Packages: Flatpak, AppImage, Copr, OBS, Arch, Debian; AppStream metainfo
 - [ ] CI on GitHub Actions
 

@@ -1,4 +1,5 @@
 #include "richtext.h"
+#include "lists.h"
 #include "markdown.h"
 #include "render.h"
 #include <QAbstractTextDocumentLayout>
@@ -13,6 +14,9 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextList>
+#include <functional>
+#include <QSet>
+#include <QPointer>
 #include <QUrl>
 
 namespace {
@@ -165,9 +169,9 @@ QString write(const QTextBlock &first, const QTextBlock &last)
             } else if (QTextList *list = b.textList()) {
                 kind = List;
                 level = qMin(listLevel(b), before == List ? level + 1 : 0);
-                const auto style = list->format().style();
-                const bool bullet = style == QTextListFormat::ListDisc || style == QTextListFormat::ListCircle || style == QTextListFormat::ListSquare;
-                prefix = QString(level * 4, ' ') + (bullet ? QString("- ") : QString("%1. ").arg(list->format().start() + list->itemNumber(b)));
+                const QTextListFormat f = list->format();
+                const int n = f.start() + list->itemNumber(b), letter = f.start() + list->count() <= 27 ? Lists::letters(f) : 0;
+                prefix = QString(level * 4, ' ') + (!Lists::ordered(f) ? QString("-") : (letter ? QString(QChar(ushort(letter + n - 1))) : QString::number(n)) + (f.numberSuffix() == ")" ? ")" : ".")) + ' ';
                 more = QString(prefix.size(), ' ');
                 const auto marker = b.blockFormat().marker();
                 if (marker != QTextBlockFormat::MarkerType::NoMarker) prefix += marker == QTextBlockFormat::MarkerType::Checked ? "[x] " : "[ ] ";
@@ -199,10 +203,16 @@ bool beyondQt(const QString &source)
 constexpr QChar NoText(0x2060); // Qt drops a picture without a description: this one shows as nothing
 QString hardBreaks(const QString &source) { return QString(source).replace('\n', "  \n").replace("![](", QString("![") + NoText + "]("); }
 
+void read(QTextDocument &d, const QString &source)
+{
+    d.setMarkdown(hardBreaks(Lists::lettersToNumbers(source)));
+    Lists::dress(&d);
+}
+
 QString html(const QString &source)
 {
     QTextDocument d;
-    d.setMarkdown(hardBreaks(source));
+    read(d, source);
     return d.toHtml();
 }
 
@@ -240,6 +250,50 @@ void setHeading(QTextCursor c, int level)
     c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
     c.mergeCharFormat(t);
     c.mergeBlockCharFormat(t);
+}
+
+// Gives the items around a block their lists anew after change() has altered their levels or lists.
+struct Item { QTextBlock block; int list, level; bool moved = false; }; // list: an index into the formats
+void relist(QTextDocument *doc, const QTextBlock &around, const std::function<void(QList<Item> &, QList<QTextListFormat> &)> &change)
+{
+    QTextBlock b = around;
+    while (b.previous().textList()) b = b.previous();
+    QList<Item> items;
+    QList<QTextListFormat> formats;
+    QList<QPointer<QTextList>> lists; // an empty one is deleted by the document
+    QHash<QTextList *, int> index;
+    for (; b.textList(); b = b.next()) {
+        QTextList *l = b.textList();
+        if (!index.contains(l)) { index[l] = int(formats.size()); formats << l->format(); lists << l; }
+        items << Item{b, index[l], listLevel(b)};
+    }
+    change(items, formats);
+    struct Group { int level, source; bool ordered; int letters; QTextList *list; };
+    QList<Group> open;
+    QSet<int> used;
+    for (const Item &i : std::as_const(items)) {
+        QTextListFormat f = formats[i.list];
+        const bool counts = Lists::ordered(f);
+        while (!open.isEmpty() && open.last().level > i.level) open.removeLast();
+        if (!open.isEmpty() && open.last().level == i.level) {
+            Group &g = open.last();
+            if (g.ordered == counts && g.letters == Lists::letters(f) && (i.moved || g.source == i.list || g.source < 0)) {
+                if (i.block.textList() != g.list) g.list->add(i.block);
+                if (!i.moved) g.source = i.list;
+                continue;
+            }
+            open.removeLast();
+        }
+        QTextList *list = i.list < lists.size() && !i.moved && !used.contains(i.list) && f.indent() == i.level + 1 ? lists[i.list].data() : nullptr;
+        if (!list) {
+            f.setIndent(i.level + 1);
+            if (counts && (i.moved || used.contains(i.list))) f.setStart(1);
+            list = QTextCursor(i.block).createList(f);
+        }
+        if (!i.moved) used.insert(i.list);
+        open << Group{i.level, i.moved ? -1 : i.list, counts, Lists::letters(f), list};
+    }
+    Lists::dress(doc);
 }
 
 template<class F> void eachBlock(QTextDocument *doc, int from, int to, F f)
@@ -292,7 +346,8 @@ void RichText::load(QTextDocument *doc, const QString &markdown, const QString &
         QTextDocument part;
         bool raw = beyondQt(c.source) && !isFence(c.source);
         if (!raw) {
-            part.setMarkdown(isFence(c.source) ? c.source : hardBreaks(c.source));
+            if (isFence(c.source)) part.setMarkdown(c.source);
+            else read(part, c.source);
             raw = !faithful(c.source, write(part.begin(), part.lastBlock()));
         }
         if (raw) {
@@ -408,8 +463,8 @@ void RichText::toggle(QTextDocument *doc, int from, int to, const QString &what)
         const auto first = doc->findBlock(from);
         const auto none = QTextBlockFormat::MarkerType::NoMarker;
         const bool check = what == "checklist", numbers = what == "numbers",
-                   off = first.textList() && (first.blockFormat().marker() != none) == check && (first.textList()->format().style() == QTextListFormat::ListDecimal) == numbers;
-        QTextList *list = nullptr;
+                   off = first.textList() && (first.blockFormat().marker() != none) == check && Lists::ordered(first.textList()->format()) == numbers;
+        QSet<int> changed;
         eachBlock(doc, from, to, [&](QTextCursor b) {
             if (b.blockFormat().headingLevel()) setHeading(b, 0);
             if (off) {
@@ -420,11 +475,14 @@ void RichText::toggle(QTextDocument *doc, int from, int to, const QString &what)
             QTextBlockFormat f = b.blockFormat();
             f.setMarker(!check ? none : f.marker() == none ? QTextBlockFormat::MarkerType::Unchecked : f.marker());
             b.setBlockFormat(f);
-            if (b.currentList() && (b.currentList()->format().style() == QTextListFormat::ListDecimal) != numbers) b.currentList()->remove(b.block());
-            if (b.currentList()) return;
-            if (list) list->add(b.block());
-            else list = b.createList(numbers ? QTextListFormat::ListDecimal : QTextListFormat::ListDisc);
+            if (b.currentList() && Lists::ordered(b.currentList()->format()) == numbers) return;
+            QTextListFormat l;
+            l.setIndent(b.currentList() ? b.currentList()->format().indent() : 1);
+            l.setStyle(numbers ? QTextListFormat::ListDecimal : QTextListFormat::ListDisc);
+            b.createList(l);
+            changed << b.blockNumber();
         });
+        if (!changed.isEmpty()) relist(doc, doc->findBlockByNumber(*changed.cbegin()), [&](auto &items, auto &) { for (Item &i : items) i.moved = changed.contains(i.block.blockNumber()); });
     }
     c.endEditBlock();
 }
@@ -450,7 +508,9 @@ void RichText::newLine(QTextDocument *doc, int from, int to)
     c.beginEditBlock();
     c.removeSelectedText();
     const QTextBlock b = c.block();
-    if (b.textList() && b.text().isEmpty()) {
+    if (b.textList() && b.text().isEmpty() && listLevel(b) > 0) {
+        indent(doc, c.position(), c.position(), -1);
+    } else if (b.textList() && b.text().isEmpty()) {
         b.textList()->remove(b);
         c.setBlockFormat(plain(b));
     } else if (b.blockFormat().headingLevel() && c.atBlockEnd()) {
@@ -466,6 +526,61 @@ void RichText::newLine(QTextDocument *doc, int from, int to)
         }
     }
     c.endEditBlock();
+}
+
+bool RichText::indent(QTextDocument *doc, int from, int to, int by)
+{
+    const QTextBlock first = doc->findBlock(from), last = doc->findBlock(to);
+    if (!first.textList()) return false;
+    QTextCursor c(doc);
+    c.beginEditBlock();
+    relist(doc, first, [&](QList<Item> &items, auto &) {
+        qsizetype i = 0;
+        while (items[i].block != first) ++i;
+        const int level = items[i].level;
+        if (by > 0 ? i == 0 || items[i - 1].level < level : level == 0) return;
+        qsizetype end = i;
+        while (end + 1 < items.size() && items[end + 1].block.blockNumber() <= last.blockNumber()) ++end;
+        while (end + 1 < items.size() && items[end + 1].level > items[end].level) ++end;
+        const int below = items[end].level;
+        while (end + 1 < items.size() && items[end + 1].level >= below && below > level) ++end; // the rest of what is below
+        int like = -1; // bullets among bullets, numbers among numbers
+        for (qsizetype j = i - 1; j >= 0 && items[j].level >= level + by && like < 0; --j) if (items[j].level == level + by) like = items[j].list;
+        for (; i <= end; ++i) {
+            items[i].moved = items[i].level <= level;
+            if (items[i].moved && like >= 0) items[i].list = like;
+            items[i].level = qMax(0, items[i].level + by);
+        }
+    });
+    c.endEditBlock();
+    return true;
+}
+
+bool RichText::restart(QTextDocument *doc, int at)
+{
+    const QTextBlock b = doc->findBlock(at);
+    if (!b.textList() || !Lists::ordered(b.textList()->format())) return false;
+    QTextCursor c(doc);
+    c.beginEditBlock();
+    relist(doc, b, [&](QList<Item> &items, QList<QTextListFormat> &formats) {
+        qsizetype i = 0;
+        while (items[i].block != b) ++i;
+        const int was = items[i].list, level = items[i].level;
+        int before = -1; // the list at this level just before
+        for (qsizetype j = i - 1; j >= 0 && items[j].level >= level && before < 0; --j) if (items[j].level == level) before = items[j].list;
+        QTextListFormat f = formats[was];
+        int to = int(formats.size());
+        if (before >= 0 && before != was && Lists::ordered(formats[before])) to = before; // on with that one
+        else {
+            // Markdown starts a new list where the sign after the number changes.
+            if (before == was) f.setNumberSuffix(f.numberSuffix() == ")" ? "." : ")");
+            f.setStart(1);
+            formats << f;
+        }
+        for (; i < items.size() && items[i].level >= level; ++i) if (items[i].level == level) { if (items[i].list != was) break; items[i].list = to; }
+    });
+    c.endEditBlock();
+    return true;
 }
 
 bool RichText::autoformat(QTextDocument *doc, int position, int added)
@@ -495,15 +610,15 @@ bool RichText::autoformat(QTextDocument *doc, int position, int added)
     if (added != 1) return false; // pasted, or a whole word from a phone's keyboard
     const QString before = b.text().left(c.positionInBlock());
 
-    static const Re start(R"(\A(?:(#{1,6})|([-*+])|(\d{1,9})[.)]|(>)|\[([ xX]?)\]) \z)");
+    static const Re start(R"(\A(?:(#{1,6})|([-*+])|(\d{1,9}|[aA])([.)])|(>)|\[([ xX]?)\]) \z)");
     if (const auto m = start.match(before); m.hasMatch()) {
-        if (b.textList() && m.capturedStart(5) < 0) return false;
+        if (b.textList() && m.capturedStart(6) < 0) return false;
         c.beginEditBlock();
         c.movePosition(QTextCursor::StartOfBlock, QTextCursor::KeepAnchor);
         c.removeSelectedText();
         if (m.capturedLength(1) > 0) {
             setHeading(c, int(m.capturedLength(1)));
-        } else if (m.capturedLength(4) > 0) {
+        } else if (m.capturedLength(5) > 0) {
             QTextBlockFormat f = plain(c.block());
             f.setProperty(QTextFormat::BlockQuoteLevel, 1);
             f.setLeftMargin(24);
@@ -511,13 +626,17 @@ bool RichText::autoformat(QTextDocument *doc, int position, int added)
         } else {
             if (!c.currentList()) {
                 QTextListFormat l;
+                const bool letter = m.capturedLength(3) == 1 && m.capturedView(3)[0].isLetter();
                 l.setStyle(m.capturedLength(3) > 0 ? QTextListFormat::ListDecimal : QTextListFormat::ListDisc);
-                if (m.capturedLength(3) > 0) l.setStart(m.captured(3).toInt());
+                if (letter) Lists::setLetters(l, m.capturedView(3)[0].unicode());
+                else if (m.capturedLength(3) > 0) l.setStart(m.captured(3).toInt());
+                if (m.captured(4) == ")") l.setNumberSuffix(")");
                 c.createList(l);
+                Lists::dress(doc);
             }
-            if (m.capturedStart(5) >= 0) {
+            if (m.capturedStart(6) >= 0) {
                 QTextBlockFormat f;
-                f.setMarker(m.captured(5).trimmed().isEmpty() ? QTextBlockFormat::MarkerType::Unchecked : QTextBlockFormat::MarkerType::Checked);
+                f.setMarker(m.captured(6).trimmed().isEmpty() ? QTextBlockFormat::MarkerType::Unchecked : QTextBlockFormat::MarkerType::Checked);
                 c.mergeBlockFormat(f);
             }
         }
@@ -650,6 +769,13 @@ QString Editor::markdown(QQuickTextDocument *doc) const { return m_rich.markdown
 void Editor::toggle(QQuickTextDocument *doc, int from, int to, const QString &what) { m_rich.toggle(doc->textDocument(), from, to, what); }
 void Editor::link(QQuickTextDocument *doc, int from, int to, const QString &url) { RichText::link(doc->textDocument(), from, to, url); }
 void Editor::newLine(QQuickTextDocument *doc, int from, int to) { m_rich.newLine(doc->textDocument(), from, to); }
+bool Editor::indent(QQuickTextDocument *doc, int from, int to, int by) { return m_rich.indent(doc->textDocument(), from, to, by); }
+bool Editor::restart(QQuickTextDocument *doc, int at) { return m_rich.restart(doc->textDocument(), at); }
+QVariantMap Editor::listEdit(const QString &markdown, int from, int to, const QString &what) const
+{
+    const auto e = what == "enter" ? Lists::enter(markdown, from, to) : what == "restart" ? Lists::restart(markdown, to) : Lists::indent(markdown, from, to, what == "in" ? 1 : -1);
+    return {{"handled", e.handled}, {"from", e.from}, {"length", e.length}, {"text", e.text}, {"anchor", e.anchor}, {"cursor", e.cursor}};
+}
 bool Editor::autoformat(QQuickTextDocument *doc, int position, int added) { return m_rich.autoformat(doc->textDocument(), position, added); }
 
 void Editor::show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled)

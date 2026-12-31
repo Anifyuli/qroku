@@ -1,5 +1,7 @@
 // The tray icon, and appearance settings that QML cannot reach by itself; the same options as in Suzune.
 #pragma once
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QColor>
 #include <QObject>
 #include <QTranslator>
@@ -21,7 +23,7 @@ class Shell : public QObject {
 public:
     explicit Shell(QObject *parent = nullptr);
     ~Shell() override;
-    static QStringList languages() { return {"system", "en", "id"}; }
+    static QStringList languages() { return {"system", "en", "id", "ja", "zh_CN", "zh_HK", "zh_TW"}; }
     QString language() const;
     void setLanguage(const QString &code);
     bool systemFont() const;
@@ -40,6 +42,8 @@ public:
     Q_INVOKABLE bool exists(const QString &path) const;
     Q_INVOKABLE QString toPath(const QUrl &file) const { return file.toLocalFile(); }
     Q_INVOKABLE QUrl toUrl(const QString &path) const { return QUrl::fromLocalFile(path); }
+
+    Q_INVOKABLE void copy(const QString &text) const { QGuiApplication::clipboard()->setText(text); }
 
     // Android's camera app; photoTaken() if a photo comes of it. False: there is none.
     Q_INVOKABLE bool takePhoto();

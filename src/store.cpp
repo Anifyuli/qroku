@@ -1,11 +1,16 @@
 #include "store.h"
 #include "connection.h"
+#include "diff.h"
 #include "joplin.h"
 #include "markdown.h"
 #include "publish.h"
+#include "onedrive.h"
 #include "sync.h"
+#include <QElapsedTimer>
 #include <QBuffer>
 #include <QClipboard>
+#include <QDesktopServices>
+#include <QSslSocket>
 #include <QDateTime>
 #include <QDir>
 #include <QGuiApplication>
@@ -21,6 +26,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QSqlError>
+#include <QStandardPaths>
 #include <QThread>
 #include <QUuid>
 
@@ -28,7 +34,7 @@ static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
 static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
 static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
-static const int kSchema = 3;
+static const int kSchema = 4;
 
 Store::Store(const QString &path, QObject *parent) : QObject(parent)
 {
@@ -80,6 +86,15 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
             "CREATE TABLE sync_items (target TEXT NOT NULL, item_id TEXT NOT NULL, item_type INT NOT NULL, sync_time INT NOT NULL, version TEXT NOT NULL,"
             " PRIMARY KEY (target, item_id)) WITHOUT ROWID",
         },
+        { // earlier versions of notes. time: when that version was written; taken: when it was replaced
+            "CREATE TABLE versions (id INTEGER PRIMARY KEY, note_id TEXT NOT NULL, time INT NOT NULL, taken INT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL)",
+            "CREATE INDEX versions_note ON versions (note_id, taken)",
+            "CREATE TRIGGER notes_keep BEFORE UPDATE OF title, body ON notes"
+            " WHEN (old.title <> new.title OR old.body <> new.body) AND (old.title <> '' OR old.body <> '')"
+            " AND (length(old.body) - length(new.body) > 200 OR NOT EXISTS (SELECT 1 FROM versions WHERE note_id = old.id AND taken > new.updated_time - 600000))"
+            " BEGIN INSERT INTO versions (note_id, time, taken, title, body) VALUES (old.id, old.updated_time, new.updated_time, old.title, old.body); END",
+            "CREATE TRIGGER notes_forget AFTER DELETE ON notes BEGIN DELETE FROM versions WHERE note_id = old.id; END",
+        },
     };
     Q_ASSERT(steps.size() == kSchema);
     ok = have == kSchema || transaction([&] {
@@ -89,10 +104,12 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
         return write(QString("PRAGMA user_version = %1").arg(kSchema), {});
     });
     m_ready = ok;
+    if (ok) write("DELETE FROM versions WHERE taken < ?", {now() - 90LL * 24 * 3600 * 1000});
 }
 
 Store::~Store()
 {
+    stop();
     if (m_worker) m_worker->wait();
     const QString name = m_db.connectionName();
     m_db.close();
@@ -214,6 +231,7 @@ void Store::inBackground(const QString &what, const std::function<QVariantMap()>
             m_busy.clear();
             emit busyChanged();
             if (what == "export") { emit exported(result); return; }
+            if (what == "signin") { emit oneDriveChanged(); emit signedIn(result); return; }
             if (what == "sync") {
                 if (result["changed"].toBool()) emit changed();
                 emit synced(result);
@@ -249,13 +267,48 @@ void Store::exportNotes(const QUrl &target, const QString &format, const QString
     });
 }
 
-void Store::sync(const QUrl &folder, const QString &conflictFolder)
+static const QString kOneDrive = "onedrive:";
+QString Store::signInFile() const { return QFileInfo(m_db.databaseName()).path() + "/onedrive.json"; }
+QString Store::oneDrive() const { return OneDrive::account(signInFile()).name; }
+bool Store::canSignIn() const { return QSslSocket::supportsSsl(); }
+void Store::stop() { if (m_worker) m_worker->requestInterruption(); }
+void Store::signOut()
 {
-    inBackground("sync", [=, path = path(folder), database = m_db.databaseName()]() -> QVariantMap {
+    if (m_busy == "sync" || m_busy == "signin") return;
+    QFile::remove(signInFile());
+    emit oneDriveChanged();
+}
+void Store::signIn()
+{
+    inBackground("signin", [this, file = signInFile()]() -> QVariantMap {
+        try {
+            return {{"error", ""}, {"folders", OneDrive::signIn(file, [this](const QUrl &page) { QMetaObject::invokeMethod(this, [page] { QDesktopServices::openUrl(page); }); })}};
+        } catch (const Joplin::Failure &f) {
+            return {{"error", f.message}, {"stopped", QThread::currentThread()->isInterruptionRequested()}};
+        }
+    });
+}
+// What sync_items files its knowledge under: another account is another target.
+QString Store::syncKey(const QString &where) const
+{
+    if (!where.startsWith(kOneDrive)) return "folder:" + path(QUrl(where));
+    return kOneDrive + OneDrive::account(signInFile()).drive + ':' + where.mid(kOneDrive.size());
+}
+
+void Store::sync(const QString &where, const QString &conflictFolder)
+{
+    m_done = m_total = 0;
+    emit progressed();
+    inBackground("sync", [=, this, key = syncKey(where), file = signInFile(), database = m_db.databaseName()]() -> QVariantMap {
         Joplin::SyncResult r;
         try {
-            const auto target = Joplin::folderTarget(path);
-            r = Joplin::sync(*target, "folder:" + path, database, QFileInfo(database).path() + "/resources", conflictFolder);
+            const auto target = where.startsWith(kOneDrive) ? OneDrive::target(file, where.mid(kOneDrive.size())) : Joplin::folderTarget(path(QUrl(where)));
+            QElapsedTimer since;
+            r = Joplin::sync(*target, key, database, QFileInfo(database).path() + "/resources", conflictFolder, [&](int done, int total) {
+                if (since.isValid() && since.elapsed() < 80 && done < total) return; // no faster than the eye
+                since.start();
+                QMetaObject::invokeMethod(this, [=, this] { m_done = done; m_total = total; emit progressed(); });
+            });
         } catch (const Joplin::Failure &f) {
             r.error = f.message;
         }
@@ -264,7 +317,68 @@ void Store::sync(const QUrl &folder, const QString &conflictFolder)
     });
 }
 
-void Store::resetSync(const QUrl &folder) { write("DELETE FROM sync_items WHERE target = ?", {"folder:" + path(folder)}); }
+void Store::resetSync(const QString &where) { write("DELETE FROM sync_items WHERE target = ?", {syncKey(where)}); }
+
+namespace {
+QString like(QString text)
+{
+    return '%' + text.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_").replace('*', '%') + '%';
+}
+
+// "2026", "202612", "20261231", "day-1", "week-2", "month-1", "year-1": the start of that time, or -1.
+qint64 dateOf(const QString &text)
+{
+    static const QRegularExpression ago("^(day|week|month|year)-(\\d{1,4})$"), date("^(\\d{4})(\\d{2})?(\\d{2})?$");
+    const QDate today = QDate::currentDate();
+    QDate d;
+    if (const auto m = ago.match(text); m.hasMatch()) {
+        const int n = m.captured(2).toInt();
+        const QString unit = m.captured(1);
+        d = unit == "day" ? today.addDays(-n) : unit == "week" ? today.addDays(-7 * n) : unit == "month" ? today.addMonths(-n) : today.addYears(-n);
+    } else if (const auto m = date.match(text); m.hasMatch()) {
+        d = QDate(m.captured(1).toInt(), m.capturedLength(2) ? m.captured(2).toInt() : 1, m.capturedLength(3) ? m.captured(3).toInt() : 1);
+    }
+    return d.isValid() ? d.startOfDay().toMSecsSinceEpoch() : -1;
+}
+
+// Joplin's search: words, "phrases", -not, any:1, and the filters below. What is no filter is text.
+QString searched(const QString &search, QVariantList &args)
+{
+    static const QRegularExpression term(R"re((-?)(?:([a-z]+):)?(?:"([^"]+)"|(\S+)))re");
+    QStringList parts;
+    bool any = false;
+    for (auto it = term.globalMatch(search); it.hasNext();) {
+        const auto m = it.next();
+        const QString key = m.captured(2), value = m.capturedLength(3) ? m.captured(3) : m.captured(4);
+        const bool flag = value == "1" || value == "0";
+        QString sql;
+        if (key == "any" && flag) { any = value == "1"; continue; }
+        if (key == "tag") {
+            sql = "n.id IN (SELECT nt.note_id FROM note_tags nt JOIN tags t ON t.id = nt.tag_id WHERE t.title LIKE ? ESCAPE '\\')";
+            args << like(value).mid(1).chopped(1);
+        } else if (key == "notebook") { // with those in it
+            sql = "n.parent_id IN (WITH RECURSIVE down(id) AS (SELECT id FROM folders WHERE title LIKE ? ESCAPE '\\' UNION SELECT f.id FROM folders f JOIN down ON f.parent_id = down.id) SELECT id FROM down)";
+            args << like(value).mid(1).chopped(1);
+        } else if (key == "title" || key == "body") {
+            sql = "n." + key + " LIKE ? ESCAPE '\\'";
+            args << like(value);
+        } else if (key == "type" && (value == "note" || value == "todo")) {
+            sql = value == "todo" ? "n.is_todo = 1" : "n.is_todo = 0";
+        } else if (key == "iscompleted" && flag) {
+            sql = value == "1" ? "(n.is_todo = 1 AND n.todo_completed > 0)" : "(n.is_todo = 1 AND n.todo_completed = 0)";
+        } else if ((key == "created" || key == "updated") && dateOf(value) >= 0) { // from then on; with a minus: before
+            sql = "n.user_" + key + "_time >= ?";
+            args << dateOf(value);
+        } else {
+            const QString text = key.isEmpty() ? value : key + ':' + value;
+            sql = "(n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')";
+            args << like(text) << like(text);
+        }
+        parts << (m.captured(1).isEmpty() ? "" : "NOT ") + sql;
+    }
+    return parts.isEmpty() ? "1" : '(' + parts.join(any ? " OR " : " AND ") + ')';
+}
+}
 
 // ponytail: LIKE scans every body, and folds case for ASCII only. It finds substrings in any script,
 // which FTS does not; add an FTS5 index when a real collection searches too slowly.
@@ -273,15 +387,7 @@ QVariantList Store::notes(const QString &view, const QString &search, const QStr
     QString where;
     QVariantList args;
     if (!search.trimmed().isEmpty()) {
-        where = "n.deleted_time = 0";
-        static const QRegularExpression term(R"re((-?)(?:"([^"]+)"|(\S+)))re");
-        for (auto it = term.globalMatch(search); it.hasNext();) {
-            const auto m = it.next();
-            QString t = m.captured(2).isEmpty() ? m.captured(3) : m.captured(2);
-            t.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
-            where += QString(" AND %1(n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')").arg(m.captured(1).isEmpty() ? "" : "NOT ");
-            args << '%' + t + '%' << '%' + t + '%';
-        }
+        where = "n.deleted_time = 0 AND " + searched(search, args);
     } else if (view == "trash") {
         where = "n.deleted_time > 0";
     } else if (view == "all") {
@@ -335,6 +441,30 @@ QString Store::newNote(const QString &folderId, bool todo)
     return id;
 }
 
+QString Store::duplicateNote(const QString &id)
+{
+    const QString copy = newId();
+    const qint64 t = now();
+    const bool ok = transaction([&] {
+        auto q = query("SELECT title, body FROM notes WHERE id = ?", {id});
+        if (!q.next()) return false;
+        const QString title = q.value(0).toString().trimmed().isEmpty() ? Markdown::firstLine(q.value(1).toString()) : q.value(0).toString();
+        q.finish();
+        // The copy is nobody's share and no conflict.
+        if (!write("INSERT INTO notes (id, parent_id, title, body, is_todo, todo_completed, created_time, updated_time, user_created_time, user_updated_time, extra)"
+                   " SELECT ?, parent_id, ?, body, is_todo, todo_completed, ?, ?, ?, ?, json_remove(extra, '$.share_id', '$.is_shared', '$.is_conflict', '$.conflict_original_id') FROM notes WHERE id = ?",
+                   {copy, tr("%1 (copy)").arg(title), t, t, t, t, id})) return false;
+        QStringList tags;
+        for (q = query("SELECT DISTINCT tag_id FROM note_tags WHERE note_id = ?", {id}); q.next();) tags << q.value(0).toString();
+        for (const QString &tag : std::as_const(tags))
+            if (!write("INSERT INTO note_tags (id, note_id, tag_id, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?, ?)", {newId(), copy, tag, t, t, t, t})) return false;
+        return true;
+    });
+    if (!ok) return {};
+    emit changed();
+    return copy;
+}
+
 bool Store::saveNote(const QString &id, const QString &title, const QString &body)
 {
     bool ok = false;
@@ -369,6 +499,59 @@ bool Store::saveEdited(const QString &id, const QString &title, const QString &b
         return write("INSERT INTO notes (id, parent_id, title, body, is_todo, todo_completed, created_time, updated_time, user_created_time, user_updated_time, extra)"
                      " SELECT ?, ?, title, body, is_todo, todo_completed, ?, ?, user_created_time, user_updated_time, extra FROM notes WHERE id = ?", {newId(), folder, t, t, id})
             && write("UPDATE notes SET title = ?, body = ?, updated_time = ?, user_updated_time = ? WHERE id = ?", {text(title), text(body), t, t, id});
+    });
+    if (ok) emit changed();
+    return ok;
+}
+
+QVariantList Store::history(const QString &id)
+{
+    struct Version { qint64 id, time; QString title, body; };
+    QList<Version> all;
+    for (auto q = query("SELECT 0, updated_time, title, body, 1 AS present, 0 AS taken FROM notes WHERE id = ?"
+                        " UNION ALL SELECT id, time, title, body, 0, taken FROM versions WHERE note_id = ? ORDER BY present DESC, taken DESC, 1 DESC", {id, id}); q.next();)
+        all << Version{q.value(0).toLongLong(), q.value(1).toLongLong(), q.value(2).toString(), q.value(3).toString()};
+    QVariantList out;
+    for (qsizetype i = 0; i < all.size(); ++i) {
+        const bool oldest = i == all.size() - 1;
+        auto c = Diff::count(oldest ? QString() : all[i + 1].body, all[i].body);
+        if (!oldest && all[i].title != all[i + 1].title) { ++c.added; ++c.removed; }
+        out << QVariantMap{{"id", all[i].id}, {"time", QDateTime::fromMSecsSinceEpoch(all[i].time)}, {"added", c.added}, {"removed", c.removed}};
+    }
+    return out;
+}
+
+QVariantList Store::changes(const QString &id, qint64 from, qint64 to, const QString &strongAdded, const QString &strongRemoved)
+{
+    struct Text { QString title, body; };
+    const auto text = [&](qint64 version) {
+        if (version < 0) return Text();
+        auto q = version ? query("SELECT title, body FROM versions WHERE id = ? AND note_id = ?", {version, id}) : query("SELECT title, body FROM notes WHERE id = ?", {id});
+        return q.next() ? Text{q.value(0).toString(), q.value(1).toString()} : Text();
+    };
+    const Text a = text(from), b = text(to);
+    QVariantList out;
+    const auto add = [&](const Diff::Line &l) {
+        QString html;
+        for (const auto &p : l.parts) {
+            const QString plain = p.text.toHtmlEscaped();
+            html += p.changed ? "<span style=\"background-color:" + (l.kind == '+' ? strongAdded : strongRemoved) + "\">" + plain + "</span>" : plain;
+        }
+        out << QVariantMap{{"kind", QString(QChar(l.kind))}, {"before", l.before}, {"after", l.after}, {"text", html}};
+    };
+    if (a.title != b.title) // the title is no line of the text: without a number
+        for (Diff::Line l : Diff::lines(a.title, b.title)) { l.before = l.after = 0; add(l); }
+    for (const auto &l : Diff::lines(a.body, b.body)) add(l);
+    return out;
+}
+
+bool Store::restoreVersion(const QString &id, qint64 version)
+{
+    const bool ok = transaction([&] {
+        const qint64 t = now();
+        // The present text first, whenever the last one was kept, so that this can be undone.
+        if (!write("INSERT INTO versions (note_id, time, taken, title, body) SELECT id, updated_time, ?, title, body FROM notes WHERE id = ?", {t, id})) return false;
+        return write("UPDATE notes SET title = v.title, body = v.body, updated_time = ?, user_updated_time = ? FROM versions v WHERE v.id = ? AND v.note_id = notes.id AND notes.id = ?", {t, t, version, id});
     });
     if (ok) emit changed();
     return ok;
@@ -427,6 +610,66 @@ QString Store::addPicture(const QUrl &file)
     const QString name = QFileInfo(in.fileName()).fileName();
     const auto mime = QMimeDatabase().mimeTypeForData(data);
     return attach(data, name.isEmpty() || !file.isLocalFile() ? tr("Photo") + '.' + mime.preferredSuffix() : name, mime.name(), mime.preferredSuffix().isEmpty() ? kind : mime.preferredSuffix());
+}
+
+QVariantMap Store::addFile(const QUrl &file)
+{
+    QFile in(path(file));
+    if (!in.open(QIODevice::ReadOnly)) { emit failed(in.errorString()); return {}; }
+    if (in.size() > 200 * 1024 * 1024) { emit failed(tr("This file is too large.")); return {}; }
+    const QByteArray data = in.readAll();
+    QString name = QFileInfo(in.fileName()).fileName();
+    const auto mime = QMimeDatabase().mimeTypeForFileNameAndData(name, data);
+    if (name.isEmpty()) name = tr("File") + (mime.preferredSuffix().isEmpty() ? "" : '.' + mime.preferredSuffix());
+    static const QRegularExpression odd("[^A-Za-z0-9]");
+    const QString extension = QFileInfo(name).suffix().remove(odd).toLower();
+    const QString id = attach(data, name, mime.name(), extension);
+    if (id.isEmpty()) return {};
+    return {{"id", id}, {"title", name}, {"picture", mime.name().startsWith("image/") && QImageReader::supportedMimeTypes().contains(mime.name().toLatin1())}};
+}
+
+QString Store::fileOf(const QString &id, QString *title)
+{
+    auto q = query("SELECT file_extension, title FROM resources WHERE id = ?", {id});
+    if (!q.next()) return {};
+    const QString ext = q.value(0).toString(), file = files() + '/' + (ext.isEmpty() ? id : id + '.' + ext);
+    if (title) {
+        *title = QFileInfo(q.value(1).toString().replace('\\', '/')).fileName(); // no way out of a folder
+        if (title->isEmpty() || title->startsWith('.')) *title = QFileInfo(file).fileName();
+        else if (QFileInfo(*title).suffix().isEmpty() && !ext.isEmpty()) *title += '.' + ext;
+    }
+    return QFile::exists(file) ? file : QString();
+}
+
+QVariantMap Store::attachment(const QString &id)
+{
+    QString title;
+    const QString file = fileOf(id, &title);
+    if (file.isEmpty()) return {};
+    // By what the desktop will make of it: its name.
+    const QString mime = QMimeDatabase().mimeTypeForFile(title, QMimeDatabase::MatchExtension).name();
+    static const QRegularExpression harmless("^(?:(?:image|audio|video|font)/.+|text/(?:plain|markdown|csv|calendar)|application/(?:pdf|epub\\+zip|zip|json|vnd\\.oasis\\.opendocument\\..+|vnd\\.openxmlformats-.+))$");
+    return {{"title", title}, {"safe", harmless.match(mime).hasMatch()}};
+}
+
+bool Store::saveAttachment(const QString &id, const QUrl &to)
+{
+    QFile in(fileOf(id)), out(path(to));
+    bool ok = !in.fileName().isEmpty() && in.open(QIODevice::ReadOnly) && out.open(QIODevice::WriteOnly | QIODevice::Truncate);
+    while (ok && !in.atEnd()) { const QByteArray part = in.read(1 << 20); ok = !part.isEmpty() && out.write(part) == part.size(); }
+    ok = ok && out.flush();
+    if (!ok) emit failed(tr("The file could not be saved."));
+    return ok;
+}
+
+bool Store::openAttachment(const QString &id)
+{
+    // A copy under its own name: what another app does to it must not change the note's.
+    QString title;
+    const QString file = fileOf(id, &title), dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/open/" + id;
+    if (file.isEmpty()) return false;
+    QDir(dir).removeRecursively();
+    return QDir().mkpath(dir) && saveAttachment(id, QUrl::fromLocalFile(dir + '/' + title)) && QDesktopServices::openUrl(QUrl::fromLocalFile(dir + '/' + title));
 }
 
 bool Store::pictureCopied() const
@@ -533,6 +776,78 @@ bool Store::renameFolder(const QString &id, const QString &title)
     const bool ok = write("UPDATE folders SET title = ?, updated_time = ? WHERE id = ?", {title.trimmed(), now(), id});
     if (ok) emit changed();
     return ok;
+}
+
+bool Store::moveFolder(const QString &id, const QString &parentId)
+{
+    const QString to = parentId.isNull() ? "" : parentId;
+    bool inside = id == to;
+    if (!to.isEmpty()) {
+        auto q = query("WITH RECURSIVE up(id) AS (SELECT ? UNION SELECT f.parent_id FROM folders f JOIN up ON f.id = up.id) SELECT 1 FROM up WHERE id = ?", {to, id});
+        inside = inside || q.next();
+    }
+    const bool ok = !inside && write("UPDATE folders SET parent_id = ?, updated_time = ? WHERE id = ? AND parent_id <> ?", {to, now(), id, to});
+    if (ok) emit changed();
+    return ok;
+}
+
+QStringList Store::tagsOf(const QString &noteId)
+{
+    QStringList out;
+    for (auto q = query("SELECT DISTINCT t.title FROM tags t JOIN note_tags nt ON nt.tag_id = t.id WHERE nt.note_id = ? ORDER BY t.title COLLATE NOCASE", {noteId}); q.next();) out << q.value(0).toString();
+    return out;
+}
+
+bool Store::setTags(const QString &noteId, const QStringList &titles)
+{
+    QStringList want;
+    for (const QString &t : titles) if (const QString clean = t.simplified().toLower(); !clean.isEmpty() && !want.contains(clean)) want << clean; // lower case, as in Joplin
+    const bool ok = transaction([&] {
+        const qint64 t = now();
+        QHash<QString, QString> had; // title → the link's id
+        for (auto q = query("SELECT nt.id, t.title FROM note_tags nt JOIN tags t ON t.id = nt.tag_id WHERE nt.note_id = ?", {noteId}); q.next();) {
+            const QString title = q.value(1).toString().toLower();
+            if (!want.contains(title) || had.contains(title)) had.insert(q.value(0).toString(), q.value(0).toString()); // to go
+            else had.insert(title, {});
+        }
+        for (auto it = had.cbegin(); it != had.cend(); ++it) if (!it.value().isEmpty() && !write("DELETE FROM note_tags WHERE id = ?", {it.value()})) return false;
+        for (const QString &title : std::as_const(want)) {
+            if (had.contains(title)) continue;
+            QString tag;
+            for (auto q = query("SELECT id, title FROM tags"); q.next() && tag.isEmpty();) if (q.value(1).toString().toLower() == title) tag = q.value(0).toString(); // SQLite folds only ASCII
+            if (tag.isEmpty()) {
+                tag = newId();
+                if (!write("INSERT INTO tags (id, title, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?)", {tag, title, t, t, t, t})) return false;
+            }
+            if (!write("INSERT INTO note_tags (id, note_id, tag_id, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?, ?)", {newId(), noteId, tag, t, t, t, t})) return false;
+        }
+        return true;
+    });
+    if (ok) emit changed();
+    return ok;
+}
+
+QVariantList Store::titles(QSqlQuery &&q)
+{
+    QVariantList out;
+    while (q.next()) {
+        const QString title = q.value(1).toString();
+        out << QVariantMap{{"id", q.value(0)}, {"title", title.trimmed().isEmpty() ? Markdown::firstLine(q.value(2).toString()) : title}, {"folder", q.value(3)}};
+    }
+    return out;
+}
+
+QVariantList Store::find(const QString &words)
+{
+    QString where;
+    QVariantList args;
+    for (const QString &w : words.split(' ', Qt::SkipEmptyParts)) { where += " AND n.title LIKE ? ESCAPE '\\'"; args << like(w); }
+    return titles(query("SELECT n.id, n.title, substr(n.body, 1, 400), coalesce(f.title, '') FROM notes n LEFT JOIN folders f ON f.id = n.parent_id WHERE n.deleted_time = 0" + where + " ORDER BY n.user_updated_time DESC LIMIT 50", args));
+}
+
+QVariantList Store::linksTo(const QString &id)
+{
+    return titles(query("SELECT n.id, n.title, substr(n.body, 1, 400), coalesce(f.title, '') FROM notes n LEFT JOIN folders f ON f.id = n.parent_id WHERE n.deleted_time = 0 AND n.id <> ? AND instr(n.body, ?) > 0 ORDER BY n.user_updated_time DESC", {id, ":/" + id}));
 }
 
 bool Store::setFolderIcon(const QString &id, const QString &emoji)
