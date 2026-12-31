@@ -8,26 +8,20 @@ static const QRegularExpression &checkbox()
     return re;
 }
 
-// Tracks ``` and ~~~ blocks, line by line.
-class Fence {
-public:
-    bool inside(const QString &line) // also true for the fence lines themselves
-    {
-        static const QRegularExpression re(R"(^ {0,3}(`{3,}|~{3,})(.*)$)");
-        const auto m = re.match(line);
-        if (!m.hasMatch()) return !m_open.isEmpty();
-        const QString mark = m.captured(1);
-        if (m_open.isEmpty()) {
-            if (mark[0] == '`' && m.captured(2).contains('`')) return false; // inline code
-            m_open = mark;
-        } else if (mark[0] == m_open[0] && mark.size() >= m_open.size() && m.captured(2).trimmed().isEmpty()) {
-            m_open.clear();
-        }
-        return true;
+bool Markdown::Fence::inside(const QString &line)
+{
+    static const QRegularExpression re(R"(^ {0,3}(`{3,}|~{3,})(.*)$)");
+    const auto m = re.match(line);
+    if (!m.hasMatch()) return open();
+    const QString mark = m.captured(1);
+    if (m_open.isEmpty()) {
+        if (mark[0] == '`' && m.captured(2).contains('`')) return false; // inline code
+        m_open = mark;
+    } else if (mark[0] == m_open[0] && mark.size() >= m_open.size() && m.captured(2).trimmed().isEmpty()) {
+        m_open.clear();
     }
-private:
-    QString m_open;
-};
+    return true;
+}
 
 // U+FE0E after a box: the plain sign, not the emoji.
 QString Markdown::preview(const QString &body)

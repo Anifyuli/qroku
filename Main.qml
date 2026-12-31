@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
 import QtQuick.Controls.Material
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -13,9 +14,10 @@ ApplicationWindow {
     minimumHeight: 480
     visible: true
     title: "Qroku Calmnote"
-    font.family: "Roboto"
+    font.family: shell.systemFont ? shell.systemFontFamily : "Roboto"
     font.pixelSize: sp(14)
-    function sp(n) { return Math.round(n * look.textScale) }
+    // Text, icons and the boxes that hold them follow the system's font size.
+    function sp(n) { return Math.round(n * shell.fontScale) }
 
     // Three panes, two with the notebooks in a drawer, or one at a time (phones).
     readonly property bool wide: width >= 1000
@@ -27,29 +29,40 @@ ApplicationWindow {
     bottomPadding: Math.max(SafeArea.margins.bottom, keyboard)
 
     // ------------------------------------------------------------ state
-    property string view: "all" // "all", "trash" or a notebook's id
+    property string view: "all" // "all", "trash", "tag:<id>" or a notebook's id
     property var folders: []
+    property var tags: []
     property var notes: []
     property var note: ({})     // the open note, without the edits not saved yet
     readonly property bool open: note.id !== undefined
+    property bool settingsOpen: false // the page in place of the notes; the open note stays open
     property bool dirty: false
     property bool loading: false
     property string freshId: "" // a note just made: dropped again if left empty
     property bool closeAnyway: false
     readonly property string viewTitle: search.text.trim() ? qsTr("Search results")
                                       : view === "all" ? qsTr("All notes") : view === "trash" ? qsTr("Trash")
-                                                                                              : folderTitle(view)
+                                      : view.startsWith("tag:") ? "#" + (tags.find(t => "tag:" + t.id === view)?.title ?? "")
+                                      : folderTitle(view)
 
     function folderTitle(id) { return folders.find(f => f.id === id)?.title ?? "" }
 
     function reload() {
         folders = store.folders()
-        if (view !== "all" && view !== "trash" && !folders.some(f => f.id === view)) view = "all"
+        tags = store.tags()
+        if (view !== "all" && view !== "trash" && !folders.some(f => f.id === view) && !tags.some(t => "tag:" + t.id === view)) view = "all"
         const y = noteList.contentY
         notes = store.notes(view, search.text, look.sort)
         noteList.contentY = Math.max(0, Math.min(y, noteList.contentHeight - noteList.height))
     }
+    function openSettings() {
+        Qt.inputMethod.commit()
+        flush()
+        drawer.close()
+        settingsOpen = true
+    }
     function show(v) {
+        settingsOpen = false
         search.clear()
         view = v
         drawer.close()
@@ -60,6 +73,7 @@ ApplicationWindow {
     // Writes the edits. False: they are still only in the editor.
     function flush() {
         saveTimer.stop()
+        richSave()
         if (!dirty) return true
         if (!store.saveNote(note.id, titleField.text, body.text)) return false
         dirty = false
@@ -88,21 +102,23 @@ ApplicationWindow {
         loading = false
         dirty = false
         note = n
+        if (mode === "rich") richLoad()
     }
     function refreshNote() { if (open) note = store.note(note.id) }
     function create(todo) {
         if (!leave()) return
-        let folder = view !== "all" && view !== "trash" ? view : look.lastFolder
+        settingsOpen = false
+        let folder = folders.some(f => f.id === view) ? view : look.lastFolder
         if (!folders.some(f => f.id === folder)) folder = folders[0]?.id ?? store.newFolder(qsTr("My notes"))
         if (!folder) return
         look.lastFolder = folder
         search.clear()
-        if (view === "trash") view = "all"
+        if (view === "trash" || view.startsWith("tag:")) view = "all"
         const id = store.newNote(folder, todo)
         if (!id) return
         openNote(id)
         freshId = id
-        if (look.mode === "view") look.mode = "edit"
+        if (look.mode === "view") setMode("edit")
         titleField.forceActiveFocus()
     }
     function toggleDone(id, done) {
@@ -119,6 +135,20 @@ ApplicationWindow {
     Connections {
         target: store
         function onChanged() { Qt.callLater(win.reload) }
+        function onImported(r) {
+            if (r.error) { report.show(qsTr("Nothing was imported"), r.error); return }
+            const lines = [qsTr("Notes: %1").arg(r.notes), qsTr("Notebooks: %1").arg(r.folders), qsTr("Tags: %1").arg(r.tags), qsTr("Attachments: %1").arg(r.resources)]
+            if (r.kept) lines.push("", qsTr("Already here and left as they are: %1").arg(r.kept))
+            if (r.missing) lines.push("", qsTr("Attachments whose file is not in the archive: %1").arg(r.missing))
+            if (r.skipped) lines.push("", qsTr("Skipped, because they are locked, encrypted or damaged: %1. Keep the JEX file.").arg(r.skipped))
+            report.show(qsTr("Import finished"), lines.join("\n"))
+        }
+        function onExported(r) {
+            if (r.error) { report.show(qsTr("Nothing was exported"), r.error); return }
+            const lines = [qsTr("Notes: %1").arg(r.notes), qsTr("Notebooks: %1").arg(r.folders), qsTr("Tags: %1").arg(r.tags), qsTr("Attachments: %1").arg(r.resources)]
+            if (r.missing) lines.push("", qsTr("Attachments whose file is missing: %1").arg(r.missing))
+            report.show(qsTr("Export finished"), lines.join("\n"))
+        }
         function onFailed(message) { win.toast(qsTr("Could not reach your notes: %1").arg(message)) }
     }
     Timer { id: saveTimer; interval: 700; onTriggered: win.flush() }
@@ -134,14 +164,38 @@ ApplicationWindow {
     // Android's Back: one step up. At the top it is off, and Qt puts the app in the background.
     Shortcut {
         sequences: ["Back"]
-        enabled: Qt.platform.os === "android" && (drawer.visible || (win.narrow && win.open) || search.text !== "")
-        onActivated: drawer.visible ? drawer.close() : win.narrow && win.open ? win.leave() : search.clear()
+        enabled: Qt.platform.os === "android" && (drawer.visible || win.settingsOpen || (win.narrow && win.open) || search.text !== "")
+        onActivated: drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : win.narrow && win.open ? win.leave() : search.clear()
     }
+    // Closing goes to the tray, where there is one.
     onClosing: (close) => {
-        if (!leave() && !closeAnyway) {
-            closeAnyway = true // toast() told why; a second try gets out
-            close.accepted = false
-        }
+        close.accepted = false
+        if (!shell.tray || !shell.trayAvailable || !store.ready) quit()
+        else hideWindow()
+    }
+    function hideWindow() { if (flushOrGiveUp()) win.visible = false }
+    function flushOrGiveUp() {
+        Qt.inputMethod.commit()
+        if (flush() || closeAnyway) return true
+        closeAnyway = true // toast() told why; a second try gets out
+        return false
+    }
+    function quit() {
+        if (flushOrGiveUp()) { leave(); Qt.exit(0) }
+        else present()
+    }
+    function present() {
+        if (visibility === Window.Minimized) showNormal()
+        else visible = true
+        raise()
+        requestActivate()
+    }
+    Connections {
+        target: shell
+        function onShowRequested() { win.present() }
+        function onToggleRequested() { if (win.visible && win.active) win.hideWindow(); else win.present() }
+        function onCreateRequested(todo) { win.present(); win.create(todo) }
+        function onQuitRequested() { win.quit() }
     }
     Component.onCompleted: {
         if (store.ready) reload()
@@ -150,16 +204,52 @@ ApplicationWindow {
 
     Shortcut { sequences: [StandardKey.New]; onActivated: win.create(false) }
     Shortcut { sequence: "Ctrl+T"; onActivated: win.create(true) }
-    Shortcut { sequences: [StandardKey.Find]; onActivated: { if (!win.narrow || win.leave()) search.forceActiveFocus() } }
-    Shortcut { sequence: "Ctrl+E"; enabled: win.open; onActivated: win.nextMode() }
-    Shortcut { sequences: [StandardKey.Bold]; enabled: body.activeFocus; onActivated: win.wrap("**") }
-    Shortcut { sequences: [StandardKey.Italic]; enabled: body.activeFocus; onActivated: win.wrap("*") }
+    Shortcut { sequences: [StandardKey.Find]; onActivated: { win.settingsOpen = false; if (!win.narrow || win.leave()) search.forceActiveFocus() } }
+    Shortcut { sequence: "Ctrl+E"; enabled: win.open && !win.settingsOpen; onActivated: win.nextMode() }
+    Shortcut { sequences: [StandardKey.Bold]; enabled: win.writer.activeFocus; onActivated: win.format("bold") }
+    Shortcut { sequences: [StandardKey.Italic]; enabled: win.writer.activeFocus; onActivated: win.format("italic") }
 
     // ------------------------------------------------------------ editing
     readonly property string mode: note.trashed ? "view" : look.mode === "split" && !splitFits ? "edit" : look.mode
+    readonly property var modes: splitFits ? ["edit", "rich", "split", "view"] : ["edit", "rich", "view"]
     readonly property bool splitFits: editorPane.width >= 560
-    function nextMode() {
-        look.mode = mode === "edit" ? (splitFits ? "split" : "view") : mode === "split" ? "view" : "edit"
+    readonly property Item writer: mode === "rich" ? rich : body // where the format bar works
+    property bool richDirty: false // edits that are not in body.text yet
+    function setMode(m) {
+        Qt.inputMethod.commit()
+        richSave()
+        look.mode = m
+    }
+    function nextMode() { setMode(modes[(modes.indexOf(mode) + 1) % modes.length]) }
+    onModeChanged: if (mode === "rich") richLoad()
+    function richLoad() {
+        loading = true
+        richText.load(rich.textDocument, body.text)
+        rich.cursorPosition = 0
+        loading = false
+        richDirty = false
+        rich.before = rich.length
+    }
+    function richSave() {
+        if (!richDirty) return
+        const text = richText.markdown(rich.textDocument)
+        loading = true
+        if (text !== body.text) body.text = text
+        loading = false
+        richDirty = false
+    }
+    function edited() { if (!loading) { dirty = true; saveTimer.restart() } }
+    // The format bar: marks in the source, or formats in the rich text.
+    function format(what) {
+        if (mode !== "rich") {
+            ({bold: () => wrap("**"), italic: () => wrap("*"), code: () => wrap("`"), link: () => wrap("[", "](https://)"),
+              heading: () => prefix("## "), list: () => prefix("- "), checklist: () => prefix("- [ ] ")})[what]()
+            return
+        }
+        const a = rich.selectionStart, b = rich.selectionEnd
+        if (what === "link") { linkDialog.ask(a, b); return }
+        richText.toggle(rich.textDocument, a, b, what)
+        rich.forceActiveFocus()
     }
     // Puts marks around the selection, or takes them off again.
     function wrap(mark, end) {
@@ -210,38 +300,87 @@ ApplicationWindow {
     Settings {
         id: look
         category: "appearance"
-        property string theme: "system" // dark | light | system
-        property string accent: "#C3B1F0"
-        property real textScale: 1
+        property string theme: "system"   // dark | light | system | desktop (its whole colour scheme)
+        property string accent: "#A88CD9" // a colour, or "system" for the desktop's accent
         property string sort: "updated" // updated | created | title
-        property string mode: "edit"    // edit | split | view
+        property string mode: "edit"    // edit (Markdown) | rich | split | view
         property string lastFolder: ""
+        property string fileChooser: "system" // the desktop's dialog, or "qroku" for its own
     }
-    readonly property bool dark: look.theme === "system" ? Application.styleHints.colorScheme === Qt.Dark : look.theme === "dark"
-    readonly property real hue: Math.max(0, Qt.color(look.accent).hslHue)
+    SystemPalette { id: sysPalette; colorGroup: SystemPalette.Active }
+    readonly property bool desktopColors: look.theme === "desktop"
+    readonly property bool dark: desktopColors ? luminance(sysPalette.window) < 0.18
+                               : look.theme === "system" ? Application.styleHints.colorScheme === Qt.Dark
+                                                         : look.theme !== "light"
+    readonly property color seed: look.accent === "system" ? sysPalette.highlight : look.accent
+    readonly property real hue: Math.max(0, seed.hslHue) // grey seeds have hue -1
 
     // Material 3 style scheme from the accent's hue, as in Suzune and Koemori.
     // "xInk" = M3 "on-x" (QML reserves on* names).
     function tone(s, l) { return Qt.hsla(win.hue, s, l, 1) }
-    readonly property QtObject m3: QtObject {
-        readonly property color primary: win.dark ? win.tone(0.50, 0.76) : win.tone(0.45, 0.33)
-        readonly property color primaryInk: win.dark ? win.tone(0.60, 0.14) : "#FFFFFF"
-        readonly property color primaryContainer: win.dark ? win.tone(0.40, 0.28) : win.tone(0.75, 0.88)
-        readonly property color primaryContainerInk: win.dark ? win.tone(0.75, 0.90) : win.tone(0.80, 0.14)
-        readonly property color secondaryContainer: win.dark ? win.tone(0.15, 0.27) : win.tone(0.35, 0.87)
-        readonly property color secondaryContainerInk: win.dark ? win.tone(0.30, 0.88) : win.tone(0.30, 0.14)
-        readonly property color surface: win.dark ? win.tone(0.14, 0.07) : win.tone(0.40, 0.98)
-        readonly property color surfaceContainerLow: win.dark ? win.tone(0.12, 0.10) : win.tone(0.30, 0.96)
-        readonly property color surfaceContainerHigh: win.dark ? win.tone(0.07, 0.16) : win.tone(0.20, 0.92)
-        readonly property color surfaceInk: win.dark ? win.tone(0.10, 0.90) : win.tone(0.10, 0.10)
+    readonly property QtObject m3: desktopColors ? desktopScheme : accentScheme
+    readonly property QtObject accentScheme: QtObject {
+        readonly property color primary: win.dark ? win.tone(0.50, 0.70) : win.tone(1.0, 0.24)
+        readonly property color primaryInk: win.dark ? win.tone(1.0, 0.11) : "#FFFFFF"
+        readonly property color primaryContainer: win.dark ? win.tone(1.0, 0.16) : win.tone(0.75, 0.86)
+        readonly property color primaryContainerInk: win.dark ? win.tone(0.75, 0.81) : win.tone(1.0, 0.10)
+        readonly property color secondaryContainer: win.dark ? win.tone(0.15, 0.25) : win.tone(0.35, 0.86)
+        readonly property color secondaryContainerInk: win.dark ? win.tone(0.30, 0.86) : win.tone(0.30, 0.12)
+        readonly property color surface: win.dark ? win.tone(0.17, 0.07) : win.tone(0.30, 0.97)
+        readonly property color surfaceContainerLow: win.dark ? win.tone(0.12, 0.10) : win.tone(0.25, 0.95)
+        readonly property color surfaceContainer: win.dark ? win.tone(0.10, 0.12) : win.tone(0.20, 0.93)
+        readonly property color surfaceContainerHigh: win.dark ? win.tone(0.07, 0.16) : win.tone(0.15, 0.91)
+        readonly property color surfaceContainerHighest: win.dark ? win.tone(0.05, 0.20) : win.tone(0.12, 0.88)
+        readonly property color surfaceInk: win.dark ? win.tone(0.10, 0.88) : win.tone(0.10, 0.10)
         readonly property color surfaceVariantInk: win.dark ? win.tone(0.08, 0.77) : win.tone(0.08, 0.28)
         readonly property color outline: win.dark ? win.tone(0.05, 0.56) : win.tone(0.05, 0.45)
-        readonly property color outlineVariant: win.dark ? win.tone(0.07, 0.25) : win.tone(0.10, 0.84)
+        // M3 error roles (fixed red, not from the accent): destructive actions.
         readonly property color error: win.dark ? "#F2B8B5" : "#B3261E"
+        readonly property color errorInk: win.dark ? "#601410" : "#FFFFFF"
+        readonly property color outlineVariant: win.dark ? win.tone(0.07, 0.27) : win.tone(0.08, 0.78)
         readonly property color inverseSurface: win.dark ? win.tone(0.10, 0.88) : win.tone(0.07, 0.19)
         readonly property color inverseSurfaceInk: win.dark ? win.tone(0.07, 0.19) : win.tone(0.10, 0.93)
     }
+    // The same roles from the desktop's own colours. Those come in any contrast, so what has
+    // to be read is moved towards the text colour until it can be.
+    readonly property QtObject desktopScheme: QtObject {
+        readonly property color ink: sysPalette.windowText
+        readonly property color primary: win.legible(sysPalette.highlight, surfaceContainerHighest, ink)
+        readonly property color primaryInk: win.contrast(primary, "#FFFFFF") >= win.contrast(primary, "#000000") ? "#FFFFFF" : "#000000"
+        readonly property color primaryContainer: win.mix(surfaceContainerLow, sysPalette.highlight, 0.3)
+        readonly property color primaryContainerInk: win.legible(ink, primaryContainer, primaryContainerEnd)
+        readonly property color primaryContainerEnd: win.dark ? "#FFFFFF" : "#000000"
+        readonly property color secondaryContainer: win.mix(sysPalette.window, sysPalette.highlight, 0.22)
+        readonly property color secondaryContainerInk: win.legible(ink, secondaryContainer, primaryContainerEnd)
+        readonly property color surface: sysPalette.window
+        // Many schemes use one colour for windows and lists: the pane still has to show.
+        readonly property color surfaceContainerLow: win.contrast(sysPalette.base, sysPalette.window) > 1.04 ? sysPalette.base : win.mix(sysPalette.window, ink, 0.03)
+        readonly property color surfaceContainer: win.mix(surfaceContainerLow, ink, 0.04)
+        readonly property color surfaceContainerHigh: win.mix(surfaceContainerLow, ink, 0.07)
+        readonly property color surfaceContainerHighest: win.mix(surfaceContainerLow, ink, 0.1)
+        readonly property color surfaceInk: ink
+        readonly property color surfaceVariantInk: win.legible(win.mix(ink, sysPalette.window, 0.3), surfaceContainerHighest, ink)
+        readonly property color outline: win.mix(sysPalette.window, ink, 0.5)
+        readonly property color outlineVariant: win.mix(sysPalette.window, ink, 0.2)
+        readonly property color error: win.accentScheme.error
+        readonly property color errorInk: win.accentScheme.errorInk
+        readonly property color inverseSurface: ink
+        readonly property color inverseSurfaceInk: sysPalette.window
+    }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
+    function luminance(c) { // WCAG
+        const f = (v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+    }
+    function contrast(a, b) {
+        const x = luminance(Qt.color(a)), y = luminance(Qt.color(b))
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    }
+    function legible(c, back, end) {
+        for (let t = 0; t < 1; t += 0.1) if (contrast(mix(c, end, t), back) >= 4.5) return mix(c, end, t)
+        return end
+    }
 
     Material.theme: dark ? Material.Dark : Material.Light
     Material.background: m3.surface
@@ -299,7 +438,7 @@ ApplicationWindow {
     component FocusRing: Rectangle {
         required property Item control
         anchors.fill: parent
-        radius: parent.radius
+        radius: parent.radius ?? height / 2
         visible: control.visualFocus
         color: "transparent"
         border { color: win.m3.primary; width: 2 }
@@ -310,7 +449,7 @@ ApplicationWindow {
         property string name: "folder"
         property int depth: 0
         property int count: -1
-        readonly property bool current: target !== "" && win.view === target && !search.text
+        property bool current: target !== "" && win.view === target && !search.text && !win.settingsOpen
         width: ListView.view ? ListView.view.width : implicitWidth
         implicitHeight: win.sp(48)
         leftPadding: 16 + Math.min(depth, 6) * 16
@@ -332,6 +471,168 @@ ApplicationWindow {
             Label { text: nav.text; color: nav.ink; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
             Label { text: nav.count; visible: nav.count > 0; color: nav.ink; font.pixelSize: win.sp(12) }
         }
+    }
+
+    // From Suzune: M3 tonal / outline / danger pill, setting row, segmented buttons.
+    component ActionButton: Button {
+        id: action
+        property string tip
+        ToolTip.visible: hovered && tip !== ""
+        ToolTip.delay: win.tipDelay
+        ToolTip.text: tip
+        Accessible.description: tip
+        property string kind: "tonal" // tonal | filled | outline | danger
+        readonly property color ink: kind === "filled" ? win.m3.primaryInk : kind === "tonal" ? win.m3.primaryContainerInk : kind === "danger" ? win.m3.errorInk : win.m3.primary
+        icon.width: win.sp(18); icon.height: win.sp(18)
+        icon.color: enabled ? ink : Material.hintTextColor
+        leftPadding: icon.source.toString() ? 16 : 24
+        rightPadding: 24
+        // Not through Material.foreground: a dialog's button box puts its own over it when
+        // the theme changes, which left green on red.
+        contentItem: IconLabel {
+            spacing: action.spacing
+            mirrored: action.mirrored
+            display: action.display
+            icon: action.icon
+            text: action.text
+            font: action.font
+            color: action.icon.color
+        }
+        background: Rectangle {
+            implicitWidth: 64
+            implicitHeight: win.sp(action.Material.buttonHeight)
+            radius: height / 2
+            color: action.kind === "outline" ? "transparent"
+                 : !action.enabled ? win.alpha(win.m3.surfaceInk, 0.12)
+                 : action.kind === "danger" ? win.m3.error : action.kind === "filled" ? win.m3.primary : win.m3.primaryContainer
+            border.width: action.kind === "outline" ? 1 : 0
+            border.color: action.enabled ? win.m3.outline : win.alpha(win.m3.surfaceInk, 0.12)
+            Rectangle { // hover, keyboard focus, press
+                anchors.fill: parent
+                radius: parent.radius
+                color: action.ink
+                opacity: action.down ? 0.16 : action.visualFocus ? 0.12 : action.hovered ? 0.08 : 0
+                Behavior on opacity { NumberAnimation { duration: 100 } }
+            }
+        }
+    }
+    // A dialog's buttons, as in Kryu: the accepting one filled, the others outlined.
+    component Options: DialogButtonBox {
+        alignment: Qt.AlignRight
+        background: null
+        padding: 16
+        spacing: 8
+    }
+    component SettingRow: GridLayout {
+        property string title
+        property string subtitle
+        default property alias control: holder.data
+        Component.onCompleted: { // a screen reader says the row's title for its switch or list
+            const c = holder.children[0]
+            if (!c || c.text || c instanceof Row) return
+            c.Accessible.name = Qt.binding(() => title)
+            c.Accessible.description = Qt.binding(() => subtitle)
+        }
+        Layout.fillWidth: true
+        // A wide control goes below its text when the window is too narrow for both.
+        // Of the room there is, not of its own width: that never gets smaller than what is in the row.
+        columns: options.room - holder.implicitWidth < win.sp(160) ? 1 : 2
+        columnSpacing: 16
+        rowSpacing: 8
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            Label { text: title; font.pixelSize: win.sp(16); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+            Label { text: subtitle; visible: text; color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+        }
+        Item { id: holder; implicitWidth: childrenRect.width; implicitHeight: childrenRect.height }
+    }
+    component Segmented: Item {
+        id: seg
+        property var options: []
+        property var tips: [] // one per option
+        property int current: 0
+        property bool fill: false // share the whole width
+        signal picked(int index)
+        Accessible.role: Accessible.Grouping
+        implicitHeight: win.sp(40)
+        implicitWidth: segRowAll.implicitWidth
+
+        Row {
+            id: segRowAll
+            Repeater {
+                model: seg.options
+                delegate: AbstractButton {
+                    id: segBtn
+                    required property string modelData
+                    required property int index
+                    readonly property bool on: seg.current === index
+                    // Opaque colour + layer opacity: the three shapes below overlap, and a
+                    // translucent colour would double up where they do (a darker square on hover).
+                    readonly property color fill: on ? win.m3.secondaryContainer : win.m3.surfaceInk
+                    readonly property real fillOpacity: on ? 1 : hovered ? 0.08 : 0
+                    implicitHeight: win.sp(40)
+                    width: seg.fill ? seg.width / seg.options.length : implicitWidth
+                    implicitWidth: Math.max(win.sp(108), segRow.implicitWidth + 32)
+                    onClicked: seg.picked(index)
+                    ToolTip.visible: hovered
+                    ToolTip.delay: win.tipDelay
+                    ToolTip.text: seg.tips[index] ?? ""
+                    Accessible.description: ToolTip.text
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: modelData
+                    Accessible.checkable: true
+                    Accessible.checked: on
+                    background: Item {
+                        // Pill fill, squared off on the inner edges.
+                        opacity: segBtn.fillOpacity
+                        layer.enabled: opacity > 0 && opacity < 1
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: segBtn.fill }
+                        Rectangle { visible: segBtn.index > 0; width: parent.width / 2; height: parent.height; color: segBtn.fill }
+                        Rectangle { visible: segBtn.index < seg.options.length - 1; x: parent.width / 2; width: parent.width / 2; height: parent.height; color: segBtn.fill }
+                    }
+                    FocusRing { control: segBtn }
+                    Rectangle { visible: segBtn.index > 0; width: 1; height: parent.height; color: win.m3.outline } // divider, outside the fill's opacity
+                    contentItem: Item {
+                        Row {
+                            id: segRow
+                            anchors.centerIn: parent
+                            spacing: 8
+                            IconImage {
+                                visible: segBtn.on
+                                anchors.verticalCenter: parent.verticalCenter
+                                source: "data/icons/check.svg"
+                                sourceSize: Qt.size(win.sp(18), win.sp(18))
+                                color: win.m3.secondaryContainerInk
+                            }
+                            Label {
+                                text: segBtn.modelData
+                                font.pixelSize: win.sp(14)
+                                font.weight: Font.Medium
+                                color: segBtn.on ? win.m3.secondaryContainerInk : win.m3.surfaceInk
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.color: win.m3.outline }
+    }
+
+    component Card: Pane {
+        Layout.fillWidth: true
+        padding: 16
+        Material.background: win.m3.surfaceContainer
+        Material.elevation: 0
+        Material.roundedScale: Material.MediumScale
+    }
+    component SectionLabel: Label {
+        Accessible.role: Accessible.Heading
+        Layout.topMargin: 8
+        Layout.leftMargin: 4
+        color: win.m3.primary
+        font.pixelSize: win.sp(14)
+        font.weight: Font.Medium
     }
 
     component Sidebar: ColumnLayout {
@@ -356,6 +657,27 @@ ApplicationWindow {
             model: win.folders
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ThinBar {}
+            footer: ColumnLayout {
+                width: ListView.view.width
+                spacing: 0
+                visible: win.tags.length > 0
+                Label {
+                    text: qsTr("Tags"); color: win.m3.primary; font.weight: Font.Medium
+                    Layout.margins: 16; Layout.bottomMargin: 8
+                    Accessible.role: Accessible.Heading
+                }
+                Repeater {
+                    model: win.tags
+                    NavItem {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        text: modelData.title
+                        target: "tag:" + modelData.id
+                        name: "label"
+                        count: modelData.count
+                    }
+                }
+            }
             delegate: NavItem {
                 required property var modelData
                 text: modelData.title
@@ -368,7 +690,31 @@ ApplicationWindow {
             }
         }
         NavItem { text: qsTr("Trash"); target: "trash"; name: "delete"; Layout.fillWidth: true }
-        NavItem { text: qsTr("Settings"); name: "settings"; Layout.fillWidth: true; onClicked: { drawer.close(); settings.open() } }
+        NavItem { text: qsTr("Settings"); name: win.settingsOpen ? "settings_fill" : "settings"; current: win.settingsOpen; Layout.fillWidth: true; onClicked: win.openSettings() }
+    }
+
+    // Every "ToolTip.text" shares one tooltip: dress it in the accent colour, as in Suzune.
+    Item {
+        id: tipStyle
+        readonly property ToolTip shared: ToolTip.toolTip
+        Component.onCompleted: {
+            const popup = shared.background.parent // the item that moves with the tooltip: both parts live in it
+            shared.background = tipBack.createObject(popup)
+            shared.contentItem = tipText.createObject(popup)
+        }
+        Component { id: tipBack; Rectangle { implicitHeight: 32; radius: 8; color: win.m3.primary } }
+        Component {
+            id: tipText
+            Text {
+                text: tipStyle.shared.text
+                font.family: win.font.family
+                font.pixelSize: win.sp(12)
+                font.weight: Font.Medium
+                color: win.m3.primaryInk
+                wrapMode: Text.WordWrap
+                verticalAlignment: Text.AlignVCenter
+            }
+        }
     }
 
     // ------------------------------------------------------------ layout
@@ -400,10 +746,215 @@ ApplicationWindow {
             Loader { anchors.fill: parent; anchors.margins: 12; active: win.wide; sourceComponent: Sidebar {} }
         }
 
+        // ---- settings: a page of cards, as in Suzune
+        Item {
+            id: settingsPane
+            visible: win.settingsOpen
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+                RowLayout {
+                    Layout.margins: 8
+                    Layout.bottomMargin: 0
+                    spacing: 0
+                    IconButton { name: "arrow_back"; tip: qsTr("Back"); visible: !win.wide; onClicked: win.settingsOpen = false }
+                    Label {
+                        text: qsTr("Settings")
+                        font.pixelSize: win.sp(20)
+                        Layout.preferredHeight: win.sp(48)
+                        Layout.leftMargin: win.wide ? 16 : 8
+                        verticalAlignment: Text.AlignVCenter
+                        Accessible.role: Accessible.Heading
+                    }
+                }
+                Flickable {
+                    id: page
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentHeight: options.implicitHeight + 24
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ThinBar {}
+                    ColumnLayout {
+                        id: options
+                        readonly property real room: width - 32 // inside a card
+                        x: 16
+                        width: page.width - 32
+                        spacing: 12
+                        SectionLabel { text: qsTr("Appearance") }
+                        Card {
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 20
+                                SettingRow {
+                                    title: qsTr("Language")
+                                    ComboBox {
+                                        width: Math.min(win.sp(280), options.room)
+                                        textRole: "label"
+                                        valueRole: "code"
+                                        model: [{label: qsTr("Same as the system"), code: "system"}, {label: "English", code: "en"}, {label: "Bahasa Indonesia", code: "id"}]
+                                        currentIndex: Math.max(0, model.findIndex(l => l.code === shell.language))
+                                        onActivated: shell.language = currentValue
+                                    }
+                                }
+                                SettingRow {
+                                    title: qsTr("Font")
+                                    subtitle: shell.systemFont ? qsTr("Using your system font (%1).").arg(shell.systemFontFamily)
+                                                               : qsTr("Roboto, the Material default.")
+                                    Segmented {
+                                        options: [qsTr("Roboto"), qsTr("System")]
+                                        tips: [qsTr("The font that comes with Qroku"), qsTr("The font your system uses")]
+                                        current: shell.systemFont ? 1 : 0
+                                        onPicked: (i) => shell.systemFont = i === 1
+                                    }
+                                }
+                                SettingRow {
+                                    title: qsTr("File chooser")
+                                    visible: Qt.platform.os !== "android"
+                                    subtitle: look.fileChooser === "qroku" ? qsTr("Qroku's own dialog, matching the app's look.") : qsTr("Your desktop's own dialog.")
+                                    Segmented {
+                                        options: [qsTr("System"), "Qroku"]
+                                        current: look.fileChooser === "qroku" ? 1 : 0
+                                        onPicked: (i) => look.fileChooser = i === 1 ? "qroku" : "system"
+                                    }
+                                }
+                                SettingRow {
+                                    title: qsTr("Theme")
+                                    subtitle: win.desktopColors ? qsTr("Uses your desktop's colour scheme: background, text and accent.")
+                                            : look.theme === "system" ? qsTr("Follows your system's light or dark setting.")
+                                                                      : qsTr("Colours are built from the accent below.")
+                                    Segmented {
+                                        // A phone has no desktop colour scheme.
+                                        readonly property int first: Qt.platform.os === "android" ? 1 : 0
+                                        readonly property var values: ["desktop", "system", "light", "dark"].slice(first)
+                                        fill: win.narrow
+                                        width: fill ? options.room : implicitWidth
+                                        options: [fill ? qsTr("Desktop") : qsTr("Desktop colours"), qsTr("System"), qsTr("Light"), qsTr("Dark")].slice(first)
+                                        tips: [qsTr("Uses your desktop's colour scheme: background, text and accent."),
+                                               qsTr("Follows your system's light or dark setting."), qsTr("Always light"), qsTr("Always dark")].slice(first)
+                                        current: values.indexOf(look.theme)
+                                        onPicked: (i) => look.theme = values[i]
+                                    }
+                                }
+                                ColumnLayout {
+                                    visible: !win.desktopColors // it has its own
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Label { text: qsTr("Accent colour"); font.pixelSize: win.sp(16) }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        text: qsTr("The whole palette follows its hue; brightness is tuned for readable contrast.")
+                                        color: win.m3.surfaceVariantInk
+                                        font.pixelSize: win.sp(12)
+                                    }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+                                        // "system" = the desktop accent; the rest are hues (stored as colours).
+                                        Repeater {
+                                            id: swatches
+                                            model: ["system", 143, 175, 205, 230, 262, 295, 330, 355, 22, 45]
+                                            readonly property var names: ({143: qsTr("Green"), 175: qsTr("Teal"), 205: qsTr("Light blue"), 230: qsTr("Blue"),
+                                                262: qsTr("Violet"), 295: qsTr("Purple"), 330: qsTr("Pink"), 355: qsTr("Red"), 22: qsTr("Orange"), 45: qsTr("Yellow")})
+                                            delegate: AbstractButton {
+                                                id: sw
+                                                required property var modelData
+                                                readonly property bool isSystem: modelData === "system"
+                                                readonly property color swatch: isSystem ? sysPalette.highlight : Qt.hsla(modelData / 360, 0.5, 0.7, 1)
+                                                readonly property bool picked: isSystem ? look.accent === "system"
+                                                    : look.accent !== "system" && Math.abs(Qt.color(look.accent).hslHue * 360 - modelData) < 1
+                                                // Same 48 px row height as the Material "Custom…" button (36 px + insets),
+                                                // so the circles and the button share a centre line in the Flow.
+                                                implicitWidth: win.sp(36); implicitHeight: win.sp(36) + 12
+                                                topInset: 6; bottomInset: 6
+                                                onClicked: look.accent = isSystem ? "system" : String(swatch)
+                                                ToolTip.visible: hovered
+                                                ToolTip.delay: win.tipDelay
+                                                ToolTip.text: isSystem ? qsTr("System accent") : swatches.names[modelData]
+                                                Accessible.role: Accessible.RadioButton
+                                                Accessible.name: ToolTip.text
+                                                Accessible.checkable: true
+                                                Accessible.checked: picked
+                                                contentItem: Item {}
+                                                background: Rectangle {
+                                                    radius: width / 2
+                                                    color: sw.swatch
+                                                    border.color: sw.picked ? win.m3.surfaceInk : (sw.isSystem ? win.m3.outline : "transparent")
+                                                    border.width: sw.picked ? 3 : 1
+                                                    FocusRing { control: sw; anchors.margins: -4 }
+                                                    Label { // marks the desktop-accent swatch
+                                                        anchors.centerIn: parent
+                                                        visible: sw.isSystem
+                                                        text: "A"
+                                                        font.pixelSize: win.sp(14)
+                                                        font.weight: Font.Bold
+                                                        color: sw.swatch.hslLightness > 0.6 ? "#000000" : "#FFFFFF"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        ActionButton {
+                                            kind: "outline"
+                                            text: qsTr("Custom…")
+                                            tip: qsTr("Pick any accent colour")
+                                            onClicked: { accentDialog.selectedColor = win.seed; accentDialog.open() }
+                                        }
+                                    }
+                                    ColorDialog {
+                                        id: accentDialog
+                                        title: qsTr("Accent colour")
+                                        onAccepted: look.accent = String(selectedColor)
+                                    }
+                                }
+                            }
+                        }
+                        SectionLabel { text: qsTr("Window"); visible: trayCard.visible }
+                        Card {
+                            id: trayCard
+                            visible: Qt.platform.os !== "android"
+                            SettingRow {
+                                width: parent.width
+                                title: qsTr("Keep running in the system tray")
+                                subtitle: shell.trayAvailable ? qsTr("Closing the window keeps Qroku at hand in the tray.")
+                                                              : qsTr("No system tray found on this desktop.")
+                                Switch { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked; Accessible.name: qsTr("Keep running in the system tray") }
+                            }
+                        }
+                        SectionLabel { text: qsTr("Joplin") }
+                        Card {
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 20
+                                SettingRow {
+                                    title: qsTr("Import a JEX file")
+                                    subtitle: qsTr("Notes, notebooks, tags and attachments exported from Joplin.")
+                                    ActionButton { text: qsTr("Choose a file…"); enabled: store.ready && !store.busy; onClicked: look.fileChooser === "qroku" ? chooser.ask(false) : jexDialog.open() }
+                                }
+                                SettingRow {
+                                    title: qsTr("Export a JEX file")
+                                    subtitle: qsTr("All of it in one file, for Joplin or to keep safe. The trash is left out.")
+                                    ActionButton { text: qsTr("Save as…"); enabled: store.ready && !store.busy; onClicked: if (win.flush()) exportDialog.ask() }
+                                }
+                            }
+                        }
+                        Label {
+                            Layout.leftMargin: 4
+                            text: "Qroku Calmnote " + Application.version + " · GPL-3.0-or-later"
+                            color: win.m3.surfaceVariantInk
+                            font.pixelSize: win.sp(12)
+                        }
+                    }
+                }
+            }
+        }
+
         // ---- list of notes
         Item {
             id: listPane
-            visible: !win.narrow || !win.open
+            visible: !win.settingsOpen && (!win.narrow || !win.open)
             Layout.fillWidth: win.narrow
             Layout.preferredWidth: win.sp(320)
             Layout.fillHeight: true
@@ -536,7 +1087,7 @@ ApplicationWindow {
                                 }
                                 Label {
                                     readonly property string when: row.modelData.updated.toLocaleString(Qt.locale(), Locale.ShortFormat)
-                                    text: win.view === "all" || search.text ? when + " · " + row.modelData.folder : when
+                                    text: win.view === "all" || win.view.startsWith("tag:") || search.text ? when + " · " + row.modelData.folder : when
                                     textFormat: Text.PlainText
                                     color: win.m3.surfaceVariantInk
                                     font.pixelSize: win.sp(12)
@@ -580,12 +1131,12 @@ ApplicationWindow {
             }
         }
 
-        Rectangle { visible: !win.narrow; Layout.preferredWidth: 1; Layout.fillHeight: true; color: win.m3.outlineVariant }
+        Rectangle { visible: !win.narrow && !win.settingsOpen; Layout.preferredWidth: 1; Layout.fillHeight: true; color: win.m3.outlineVariant }
 
         // ---- editor
         Item {
             id: editorPane
-            visible: !win.narrow || win.open
+            visible: !win.settingsOpen && (!win.narrow || win.open)
             Layout.fillWidth: true
             Layout.fillHeight: true
             Label {
@@ -618,8 +1169,8 @@ ApplicationWindow {
                         background: Item {}
                         readOnly: win.note.trashed ?? false
                         Accessible.name: qsTr("Title")
-                        onTextChanged: if (!win.loading) { win.dirty = true; saveTimer.restart() }
-                        onAccepted: body.forceActiveFocus()
+                        onTextChanged: win.edited()
+                        onAccepted: win.writer.forceActiveFocus()
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             x: 8
@@ -631,17 +1182,42 @@ ApplicationWindow {
                         }
                     }
                     IconButton {
-                        visible: !win.note.trashed
-                        name: win.mode === "edit" ? (win.splitFits ? "vertical_split" : "visibility") : win.mode === "split" ? "visibility" : "edit"
-                        tip: win.mode === "edit" ? (win.splitFits ? qsTr("Editor and preview (Ctrl+E)") : qsTr("Preview (Ctrl+E)"))
-                                                 : win.mode === "split" ? qsTr("Preview (Ctrl+E)") : qsTr("Edit (Ctrl+E)")
-                        onClicked: { Qt.inputMethod.commit(); win.nextMode() }
-                    }
-                    IconButton {
                         name: "restore_from_trash"
                         tip: qsTr("Restore")
                         visible: win.note.trashed ?? false
                         onClicked: if (store.restoreNote(win.note.id)) { win.refreshNote(); win.toast(qsTr("Note restored")) }
+                    }
+                    ToolButton { // how the note is shown; each press goes on to the next way
+                        id: modeButton
+                        readonly property var kinds: ({edit: ["code", qsTr("Markdown"), qsTr("The Markdown source")],
+                                                       rich: ["description", qsTr("Rich text"), qsTr("Formatted text, as in a word processor")],
+                                                       split: ["vertical_split", qsTr("Side by side"), qsTr("Markdown with its preview")],
+                                                       view: ["visibility", qsTr("Preview"), qsTr("Only read")]})
+                        readonly property color ink: win.m3.secondaryContainerInk
+                        visible: !win.note.trashed
+                        text: kinds[win.mode][1]
+                        icon.source: "data/icons/" + kinds[win.mode][0] + ".svg"
+                        icon.width: win.sp(18); icon.height: win.sp(18)
+                        icon.color: ink
+                        Material.foreground: ink
+                        display: AbstractButton.TextBesideIcon
+                        font.pixelSize: win.sp(14)
+                        font.weight: Font.Medium
+                        spacing: 6
+                        padding: 0; leftPadding: 12; rightPadding: 14
+                        topInset: 4; bottomInset: 4 // a 40 px pill, 48 px to touch
+                        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                        implicitHeight: win.sp(48)
+                        background: Rectangle {
+                            radius: height / 2
+                            color: win.m3.secondaryContainer
+                            Rectangle { anchors.fill: parent; radius: parent.radius; color: win.alpha(modeButton.ink, modeButton.down ? 0.16 : modeButton.hovered || modeButton.visualFocus ? 0.08 : 0) }
+                        }
+                        Accessible.name: qsTr("Editor mode") + ": " + text
+                        ToolTip.visible: hovered
+                        ToolTip.delay: win.tipDelay
+                        ToolTip.text: kinds[win.mode][2] + " (Ctrl+E)"
+                        onClicked: win.nextMode()
                     }
                     IconButton {
                         name: "more_vert"
@@ -680,8 +1256,51 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     spacing: 0
                     Flickable {
+                        visible: win.mode === "rich"
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ThinBar {}
+                        TextArea.flickable: TextArea {
+                            id: rich
+                            property int before: 0 // the length when autoformat() last looked
+                            wrapMode: TextEdit.Wrap
+                            textFormat: TextEdit.RichText
+                            font.pixelSize: win.sp(16)
+                            leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
+                            background: Item {}
+                            Accessible.name: qsTr("Note text, formatted")
+                            onTextChanged: {
+                                if (win.loading) return
+                                win.richDirty = true
+                                win.edited()
+                                Qt.callLater(autoformat)
+                            }
+                            function autoformat() {
+                                const added = length - before
+                                before = length
+                                if (added > 0) richText.autoformat(textDocument, cursorPosition, added)
+                            }
+                            Keys.onReturnPressed: (e) => newLine(e)
+                            Keys.onEnterPressed: (e) => newLine(e)
+                            function newLine(e) {
+                                e.accepted = !(e.modifiers & Qt.ShiftModifier)
+                                if (e.accepted) richText.newLine(textDocument, selectionStart, selectionEnd)
+                            }
+                            Label {
+                                x: 16; y: 8
+                                text: qsTr("Write…")
+                                font: parent.font
+                                color: win.m3.surfaceVariantInk
+                                opacity: 0.6
+                                visible: parent.length === 0 && !parent.preeditText
+                            }
+                        }
+                    }
+                    Flickable {
                         id: editor
-                        visible: win.mode !== "view"
+                        visible: win.mode === "edit" || win.mode === "split"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 1
@@ -696,7 +1315,11 @@ ApplicationWindow {
                             leftPadding: 16; rightPadding: 16; topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, in Markdown")
-                            onTextChanged: if (!win.loading) { win.dirty = true; saveTimer.restart() }
+                            property string before: "" // colouring the text counts as a change, too
+                            onTextChanged: if (text !== before) { before = text; win.edited() }
+                            readonly property var colors: [win.m3.primary, win.m3.surfaceVariantInk, win.m3.surfaceVariantInk]
+                            onColorsChanged: richText.highlight(textDocument, colors[0], win.alpha(colors[1], 0.7), colors[2])
+                            Component.onCompleted: colorsChanged()
                             Label {
                                 x: 16; y: 8
                                 text: qsTr("Write in Markdown…")
@@ -710,7 +1333,7 @@ ApplicationWindow {
                     Rectangle { visible: win.mode === "split"; Layout.preferredWidth: 1; Layout.fillHeight: true; color: win.m3.outlineVariant }
                     Flickable {
                         id: preview
-                        visible: win.mode !== "edit"
+                        visible: win.mode === "split" || win.mode === "view"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 1
@@ -753,15 +1376,15 @@ ApplicationWindow {
                         id: tools
                         leftPadding: 8
                         component Tool: IconButton { focusPolicy: Qt.NoFocus } // keeps the phone's keyboard up
-                        Tool { name: "undo"; tip: qsTr("Undo"); enabled: body.canUndo; onClicked: body.undo() }
-                        Tool { name: "redo"; tip: qsTr("Redo"); enabled: body.canRedo; onClicked: body.redo() }
-                        Tool { name: "format_bold"; tip: qsTr("Bold (Ctrl+B)"); onClicked: win.wrap("**") }
-                        Tool { name: "format_italic"; tip: qsTr("Italic (Ctrl+I)"); onClicked: win.wrap("*") }
-                        Tool { name: "title"; tip: qsTr("Heading"); onClicked: win.prefix("## ") }
-                        Tool { name: "format_list_bulleted"; tip: qsTr("List"); onClicked: win.prefix("- ") }
-                        Tool { name: "checklist"; tip: qsTr("Checklist"); onClicked: win.prefix("- [ ] ") }
-                        Tool { name: "code"; tip: qsTr("Code"); onClicked: win.wrap("`") }
-                        Tool { name: "link"; tip: qsTr("Link"); onClicked: win.wrap("[", "](https://)") }
+                        Tool { name: "undo"; tip: qsTr("Undo"); enabled: win.writer.canUndo; onClicked: win.writer.undo() }
+                        Tool { name: "redo"; tip: qsTr("Redo"); enabled: win.writer.canRedo; onClicked: win.writer.redo() }
+                        Tool { name: "format_bold"; tip: qsTr("Bold (Ctrl+B)"); onClicked: win.format("bold") }
+                        Tool { name: "format_italic"; tip: qsTr("Italic (Ctrl+I)"); onClicked: win.format("italic") }
+                        Tool { name: "title"; tip: qsTr("Heading"); onClicked: win.format("heading") }
+                        Tool { name: "format_list_bulleted"; tip: qsTr("List"); onClicked: win.format("list") }
+                        Tool { name: "checklist"; tip: qsTr("Checklist"); onClicked: win.format("checklist") }
+                        Tool { name: "code"; tip: qsTr("Code"); onClicked: win.format("code") }
+                        Tool { name: "link"; tip: qsTr("Link"); onClicked: win.format("link") }
                     }
                 }
             }
@@ -802,9 +1425,9 @@ ApplicationWindow {
             if (!name) return
             if (folderId ? store.renameFolder(folderId, name) : store.newFolder(name, parentId)) close()
         }
-        footer: DialogButtonBox {
-            Button { flat: true; text: qsTr("Cancel"); onClicked: folderDialog.close() }
-            Button { flat: true; text: qsTr("Save"); enabled: folderName.text.trim() || folderName.preeditText; onClicked: folderDialog.done() }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: folderDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Save"); enabled: folderName.text.trim() || folderName.preeditText; onClicked: folderDialog.done() }
         }
     }
     ModalDialog {
@@ -829,17 +1452,7 @@ ApplicationWindow {
                 }
             }
         }
-        footer: DialogButtonBox { Button { flat: true; text: qsTr("Cancel"); onClicked: moveDialog.close() } }
-    }
-    ModalDialog {
-        id: confirm
-        property var action
-        function ask(heading, text, button, then) { title = heading; confirmText.text = text; confirmButton.text = button; action = then; open() }
-        contentItem: Label { id: confirmText; wrapMode: Text.WordWrap }
-        footer: DialogButtonBox {
-            Button { flat: true; text: qsTr("Cancel"); onClicked: confirm.close() }
-            Button { id: confirmButton; flat: true; Material.foreground: win.m3.error; onClicked: { confirm.close(); confirm.action() } }
-        }
+        footer: Options { ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: moveDialog.close() } }
     }
     ModalDialog {
         id: broken
@@ -849,62 +1462,241 @@ ApplicationWindow {
             wrapMode: Text.WordWrap
             text: broken.visible ? qsTr("The file is damaged, not readable, or from a newer version of Qroku. Nothing in it was changed.") : "" // laid out only when needed
         }
-        footer: DialogButtonBox { Button { flat: true; text: qsTr("Quit"); onClicked: Qt.exit(1) } }
+        footer: Options { ActionButton { kind: "outline"; text: qsTr("Quit"); onClicked: Qt.exit(1) } }
     }
+
+    FileDialog {
+        id: jexDialog
+        title: qsTr("Import a JEX file")
+        // Android knows no type for .jex and would grey the files out.
+        nameFilters: Qt.platform.os === "android" ? [] : [qsTr("Joplin archives") + " (*.jex *.tar)", qsTr("All files") + " (*)"]
+        onAccepted: { store.importJex(selectedFile, qsTr("Imported")) }
+    }
+    FileDialog {
+        id: exportDialog
+        title: qsTr("Export a JEX file")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "jex"
+        nameFilters: Qt.platform.os === "android" ? [] : [qsTr("Joplin archives") + " (*.jex)"]
+        function fileName() { return "qroku-" + new Date().toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd") + ".jex" }
+        function ask() {
+            if (look.fileChooser === "qroku") { chooser.ask(true); return }
+            selectedFile = StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/" + fileName()
+            open()
+        }
+        onAccepted: store.exportJex(selectedFile)
+    }
+    // Qroku's own file chooser for JEX files, after the one in Kryu.
     ModalDialog {
-        id: settings
-        title: qsTr("Settings")
-        ColumnLayout {
-            width: parent.width
-            spacing: 12
-            Label { text: qsTr("Theme"); color: win.m3.primary; font.weight: Font.Medium }
-            ComboBox {
-                Layout.fillWidth: true
-                Accessible.name: qsTr("Theme")
-                readonly property var keys: ["system", "light", "dark"]
-                model: [qsTr("Like the system"), qsTr("Light"), qsTr("Dark")]
-                currentIndex: keys.indexOf(look.theme)
-                onActivated: (i) => look.theme = keys[i]
-            }
-            Label { text: qsTr("Accent colour"); color: win.m3.primary; font.weight: Font.Medium }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 8
-                Repeater {
-                    model: [["#C3B1F0", qsTr("Lavender")], ["#8BD8A8", qsTr("Green")], ["#8FB4E8", qsTr("Blue")], ["#F0A8C0", qsTr("Pink")], ["#F0C080", qsTr("Amber")]]
-                    AbstractButton {
-                        id: swatch
-                        required property var modelData
-                        implicitWidth: win.sp(44); implicitHeight: win.sp(44)
-                        Accessible.name: modelData[1]
-                        Accessible.role: Accessible.RadioButton
-                        onClicked: look.accent = modelData[0]
-                        background: Rectangle {
-                            radius: height / 2
-                            color: swatch.modelData[0]
-                            FocusRing { control: swatch }
-                            IconImage {
-                                anchors.centerIn: parent
-                                visible: look.accent === swatch.modelData[0]
-                                source: "data/icons/check.svg"
-                                color: "#1C1B1F"
+        id: chooser
+        property bool saving: false
+        property bool showHidden: false
+        property string path // what the field says: a full path, or a name in the folder shown
+        readonly property var filters: [["*.jex", "*.tar"], ["*"]]
+        property string folder: "/"
+        // Not Qt's FolderListModel: it cannot enter folders with a # or ? in their names.
+        readonly property var entries: visible ? shell.files(folder, filters[filter.currentIndex], showHidden) : []
+        readonly property bool roomy: width >= win.sp(640)
+        readonly property var crumbs: folder.split("/").filter(p => p).reduce((l, p) => l.concat({label: p, path: l[l.length - 1].path.replace(/\/$/, "") + "/" + p}), [{label: "/", path: "/"}])
+        readonly property var places: [[StandardPaths.HomeLocation, qsTr("Home"), "home"], [StandardPaths.DesktopLocation, qsTr("Desktop"), "desktop_windows"],
+            [StandardPaths.DocumentsLocation, qsTr("Documents"), "description"], [StandardPaths.DownloadLocation, qsTr("Downloads"), "download"],
+            [StandardPaths.PicturesLocation, qsTr("Pictures"), "image"]].map(p => ({path: shell.toPath(StandardPaths.writableLocation(p[0])), label: p[1], icon: p[2]}))
+            .concat({path: "/", label: qsTr("File system"), icon: "hard_drive"})
+        function go(p) { folder = p; if (!saving) path = "" }
+        function ask(save) {
+            saving = save
+            filter.currentIndex = 0
+            path = save ? exportDialog.fileName() : ""
+            folder = places[save ? 2 : 0].path
+            open()
+        }
+        function done() {
+            let p = path.trim()
+            if (!p || p.endsWith("/")) return
+            if (!p.startsWith("/")) p = folder.replace(/\/$/, "") + "/" + p
+            if (!saving) { close(); store.importJex(shell.toUrl(p), qsTr("Imported")); return }
+            if (!/\.[^\/.]+$/.test(p)) p += ".jex"
+            const save = () => { close(); store.exportJex(shell.toUrl(p)) }
+            if (shell.exists(p)) confirm.ask(qsTr("Replace “%1”?").arg(p.split("/").pop()), qsTr("The file that is there now is lost."), qsTr("Replace"), save)
+            else save()
+        }
+        title: saving ? qsTr("Export a JEX file") : qsTr("Import a JEX file")
+        width: Math.min(win.width - 32, win.sp(900))
+        height: Math.min(win.height - 32, win.sp(620))
+        contentItem: ColumnLayout {
+            spacing: 8
+            RowLayout {
+                spacing: 4
+                IconButton { name: "arrow_upward"; tip: qsTr("Parent folder"); enabled: chooser.folder !== "/"; onClicked: chooser.go(chooser.crumbs[chooser.crumbs.length - 2].path) }
+                Rectangle { // the path: one bar, its middle folded into "…" when it is too long
+                    id: pathBar
+                    Layout.fillWidth: true
+                    implicitHeight: win.sp(40)
+                    radius: height / 2
+                    color: win.m3.surfaceContainerHighest
+                    readonly property var shown: {
+                        const all = chooser.crumbs, room = width - 16
+                        const need = c => (c.path === "/" ? win.sp(20) : Math.min(pathFont.advanceWidth(c.label), win.sp(200))) + 20 + win.sp(18)
+                        let used = need(all[0]), from = all.length
+                        while (from > 1 && (from === all.length || used + need(all[from - 1]) + (from > 2 ? win.sp(52) : 0) <= room)) used += need(all[--from])
+                        return from > 1 ? [all[0], {label: "…", path: all[from - 1].path}].concat(all.slice(from)) : all
+                    }
+                    FontMetrics { id: pathFont; font.family: win.font.family; font.pixelSize: win.sp(14); font.weight: Font.Medium }
+                    Row {
+                        x: 8
+                        height: parent.height
+                        Repeater {
+                            model: pathBar.shown
+                            Row {
+                                id: crumb
+                                required property var modelData
+                                required property int index
+                                readonly property bool last: index === pathBar.shown.length - 1
+                                height: pathBar.height
+                                IconImage { visible: crumb.index > 0; anchors.verticalCenter: parent.verticalCenter; source: "data/icons/chevron_right.svg"; sourceSize: Qt.size(win.sp(18), win.sp(18)); color: win.m3.outline }
+                                AbstractButton {
+                                    id: step
+                                    readonly property bool root: crumb.modelData.path === "/"
+                                    readonly property color ink: crumb.last ? win.m3.primary : win.m3.surfaceVariantInk
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: win.sp(32)
+                                    leftPadding: 10; rightPadding: 10
+                                    text: crumb.modelData.label
+                                    Accessible.name: root ? qsTr("File system") : text
+                                    onClicked: chooser.go(crumb.modelData.path)
+                                    contentItem: Item {
+                                        implicitWidth: step.root ? win.sp(20) : Math.min(stepText.implicitWidth, win.sp(200))
+                                        IconImage { visible: step.root; anchors.centerIn: parent; source: "data/icons/hard_drive.svg"; sourceSize: Qt.size(win.sp(20), win.sp(20)); color: step.ink }
+                                        Label { id: stepText; visible: !step.root; anchors.verticalCenter: parent.verticalCenter; width: parent.width; text: step.text; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: step.ink; font: pathFont.font }
+                                    }
+                                    background: Rectangle { radius: height / 2; color: win.alpha(step.ink, step.down ? 0.16 : step.visualFocus ? 0.12 : step.hovered ? 0.08 : 0) }
+                                }
                             }
                         }
                     }
                 }
+                IconButton { name: "visibility"; tip: chooser.showHidden ? qsTr("Hide hidden files") : qsTr("Show hidden files"); checkable: true; checked: chooser.showHidden; onToggled: chooser.showHidden = checked }
             }
-            Label { text: qsTr("Text size: %1%").arg(Math.round(look.textScale * 100)); color: win.m3.primary; font.weight: Font.Medium }
-            Slider {
-                Layout.fillWidth: true
-                Accessible.name: qsTr("Text size")
-                from: 0.8; to: 1.6; stepSize: 0.1; snapMode: Slider.SnapAlways
-                value: look.textScale
-                onPressedChanged: if (!pressed) look.textScale = value // on release: the slider itself resizes
-                onMoved: if (!pressed) look.textScale = value          // keyboard
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }
+            RowLayout {
+                spacing: 8
+                Column {
+                    visible: chooser.roomy
+                    Layout.alignment: Qt.AlignTop
+                    Repeater {
+                        model: chooser.places
+                        ItemDelegate {
+                            required property var modelData
+                            width: win.sp(176); height: win.sp(40)
+                            text: modelData.label
+                            icon.source: "data/icons/" + modelData.icon + ".svg"
+                            icon.color: win.m3.surfaceVariantInk
+                            icon.width: win.sp(20); icon.height: win.sp(20)
+                            highlighted: chooser.folder === modelData.path
+                            onClicked: chooser.go(modelData.path)
+                        }
+                    }
+                }
+                Rectangle { visible: chooser.roomy; Layout.fillHeight: true; implicitWidth: 1; color: win.m3.outlineVariant }
+                ListView {
+                    id: fileView
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: chooser.entries
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ThinBar {}
+                    delegate: ItemDelegate {
+                        id: file
+                        required property var modelData
+                        readonly property bool isDir: modelData.dir
+                        width: ListView.view.width
+                        height: win.sp(40)
+                        highlighted: !isDir && (chooser.path === modelData.path || chooser.path === modelData.name)
+                        Accessible.name: modelData.name
+                        function use() { if (isDir) chooser.go(modelData.path); else chooser.path = chooser.saving ? modelData.name : modelData.path }
+                        onClicked: if (!isDir) use()
+                        onDoubleClicked: if (isDir) use(); else { use(); chooser.done() }
+                        Keys.onReturnPressed: use()
+                        contentItem: RowLayout {
+                            spacing: 12
+                            IconImage { source: "data/icons/" + (file.isDir ? "folder" : "description") + ".svg"; sourceSize: Qt.size(win.sp(20), win.sp(20)); color: win.m3.surfaceVariantInk }
+                            Label { text: file.modelData.name; textFormat: Text.PlainText; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                            Label { visible: !file.isDir; text: Qt.locale().formattedDataSize(file.modelData.size); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12) }
+                            Label { visible: chooser.roomy; text: file.modelData.modified.toLocaleString(Qt.locale(), Locale.ShortFormat); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12); Layout.preferredWidth: win.sp(120); horizontalAlignment: Text.AlignRight }
+                        }
+                    }
+                    Label { anchors.centerIn: parent; visible: fileView.count === 0; text: qsTr("No matching files"); color: win.m3.surfaceVariantInk }
+                }
             }
-            Label { text: "Qroku Calmnote " + Application.version + " · GPL-3.0-or-later"; color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12) }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }
+            RowLayout {
+                spacing: 8
+                TextField { Layout.fillWidth: true; Layout.topMargin: 6; text: chooser.path; placeholderText: qsTr("File"); onTextEdited: chooser.path = text; onAccepted: chooser.done() }
+                ComboBox { id: filter; visible: !chooser.saving && chooser.roomy; Layout.topMargin: 6; implicitWidth: win.sp(220); model: [qsTr("Joplin archives"), qsTr("All files")] }
+            }
         }
-        footer: DialogButtonBox { Button { flat: true; text: qsTr("Close"); onClicked: settings.close() } }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: chooser.close() }
+            ActionButton { kind: "filled"; text: chooser.saving ? qsTr("Save") : qsTr("Open"); enabled: chooser.path.trim() !== ""; onClicked: chooser.done() }
+        }
+    }
+    ModalDialog {
+        id: confirm
+        topPadding: 24
+        property var action
+        function ask(heading, text, button, then) { title = heading; confirmText.text = text; confirmButton.text = button; action = then; open() }
+        header: null
+        contentItem: RowLayout {
+            spacing: 14
+            Rectangle {
+                Layout.alignment: Qt.AlignTop
+                implicitWidth: win.sp(44); implicitHeight: implicitWidth; radius: 14
+                color: win.alpha(win.m3.error, 0.16)
+                IconImage { anchors.centerIn: parent; source: "data/icons/delete.svg"; sourceSize: Qt.size(win.sp(24), win.sp(24)); color: win.m3.error }
+            }
+            ColumnLayout {
+                spacing: 6
+                Label { text: confirm.title; font.pixelSize: win.sp(20); font.weight: Font.Medium; wrapMode: Text.Wrap; textFormat: Text.PlainText; Layout.fillWidth: true; Accessible.role: Accessible.Heading }
+                Label { id: confirmText; color: win.m3.surfaceVariantInk; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: confirm.close() }
+            ActionButton { id: confirmButton; kind: "danger"; onClicked: { confirm.close(); confirm.action() } }
+        }
+    }
+    ModalDialog {
+        id: linkDialog
+        property int from
+        property int to
+        function ask(a, b) { from = a; to = b; address.text = "https://"; open() }
+        title: qsTr("Link")
+        onOpened: address.forceActiveFocus()
+        TextField { id: address; width: parent.width; placeholderText: qsTr("Address"); inputMethodHints: Qt.ImhUrlCharactersOnly; onAccepted: linkDialog.done() }
+        function done() {
+            Qt.inputMethod.commit()
+            if (!address.text.trim()) return
+            richText.link(rich.textDocument, from, to, address.text.trim())
+            close()
+            rich.forceActiveFocus()
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: linkDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Insert"); onClicked: linkDialog.done() }
+        }
+    }
+    ModalDialog {
+        visible: store.busy !== ""
+        title: store.busy === "export" ? qsTr("Exporting…") : qsTr("Importing…")
+        closePolicy: Popup.NoAutoClose
+        contentItem: ProgressBar { indeterminate: true }
+    }
+    ModalDialog {
+        id: report
+        function show(heading, text) { title = heading; reportText.text = text; open() }
+        contentItem: Label { id: reportText; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+        footer: Options { ActionButton { kind: "outline"; text: qsTr("Close"); onClicked: report.close() } }
     }
 
     Popup {

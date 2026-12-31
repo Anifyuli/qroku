@@ -1,16 +1,19 @@
 #include "store.h"
+#include "joplin.h"
 #include "markdown.h"
 #include <QDateTime>
+#include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSqlError>
+#include <QThread>
 #include <QUuid>
 
 static QString newId() { return QUuid::createUuid().toString(QUuid::Id128); }
 static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
-static const int kSchema = 1;
+static const int kSchema = 2;
 
 Store::Store(const QString &path, QObject *parent) : QObject(parent)
 {
@@ -21,7 +24,6 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
         return;
     }
     bool ok = true;
-    query("PRAGMA journal_mode=WAL");
     auto version = query("PRAGMA user_version", {}, &ok);
     const int have = ok && version.next() ? version.value(0).toInt() : -1;
     version.finish();
@@ -29,25 +31,50 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
         qCritical("%s has schema %d, this version knows %d", qPrintable(path), have, kSchema);
         return;
     }
-    if (have == 0) {
-        ok = transaction([&] {
-            for (const char *sql : {
-                     "CREATE TABLE folders (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', parent_id TEXT NOT NULL DEFAULT '',"
-                     " created_time INT NOT NULL, updated_time INT NOT NULL, deleted_time INT NOT NULL DEFAULT 0)",
-                     "CREATE TABLE notes (id TEXT PRIMARY KEY, parent_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',"
-                     " body TEXT NOT NULL DEFAULT '', created_time INT NOT NULL, updated_time INT NOT NULL,"
-                     " is_todo INT NOT NULL DEFAULT 0, todo_completed INT NOT NULL DEFAULT 0, deleted_time INT NOT NULL DEFAULT 0)",
-                     "CREATE INDEX notes_parent ON notes (parent_id)",
-                     "PRAGMA user_version = 1"})
+    query("PRAGMA journal_mode=WAL"); // writes to the file, so only now
+    // Each step brings the file from version i to i + 1.
+    static const QList<QStringList> steps{
+        {
+            "CREATE TABLE folders (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', parent_id TEXT NOT NULL DEFAULT '',"
+            " created_time INT NOT NULL, updated_time INT NOT NULL, deleted_time INT NOT NULL DEFAULT 0)",
+            "CREATE TABLE notes (id TEXT PRIMARY KEY, parent_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',"
+            " body TEXT NOT NULL DEFAULT '', created_time INT NOT NULL, updated_time INT NOT NULL,"
+            " is_todo INT NOT NULL DEFAULT 0, todo_completed INT NOT NULL DEFAULT 0, deleted_time INT NOT NULL DEFAULT 0)",
+            "CREATE INDEX notes_parent ON notes (parent_id)",
+        },
+        { // Joplin's other items; "extra" holds its properties that have no column here, as JSON
+            "ALTER TABLE folders ADD COLUMN user_created_time INT NOT NULL DEFAULT 0",
+            "ALTER TABLE folders ADD COLUMN user_updated_time INT NOT NULL DEFAULT 0",
+            "ALTER TABLE folders ADD COLUMN extra TEXT NOT NULL DEFAULT '{}'",
+            "UPDATE folders SET user_created_time = created_time, user_updated_time = updated_time",
+            "ALTER TABLE notes ADD COLUMN user_created_time INT NOT NULL DEFAULT 0",
+            "ALTER TABLE notes ADD COLUMN user_updated_time INT NOT NULL DEFAULT 0",
+            "ALTER TABLE notes ADD COLUMN extra TEXT NOT NULL DEFAULT '{}'",
+            "UPDATE notes SET user_created_time = created_time, user_updated_time = updated_time",
+            "CREATE TABLE tags (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', created_time INT NOT NULL, updated_time INT NOT NULL,"
+            " user_created_time INT NOT NULL, user_updated_time INT NOT NULL, extra TEXT NOT NULL DEFAULT '{}')",
+            "CREATE TABLE note_tags (id TEXT PRIMARY KEY, note_id TEXT NOT NULL, tag_id TEXT NOT NULL, created_time INT NOT NULL, updated_time INT NOT NULL,"
+            " user_created_time INT NOT NULL, user_updated_time INT NOT NULL, extra TEXT NOT NULL DEFAULT '{}')",
+            "CREATE INDEX note_tags_note ON note_tags (note_id)",
+            "CREATE INDEX note_tags_tag ON note_tags (tag_id)",
+            "CREATE TABLE resources (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL DEFAULT '', file_extension TEXT NOT NULL DEFAULT '',"
+            " size INT NOT NULL DEFAULT 0, created_time INT NOT NULL, updated_time INT NOT NULL,"
+            " user_created_time INT NOT NULL, user_updated_time INT NOT NULL, extra TEXT NOT NULL DEFAULT '{}')",
+        },
+    };
+    Q_ASSERT(steps.size() == kSchema);
+    ok = have == kSchema || transaction([&] {
+        for (int i = have; i < kSchema; ++i)
+            for (const QString &sql : steps[i])
                 if (!write(sql, {})) return false;
-            return true;
-        });
-    }
+        return write(QString("PRAGMA user_version = %1").arg(kSchema), {});
+    });
     m_ready = ok;
 }
 
 Store::~Store()
 {
+    if (m_worker) m_worker->wait();
     const QString name = m_db.connectionName();
     m_db.close();
     m_db = {};
@@ -102,14 +129,72 @@ QVariantList Store::folders()
     QHash<QString, QList<Row>> children;
     for (const Row &r : std::as_const(rows)) children[ids.contains(r.parent) ? r.parent : QString()].append(r); // orphans at the top
     QVariantList out;
+    QSet<QString> shown;
     const std::function<void(const QString &, int)> add = [&](const QString &parent, int depth) {
         for (const Row &r : children.value(parent)) {
+            if (shown.contains(r.id)) continue;
+            shown.insert(r.id);
             out.append(QVariantMap{{"id", r.id}, {"title", r.title}, {"depth", depth}, {"count", r.count}});
             add(r.id, depth + 1);
         }
     };
     add({}, 0);
+    for (const Row &r : std::as_const(rows)) { // notebooks inside each other in a loop: cut it somewhere
+        if (shown.contains(r.id)) continue;
+        shown.insert(r.id);
+        out.append(QVariantMap{{"id", r.id}, {"title", r.title}, {"depth", 0}, {"count", r.count}});
+        add(r.id, 1);
+    }
     return out;
+}
+
+QVariantList Store::tags()
+{
+    QVariantList out;
+    auto q = query("SELECT t.id, t.title, count(*) FROM tags t JOIN note_tags nt ON nt.tag_id = t.id"
+                   " JOIN notes n ON n.id = nt.note_id AND n.deleted_time = 0 GROUP BY t.id ORDER BY t.title COLLATE NOCASE");
+    while (q.next()) out.append(QVariantMap{{"id", q.value(0)}, {"title", q.value(1)}, {"count", q.value(2)}});
+    return out;
+}
+
+void Store::inBackground(const QString &what, const std::function<QVariantMap()> &work)
+{
+    if (!m_ready || m_worker) return;
+    m_worker = QThread::create([=, this] {
+        const QVariantMap result = work();
+        QMetaObject::invokeMethod(this, [=, this] {
+            m_worker->wait();
+            m_worker->deleteLater();
+            m_worker = nullptr;
+            m_busy.clear();
+            emit busyChanged();
+            if (what == "export") { emit exported(result); return; }
+            if (result["error"].toString().isEmpty()) emit changed();
+            emit imported(result);
+        });
+    });
+    m_busy = what;
+    m_worker->start();
+    emit busyChanged();
+}
+
+static QString path(const QUrl &file) { return file.isLocalFile() ? file.toLocalFile() : file.toString(); } // Android: content://…
+
+void Store::importJex(const QUrl &file, const QString &orphanFolder)
+{
+    inBackground("import", [source = path(file), database = m_db.databaseName(), orphanFolder]() -> QVariantMap {
+        const auto r = Joplin::importJex(source, database, QFileInfo(database).path() + "/resources", orphanFolder);
+        return {{"error", r.error}, {"notes", r.notes}, {"folders", r.folders}, {"tags", r.tags}, {"resources", r.resources},
+                {"kept", r.kept}, {"skipped", r.skipped}, {"missing", r.missing}};
+    });
+}
+
+void Store::exportJex(const QUrl &file)
+{
+    inBackground("export", [target = path(file), database = m_db.databaseName()]() -> QVariantMap {
+        const auto r = Joplin::exportJex(target, database, QFileInfo(database).path() + "/resources");
+        return {{"error", r.error}, {"notes", r.notes}, {"folders", r.folders}, {"tags", r.tags}, {"resources", r.resources}, {"missing", r.missing}};
+    });
 }
 
 // ponytail: LIKE scans every body, and folds case for ASCII only. It finds substrings in any script,
@@ -132,13 +217,16 @@ QVariantList Store::notes(const QString &view, const QString &search, const QStr
         where = "n.deleted_time > 0";
     } else if (view == "all") {
         where = "n.deleted_time = 0";
+    } else if (view.startsWith("tag:")) {
+        where = "n.deleted_time = 0 AND n.id IN (SELECT note_id FROM note_tags WHERE tag_id = ?)";
+        args << view.mid(4);
     } else {
         where = "n.deleted_time = 0 AND n.parent_id = ?";
         args << view;
     }
-    const QString order = sort == "title" ? "n.title COLLATE NOCASE, n.id" : sort == "created" ? "n.created_time DESC" : "n.updated_time DESC";
+    const QString order = sort == "title" ? "n.title COLLATE NOCASE, n.id" : sort == "created" ? "n.user_created_time DESC" : "n.user_updated_time DESC";
     QVariantList out;
-    auto q = query("SELECT n.id, n.title, substr(n.body, 1, 400), n.updated_time, n.is_todo, n.todo_completed, coalesce(f.title, '')"
+    auto q = query("SELECT n.id, n.title, substr(n.body, 1, 400), n.user_updated_time, n.is_todo, n.todo_completed, coalesce(f.title, '')"
                    " FROM notes n LEFT JOIN folders f ON f.id = n.parent_id WHERE " + where +
                    " ORDER BY (n.is_todo AND n.todo_completed = 0) DESC, " + order, args); // open to-dos first, as Joplin does
     while (q.next()) {
@@ -152,7 +240,7 @@ QVariantList Store::notes(const QString &view, const QString &search, const QStr
 
 QVariantMap Store::note(const QString &id)
 {
-    auto q = query("SELECT title, body, parent_id, created_time, updated_time, is_todo, todo_completed, deleted_time FROM notes WHERE id = ?", {id});
+    auto q = query("SELECT title, body, parent_id, user_created_time, user_updated_time, is_todo, todo_completed, deleted_time FROM notes WHERE id = ?", {id});
     if (!q.next()) return {};
     return {{"id", id}, {"title", q.value(0)}, {"body", q.value(1)}, {"folder", q.value(2)},
             {"created", QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong())},
@@ -164,7 +252,7 @@ QString Store::newFolder(const QString &title, const QString &parentId)
 {
     const QString id = newId();
     const qint64 t = now();
-    if (!write("INSERT INTO folders (id, title, parent_id, created_time, updated_time) VALUES (?, ?, ?, ?, ?)", {id, title.trimmed(), parentId.isNull() ? "" : parentId, t, t})) return {};
+    if (!write("INSERT INTO folders (id, title, parent_id, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?, ?)", {id, title.trimmed(), parentId.isNull() ? "" : parentId, t, t, t, t})) return {};
     emit changed();
     return id;
 }
@@ -173,7 +261,7 @@ QString Store::newNote(const QString &folderId, bool todo)
 {
     const QString id = newId();
     const qint64 t = now();
-    if (!write("INSERT INTO notes (id, parent_id, is_todo, created_time, updated_time) VALUES (?, ?, ?, ?, ?)", {id, folderId, int(todo), t, t})) return {};
+    if (!write("INSERT INTO notes (id, parent_id, is_todo, created_time, updated_time, user_created_time, user_updated_time) VALUES (?, ?, ?, ?, ?, ?, ?)", {id, folderId, int(todo), t, t, t, t})) return {};
     emit changed();
     return id;
 }
@@ -183,7 +271,8 @@ bool Store::saveNote(const QString &id, const QString &title, const QString &bod
     bool ok = false;
     // A null QString would be stored as NULL.
     const QString t = title.isNull() ? "" : title, b = body.isNull() ? "" : body;
-    const auto q = query("UPDATE notes SET title = ?, body = ?, updated_time = ? WHERE id = ? AND (title <> ? OR body <> ?)", {t, b, now(), id, t, b}, &ok);
+    const qint64 at = now();
+    const auto q = query("UPDATE notes SET title = ?, body = ?, updated_time = ?, user_updated_time = ? WHERE id = ? AND (title <> ? OR body <> ?)", {t, b, at, at, id, t, b}, &ok);
     if (ok && q.numRowsAffected() > 0) emit changed();
     return ok;
 }
@@ -233,7 +322,9 @@ bool Store::restoreNote(const QString &id)
 
 bool Store::deleteNote(const QString &id)
 {
-    const bool ok = write("DELETE FROM notes WHERE id = ?", {id});
+    const bool ok = transaction([&] {
+        return write("DELETE FROM note_tags WHERE note_id = ?", {id}) && write("DELETE FROM notes WHERE id = ?", {id});
+    });
     if (ok) emit changed();
     return ok;
 }
@@ -260,7 +351,8 @@ bool Store::trashFolder(const QString &id)
 bool Store::emptyTrash()
 {
     const bool ok = transaction([&] {
-        return write("DELETE FROM notes WHERE deleted_time > 0", {}) && write("DELETE FROM folders WHERE deleted_time > 0", {});
+        return write("DELETE FROM note_tags WHERE note_id IN (SELECT id FROM notes WHERE deleted_time > 0)", {})
+            && write("DELETE FROM notes WHERE deleted_time > 0", {}) && write("DELETE FROM folders WHERE deleted_time > 0", {});
     });
     if (ok) emit changed();
     return ok;

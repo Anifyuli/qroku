@@ -1,0 +1,63 @@
+// Markdown as formatted text, edited in place, and back. What was not touched keeps its source to the
+// letter; what Qt cannot show as formatted text (tables, HTML, maths, footnotes) shows as its source.
+#pragma once
+#include <QColor>
+#include <QObject>
+#include <QPointer>
+#include <QStringList>
+#include <QSyntaxHighlighter>
+#include <QTextCharFormat>
+
+class QQuickTextDocument;
+class QTextDocument;
+
+class RichText {
+public:
+    void load(QTextDocument *doc, const QString &markdown, const QString &resourceDir = {});
+    QString markdown(const QTextDocument *doc) const;
+
+    // Formatting; "from" and "to" are positions in the document.
+    // what: bold, italic, code (without a selection: for what is typed next), heading, list or checklist.
+    void toggle(QTextDocument *doc, int from, int to, const QString &what);
+    static void link(QTextDocument *doc, int from, int to, const QString &url);
+    // Enter: leaves an empty list item or a heading, else goes on as before.
+    void newLine(QTextDocument *doc, int from, int to);
+    // Markdown typed in front of the cursor ("# ", "- ", "**bold**") becomes the format it stands for.
+    // Call it after each insertion of that many characters.
+    bool autoformat(QTextDocument *doc, int position, int added = 1);
+
+private:
+    struct Chunk { QString source, gap, pristine; }; // gap: the blank lines after it
+    QList<Chunk> m_chunks;
+    QString m_lead;
+    int m_nextAt = -1; // what is typed next at this position gets the format m_next
+    QTextCharFormat m_next;
+};
+
+// Colours Markdown source while it is typed.
+class Highlighter : public QSyntaxHighlighter {
+public:
+    explicit Highlighter(QTextDocument *doc) : QSyntaxHighlighter(doc) {}
+    QColor accent, dim, code;
+protected:
+    void highlightBlock(const QString &text) override;
+};
+
+// The two above for QML.
+class Editor : public QObject {
+    Q_OBJECT
+public:
+    explicit Editor(const QString &resourceDir, QObject *parent = nullptr) : QObject(parent), m_resourceDir(resourceDir) {}
+    Q_INVOKABLE void load(QQuickTextDocument *doc, const QString &markdown);
+    Q_INVOKABLE QString markdown(QQuickTextDocument *doc) const;
+    Q_INVOKABLE void toggle(QQuickTextDocument *doc, int from, int to, const QString &what);
+    Q_INVOKABLE void link(QQuickTextDocument *doc, int from, int to, const QString &url);
+    Q_INVOKABLE void newLine(QQuickTextDocument *doc, int from, int to);
+    Q_INVOKABLE bool autoformat(QQuickTextDocument *doc, int position, int added);
+    Q_INVOKABLE void highlight(QQuickTextDocument *doc, const QColor &accent, const QColor &dim, const QColor &code);
+
+private:
+    QString m_resourceDir;
+    RichText m_rich;
+    QPointer<Highlighter> m_highlighter;
+};

@@ -5,19 +5,25 @@
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QVariantList>
+#include <QUrl>
 #include <functional>
+
+class QThread;
 
 class Store : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool ready READ ready CONSTANT)
+    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export" or ""
 public:
     explicit Store(const QString &path, QObject *parent = nullptr);
     ~Store() override;
     bool ready() const { return m_ready; }
+    QString busy() const { return m_busy; }
 
     // Depth first, sorted by title: {id, title, depth, count}.
     Q_INVOKABLE QVariantList folders();
-    // view: "all", "trash" or a notebook's id. A search looks through all notebooks, trash excluded.
+    Q_INVOKABLE QVariantList tags(); // in use, sorted by title: {id, title, count}
+    // view: "all", "trash", "tag:<id>" or a notebook's id. A search looks through all notebooks, trash excluded.
     // sort: "updated", "created" or "title".
     Q_INVOKABLE QVariantList notes(const QString &view, const QString &search, const QString &sort);
     Q_INVOKABLE QVariantMap note(const QString &id); // empty if there is none
@@ -38,12 +44,19 @@ public:
     Q_INVOKABLE bool trashFolder(const QString &id); // with everything in it
     Q_INVOKABLE bool emptyTrash();
 
+    // Reads a Joplin archive in the background; imported() tells how it went.
+    Q_INVOKABLE void importJex(const QUrl &file, const QString &orphanFolder);
+    Q_INVOKABLE void exportJex(const QUrl &file); // likewise, with exported()
+
     Q_INVOKABLE QString preview(const QString &body) const;
     Q_INVOKABLE QString toggleCheckbox(const QString &body, int line) const;
 
 signals:
     void changed();
     void failed(const QString &message);
+    void busyChanged();
+    void imported(const QVariantMap &result); // Joplin::ImportResult's fields
+    void exported(const QVariantMap &result); // Joplin::ExportResult's
 
 private:
     QSqlQuery query(const QString &sql, const QVariantList &args = {}, bool *ok = nullptr);
@@ -51,4 +64,7 @@ private:
     bool transaction(const std::function<bool()> &work);
     QSqlDatabase m_db;
     bool m_ready = false;
+    void inBackground(const QString &what, const std::function<QVariantMap()> &work);
+    QThread *m_worker = nullptr;
+    QString m_busy;
 };

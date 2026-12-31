@@ -1,73 +1,90 @@
-# TODO: jalan menuju pengganti Joplin
+# TODO: the road to replacing Joplin
 
-Dikerjakan bertahap; tiap tahap harus sudah bisa dipakai. Acuan perilaku:
-[laurent22/joplin](https://github.com/laurent22/joplin), folder `readme/`.
+Done in instalments; every stage has to be usable by itself. Behaviour follows
+[laurent22/joplin](https://github.com/laurent22/joplin), see its `readme/` folder.
 
-Aturan main:
-- Ikuti **format data** Joplin (nama kolom, ID 32 heksa, waktu ms UTC), supaya impor dan sinkronisasi cocok.
-- Joplin berlisensi AGPL-3.0 dan mereknya terdaftar: tulis kode sendiri dari spesifikasinya, jangan salin kode, logo, atau ikonnya.
-- Setiap fitur harus jalan di desktop **dan** Android.
+Ground rules:
+- Follow Joplin's **data format** (column names, 32 hex digit ids, times in ms UTC), so that importing and syncing fit.
+- Joplin is AGPL-3.0 and its name is a trademark: write our own code from its specification, copy no code, logo or icons.
+- Every feature has to work on the desktop **and** on Android.
 
-## Tahap 1: mencatat (0.1)
-- [x] Penyimpanan SQLite, simpan otomatis
-- [x] Buku catatan bertingkat: buat, ganti nama, buang
-- [x] Catatan dan to-do, pindah buku, urutkan
-- [x] Tempat sampah: pulihkan, hapus permanen, kosongkan
-- [x] Pencarian: kata, `"frasa"`, `-kecuali`
-- [x] Editor Markdown, pratinjau, tampilan berdampingan, checklist yang bisa dicentang
-- [x] Material 3: tema terang/gelap, warna aksen, ukuran teks; tata letak 1/2/3 panel
-- [x] APK Android
-- [ ] Pindahkan buku catatan ke dalam buku lain
-- [ ] Enter melanjutkan daftar (`- `, `1. `, `- [ ] `), juga di keyboard Android
+## Stage 1: taking notes (0.1)
+- [x] SQLite storage, saved automatically
+- [x] Nested notebooks: create, rename, trash
+- [x] Notes and to-dos, move between notebooks, sort
+- [x] Trash: restore, delete for good, empty
+- [x] Search: words, `"phrases"`, `-exclusions`
+- [x] Markdown editor, preview, side by side, checklists that can be ticked in the preview
+- [x] File chooser: the desktop's own or Qroku's (Settings)
+- [x] Material 3 with Suzune's appearance options: language, font, theme (desktop colours, system, light, dark), accent; layouts with 1, 2 or 3 panes
+- [x] Android APK
+- [ ] Move a notebook into another one
+- [ ] Enter continues a list (`- `, `1. `, `- [ ] `), on Android keyboards too
 
-## Tahap 2: pindah dari Joplin (0.2)
-Syarat minimum agar datamu bisa dibawa.
-- [ ] Baca dan tulis format item Joplin (judul, isi, `kunci: nilai`); properti yang belum dikenal ikut disimpan
-- [ ] Impor JEX (tar) dan folder RAW, termasuk tag dan lampiran
-- [ ] Ekspor JEX, diuji bolak-balik dengan Joplin asli
-- [ ] Impor/ekspor folder Markdown (+ front matter)
-- [ ] Tag: tambah, hapus, daftar di bilah sisi
+## Stage 2: moving in from Joplin (0.2)
+- [x] Read Joplin's item format; properties Qroku does not know are kept
+- [x] Import JEX, with tags and attachments; ids are kept, so importing twice makes no duplicates
+- [x] Browse by tag
+- [ ] Add and remove tags
+- [x] Write Joplin's item format and export JEX, tested both ways with the real Joplin
+- [ ] Import a RAW folder
+- [ ] Import and export Markdown folders (+ front matter)
+- [ ] Import Evernote (ENEX): text to Markdown, attachments, tags, times, location
+- [ ] Locked and encrypted notes (skipped by the import for now, and counted)
 
-## Tahap 3: lampiran (0.3)
-- [ ] Tabel `resources`, tautan `:/id`, gambar tampil di pratinjau
-- [ ] Lampirkan berkas, tempel gambar, kamera di Android
-- [ ] Bagikan ke Qroku dari aplikasi Android lain
+## Stage 3: attachments (0.3)
+- [x] `resources` table and files, filled by the import
+- [ ] Show `:/id` images in the preview, scaled to fit; open other attachments
+- [ ] Attach files, paste images, take a photo on Android
+- [ ] Share to Qroku from other Android apps
 
-## Tahap 4: sinkronisasi yang kompatibel dengan Joplin (0.4)
-**Syarat utama proyek ini:** Qroku dan Joplin asli bisa memakai target sinkronisasi yang sama pada saat yang sama.
-Sinkronisasi sendiri tetap pilihan pengguna: tanpa server, Qroku berfungsi penuh.
-Acuan: `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
-- [ ] Skema: `sync_items`, `deleted_items`, `user_created_time`, `user_updated_time`
-- [ ] `info.json`: baca versi target, `appMinVersion`, status E2EE; berhenti dengan pesan jelas bila belum didukung
-- [ ] Kunci SYNC/EXCLUSIVE beserta penyegarannya
-- [ ] Target folder lokal, untuk uji otomatis bolak-balik dengan Joplin CLI
-- [ ] WebDAV dan Nextcloud
-- [ ] Lampiran (`.resource/`) ikut tersinkron
-- [ ] Konflik: salinan disimpan di buku "Conflicts", tidak pernah ditimpa diam-diam
-- [ ] Item yang belum dikenal dibiarkan utuh di server
-- [ ] Sinkron berkala dan saat catatan berubah; kata sandi di penyimpanan aman (Keystore/Secret Service)
-- [ ] Opsional, boleh tidak ada: Joplin Server (sesi login, `api/items/root:/…:`, `delta` dengan kursor, `api/batch_items`, `api/locks`)
-- [ ] Opsional: Joplin Cloud, S3, Dropbox, OneDrive
+## Stage 4: synchronisation compatible with Joplin (0.4)
+**The main requirement of this project:** Qroku and the real Joplin can use the same sync target at the same time.
+The targets are those of Joplin's README: OneDrive, Nextcloud, Dropbox and Joplin Cloud, with end-to-end encryption (stage 5).
+Offline first: all notes are always on the device, and without a target Qroku does everything else.
+See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
+- [ ] Schema: `sync_items`, `deleted_items`
+- [ ] `info.json`: target version, `appMinVersion`, E2EE state; stop with a clear message if not supported yet
+- [ ] SYNC and EXCLUSIVE locks, with refreshing
+- [ ] Local folder target, for automatic tests against the Joplin CLI
+- [ ] **OneDrive / Microsoft 365, the main target.** Joplin keeps plain files in `/Apps/Joplin`; Qroku uses the same folder
+  - [ ] Needs an app registration of its own at Microsoft (public client, scopes `Files.ReadWrite offline_access`); not Joplin's
+  - [ ] Sign in through the browser with OAuth 2 + PKCE; the refresh token in secure storage
+  - [ ] Microsoft Graph: list, read, write, delete; `delta` for changes; wait when throttled (429, `Retry-After`)
+  - [ ] Personal and work/school accounts; the folder can be chosen, as its name may be translated
+- [ ] Nextcloud, and WebDAV in general
+- [ ] Dropbox (an app registration of its own; check first whether it can reach `/Apps/Joplin`)
+- [ ] Joplin Cloud, through the Joplin Server API: session, `api/items/root:/…:`, `delta` with a cursor, `api/batch_items`, `api/locks`
+- [ ] Attachments (`.resource/`)
+- [ ] Conflicts: a copy goes to a "Conflicts" notebook, nothing is overwritten silently
+- [ ] Unknown items stay untouched on the target
+- [ ] Sync at intervals and after changes; passwords in secure storage (Keystore, Secret Service)
+- [ ] Optional: self-hosted Joplin Server (same API as Joplin Cloud), S3
 
-## Tahap 5: enkripsi dan riwayat (0.5)
-- [ ] E2EE yang cocok dengan Joplin (spesifikasi: `readme/dev/spec/e2ee`)
-- [ ] Riwayat catatan (revisi)
+## Stage 5: encryption and history (0.5)
+- [ ] E2EE compatible with Joplin (`readme/dev/spec/e2ee`), for every target
+- [ ] Note history (revisions)
 
-## Tahap 6: nyaman dipakai (0.6)
-- [ ] Filter pencarian: `tag:`, `notebook:`, `type:`, `iscompleted:`, `created:`, `updated:`, `any:`
-- [ ] Indeks FTS5 bila pencarian mulai lambat
-- [ ] Lompat ke mana saja (Ctrl+P)
-- [ ] Pewarnaan sintaks di editor; huruf monospace dan latar untuk kode di pratinjau
-- [ ] Alarm to-do (notifikasi desktop dan Android)
-- [ ] Tautan antarcatatan dan daftar tautan balik
-- [ ] KaTeX dan Mermaid
-- [ ] Coretan tangan, disimpan sebagai SVG seperti alat gambar Joplin
+## Stage 6: comfort (0.6)
+- [ ] Search filters: `tag:`, `notebook:`, `type:`, `iscompleted:`, `created:`, `updated:`, `any:`
+- [ ] FTS5 index, once searching gets slow
+- [ ] Go to anything (Ctrl+P)
+- [x] Markdown syntax highlighting in the editor
+- [x] Rich text mode; untouched text keeps its Markdown source to the letter
+- [ ] Rich text: edit tables, HTML and maths as more than their source
+- [ ] Monospace and a background for code in the preview
+- [ ] To-do alarms (desktop and Android notifications)
+- [ ] Links between notes, and backlinks
+- [ ] KaTeX and Mermaid
+- [ ] Freehand drawing, stored as SVG like Joplin's drawing tool
 
-## Tahap 7: rilis
-- [ ] Ikon adaptif Android dan APK bertanda tangan
-- [ ] Bahasa Jepang dan Tionghoa, seperti Suzune dan Koemori
-- [ ] Paket: Flatpak, AppImage, Copr, OBS, Arch, Debian; metainfo AppStream
-- [ ] CI di GitHub Actions
+## Stage 7: release
+- [x] System tray icon on the desktop
+- [x] Adaptive Android icon
+- [ ] A signed APK
+- [ ] Japanese and Chinese, like Suzune and Koemori
+- [ ] Packages: Flatpak, AppImage, Copr, OBS, Arch, Debian; AppStream metainfo
+- [ ] CI on GitHub Actions
 
-## Belum direncanakan
-Plugin, web clipper, editor WYSIWYG, OCR, chat AI, berbagi buku/publikasi. Ditinjau lagi setelah tahap 6.
+## Not planned yet
+Plugins, web clipper, OCR, AI chat, sharing and publishing. To be looked at again after stage 6.

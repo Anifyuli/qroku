@@ -1,4 +1,6 @@
 // Qroku Calmnote: Markdown notes and to-dos.
+#include "richtext.h"
+#include "shell.h"
 #include "store.h"
 #include <QDir>
 #include <QFontDatabase>
@@ -6,26 +8,16 @@
 #include <QIcon>
 #include <QLocalServer>
 #include <QLocalSocket>
-#include <QPalette>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
-#include <QQuickWindow>
 #include <QStandardPaths>
-#include <QTranslator>
-
-// Qt renders Markdown links in the application palette's colour, which QML cannot set.
-class Shell : public QObject {
-    Q_OBJECT
-public:
-    Q_INVOKABLE void setLinkColor(const QColor &c)
-    {
-        QPalette p = QGuiApplication::palette();
-        if (p.color(QPalette::Link) == c) return;
-        p.setColor(QPalette::Link, c);
-        QGuiApplication::setPalette(p);
-    }
-};
+#ifdef Q_OS_ANDROID
+using App = QGuiApplication;
+#else
+#include <QApplication> // the tray menu is a widget
+using App = QApplication;
+#endif
 
 int main(int argc, char *argv[])
 {
@@ -34,7 +26,10 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("Calmnote");
     QCoreApplication::setApplicationVersion(QROKU_VERSION);
     QGuiApplication::setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", "qroku"));
-    QGuiApplication app(argc, argv);
+    App app(argc, argv);
+#ifndef Q_OS_ANDROID
+    app.setQuitOnLastWindowClosed(false); // closing goes to the tray; Main.qml quits otherwise
+#endif
     app.setApplicationDisplayName("Qroku Calmnote");
     app.setWindowIcon(QIcon::fromTheme("qroku", QIcon(":/qt/qml/Qroku/data/qroku.svg")));
 
@@ -57,26 +52,26 @@ int main(int argc, char *argv[])
     if (!server.listen(socket)) qWarning("no single-instance socket: %s", qPrintable(server.errorString()));
 #endif
 
-    QTranslator translator;
-    if (translator.load(QLocale(), "qroku", "_", ":/i18n")) app.installTranslator(&translator);
+    Shell shell;
+    shell.translate();
     QQuickStyle::setStyle("Material");
     QFontDatabase::addApplicationFont(":/qt/qml/Qroku/data/fonts/Roboto.ttf");
 
     Store store(dir + "/qroku.sqlite");
-    Shell shell;
+    Editor editor(dir + "/resources");
     QQmlApplicationEngine engine;
+    QObject::connect(&shell, &Shell::languageChanged, &engine, [&] { shell.translate(&engine); });
     engine.rootContext()->setContextProperty(QStringLiteral("shell"), &shell);
     engine.rootContext()->setContextProperty(QStringLiteral("store"), &store);
+    engine.rootContext()->setContextProperty(QStringLiteral("richText"), &editor);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
     engine.loadFromModule("Qroku", "Main");
 
 #ifndef Q_OS_ANDROID
     QObject::connect(&server, &QLocalServer::newConnection, &app, [&] {
         server.nextPendingConnection()->deleteLater();
-        if (auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) { w->show(); w->raise(); w->requestActivate(); }
+        emit shell.showRequested();
     });
 #endif
     return app.exec();
 }
-
-#include "main.moc"

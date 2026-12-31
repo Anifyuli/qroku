@@ -1,0 +1,60 @@
+// The tray icon, and appearance settings that QML cannot reach by itself; the same options as in Suzune.
+#pragma once
+#include <QColor>
+#include <QObject>
+#include <QTranslator>
+#include <QUrl>
+#include <QVariantList>
+#include <memory>
+
+class QQmlEngine;
+
+class Shell : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed) // "system" or a code from languages()
+    Q_PROPERTY(bool systemFont READ systemFont WRITE setSystemFont NOTIFY changed)
+    Q_PROPERTY(QString systemFontFamily READ systemFontFamily NOTIFY changed)
+    // The system's font size as a factor of Qt's usual 10 pt.
+    Q_PROPERTY(qreal fontScale READ fontScale NOTIFY changed)
+    Q_PROPERTY(bool tray READ tray WRITE setTray NOTIFY changed)
+    Q_PROPERTY(bool trayAvailable READ trayAvailable NOTIFY changed)
+public:
+    explicit Shell(QObject *parent = nullptr);
+    ~Shell() override;
+    static QStringList languages() { return {"system", "en", "id"}; }
+    QString language() const;
+    void setLanguage(const QString &code);
+    bool systemFont() const;
+    void setSystemFont(bool on);
+    QString systemFontFamily() const;
+    qreal fontScale() const;
+    bool tray() const;
+    void setTray(bool on);
+    bool trayAvailable() const; // never on Android
+    // Loads the chosen language; the engine's texts change at once.
+    void translate(QQmlEngine *engine = nullptr);
+    // Qt renders Markdown links in the application palette's colour, which QML cannot set.
+    Q_INVOKABLE void setLinkColor(const QColor &c);
+    // For the file chooser
+    Q_INVOKABLE QVariantList files(const QString &folder, const QStringList &patterns, bool hidden) const; // folders first: {name, path, dir, size, modified}
+    Q_INVOKABLE bool exists(const QString &path) const;
+    Q_INVOKABLE QString toPath(const QUrl &file) const { return file.toLocalFile(); }
+    Q_INVOKABLE QUrl toUrl(const QString &path) const { return QUrl::fromLocalFile(path); }
+
+signals:
+    void changed();
+    void languageChanged();
+    void showRequested();
+    void toggleRequested(); // a click on the tray icon
+    void createRequested(bool todo);
+    void quitRequested();
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override;
+
+private:
+    void updateTray();
+    struct Tray;
+    std::unique_ptr<Tray> m_tray;
+    QTranslator m_translator;
+};

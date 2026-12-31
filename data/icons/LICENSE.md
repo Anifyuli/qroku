@@ -3,3 +3,6 @@
 All icons here are Material Symbols (Rounded) by Google,
 https://github.com/google/material-design-icons, licensed under the
 Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+Exception: `qroku-symbolic.svg` is part of Qroku Calmnote itself and is licensed
+GPL-3.0-or-later like the rest of the project.

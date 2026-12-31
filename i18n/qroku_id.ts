@@ -20,6 +20,54 @@
         <translation>Catatanku</translation>
     </message>
     <message>
+        <source>Nothing was imported</source>
+        <translation>Tidak ada yang diimpor</translation>
+    </message>
+    <message>
+        <source>Notes: %1</source>
+        <translation>Catatan: %1</translation>
+    </message>
+    <message>
+        <source>Notebooks: %1</source>
+        <translation>Buku catatan: %1</translation>
+    </message>
+    <message>
+        <source>Tags: %1</source>
+        <translation>Tag: %1</translation>
+    </message>
+    <message>
+        <source>Attachments: %1</source>
+        <translation>Lampiran: %1</translation>
+    </message>
+    <message>
+        <source>Already here and left as they are: %1</source>
+        <translation>Sudah ada dan dibiarkan apa adanya: %1</translation>
+    </message>
+    <message>
+        <source>Attachments whose file is not in the archive: %1</source>
+        <translation>Lampiran yang berkasnya tidak ada di arsip: %1</translation>
+    </message>
+    <message>
+        <source>Skipped, because they are locked, encrypted or damaged: %1. Keep the JEX file.</source>
+        <translation>Dilewati karena terkunci, terenkripsi, atau rusak: %1. Simpan berkas JEX-nya.</translation>
+    </message>
+    <message>
+        <source>Import finished</source>
+        <translation>Impor selesai</translation>
+    </message>
+    <message>
+        <source>Nothing was exported</source>
+        <translation>Tidak ada yang diekspor</translation>
+    </message>
+    <message>
+        <source>Attachments whose file is missing: %1</source>
+        <translation>Lampiran yang berkasnya hilang: %1</translation>
+    </message>
+    <message>
+        <source>Export finished</source>
+        <translation>Ekspor selesai</translation>
+    </message>
+    <message>
         <source>Could not reach your notes: %1</source>
         <translation>Catatanmu tidak bisa diakses: %1</translation>
     </message>
@@ -36,8 +84,52 @@
         <translation>Buku catatan baru</translation>
     </message>
     <message>
+        <source>Tags</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>Setelan</translation>
+    </message>
+    <message>
+        <source>File chooser</source>
+        <translation>Pemilih berkas</translation>
+    </message>
+    <message>
+        <source>Qroku&apos;s own dialog, matching the app&apos;s look.</source>
+        <translation>Dialog milik Qroku, senada dengan tampilannya.</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own dialog.</source>
+        <translation>Dialog bawaan desktopmu.</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Jendela</translation>
+    </message>
+    <message>
+        <source>Keep running in the system tray</source>
+        <translation>Tetap berjalan di baki sistem</translation>
+    </message>
+    <message>
+        <source>Closing the window keeps Qroku at hand in the tray.</source>
+        <translation>Menutup jendela menyimpan Qroku di baki sistem.</translation>
+    </message>
+    <message>
+        <source>No system tray found on this desktop.</source>
+        <translation>Tidak ada baki sistem di desktop ini.</translation>
+    </message>
+    <message>
+        <source>Export a JEX file</source>
+        <translation>Ekspor berkas JEX</translation>
+    </message>
+    <message>
+        <source>All of it in one file, for Joplin or to keep safe. The trash is left out.</source>
+        <translation>Semuanya dalam satu berkas, untuk Joplin atau cadangan. Isi sampah tidak disertakan.</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Simpan sebagai…</translation>
     </message>
     <message>
         <source>Empty the trash</source>
@@ -124,16 +216,8 @@
         <translation>Kembali</translation>
     </message>
     <message>
-        <source>Editor and preview (Ctrl+E)</source>
-        <translation>Editor dan pratinjau (Ctrl+E)</translation>
-    </message>
-    <message>
-        <source>Preview (Ctrl+E)</source>
-        <translation>Pratinjau (Ctrl+E)</translation>
-    </message>
-    <message>
-        <source>Edit (Ctrl+E)</source>
-        <translation>Sunting (Ctrl+E)</translation>
+        <source>Desktop</source>
+        <translation>Desktop</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -284,12 +368,48 @@
         <translation>Keluar</translation>
     </message>
     <message>
-        <source>Theme</source>
-        <translation>Tema</translation>
+        <source>Appearance</source>
+        <translation>Tampilan</translation>
     </message>
     <message>
-        <source>Like the system</source>
-        <translation>Ikuti sistem</translation>
+        <source>Language</source>
+        <translation>Bahasa</translation>
+    </message>
+    <message>
+        <source>Same as the system</source>
+        <translation>Sama dengan sistem</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Fon</translation>
+    </message>
+    <message>
+        <source>Using your system font (%1).</source>
+        <translation>Memakai fon sistemmu (%1).</translation>
+    </message>
+    <message>
+        <source>Roboto, the Material default.</source>
+        <translation>Roboto, bawaan Material.</translation>
+    </message>
+    <message>
+        <source>Roboto</source>
+        <translation>Roboto</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Sistem</translation>
+    </message>
+    <message>
+        <source>The font that comes with Qroku</source>
+        <translation>Fon bawaan Qroku</translation>
+    </message>
+    <message>
+        <source>The font your system uses</source>
+        <translation>Fon yang dipakai sistemmu</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Tema</translation>
     </message>
     <message>
         <source>Light</source>
@@ -304,10 +424,6 @@
         <translation>Warna aksen</translation>
     </message>
     <message>
-        <source>Lavender</source>
-        <translation>Lavendel</translation>
-    </message>
-    <message>
         <source>Green</source>
         <translation>Hijau</translation>
     </message>
@@ -320,20 +436,235 @@
         <translation>Merah muda</translation>
     </message>
     <message>
-        <source>Amber</source>
-        <translation>Kuning madu</translation>
+        <source>Joplin</source>
+        <translation>Joplin</translation>
     </message>
     <message>
-        <source>Text size: %1%</source>
-        <translation>Ukuran teks: %1%</translation>
-    </message>
-    <message>
-        <source>Text size</source>
-        <translation>Ukuran teks</translation>
+        <source>Exporting…</source>
+        <translation>Mengekspor…</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Import a JEX file</source>
+        <translation>Impor berkas JEX</translation>
+    </message>
+    <message>
+        <source>Uses your desktop&apos;s colour scheme: background, text and accent.</source>
+        <translation>Memakai skema warna desktop: latar, teks, dan aksen.</translation>
+    </message>
+    <message>
+        <source>Follows your system&apos;s light or dark setting.</source>
+        <translation>Mengikuti setelan terang atau gelap sistemmu.</translation>
+    </message>
+    <message>
+        <source>Colours are built from the accent below.</source>
+        <translation>Warna dibangun dari aksen di bawah.</translation>
+    </message>
+    <message>
+        <source>Desktop colours</source>
+        <translation>Warna desktop</translation>
+    </message>
+    <message>
+        <source>Always light</source>
+        <translation>Selalu terang</translation>
+    </message>
+    <message>
+        <source>Always dark</source>
+        <translation>Selalu gelap</translation>
+    </message>
+    <message>
+        <source>The whole palette follows its hue; brightness is tuned for readable contrast.</source>
+        <translation>Seluruh palet mengikuti ronanya; kecerahan diatur agar kontras tetap mudah dibaca.</translation>
+    </message>
+    <message>
+        <source>Teal</source>
+        <translation>Hijau toska</translation>
+    </message>
+    <message>
+        <source>Light blue</source>
+        <translation>Biru muda</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Ungu</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Merah</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Oranye</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Kuning</translation>
+    </message>
+    <message>
+        <source>System accent</source>
+        <translation>Aksen sistem</translation>
+    </message>
+    <message>
+        <source>Custom…</source>
+        <translation>Kustom…</translation>
+    </message>
+    <message>
+        <source>Pick any accent colour</source>
+        <translation>Pilih warna aksen apa saja</translation>
+    </message>
+    <message>
+        <source>Notes, notebooks, tags and attachments exported from Joplin.</source>
+        <translation>Catatan, buku, tag, dan lampiran yang diekspor dari Joplin.</translation>
+    </message>
+    <message>
+        <source>Choose a file…</source>
+        <translation>Pilih berkas…</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>Rich text</source>
+        <translation>Teks kaya</translation>
+    </message>
+    <message>
+        <source>Side by side</source>
+        <translation>Berdampingan</translation>
+    </message>
+    <message>
+        <source>The Markdown source</source>
+        <translation>Sumber Markdown</translation>
+    </message>
+    <message>
+        <source>Formatted text, as in a word processor</source>
+        <translation>Teks berformat, seperti di pengolah kata</translation>
+    </message>
+    <message>
+        <source>Markdown with its preview</source>
+        <translation>Markdown beserta pratinjaunya</translation>
+    </message>
+    <message>
+        <source>Only read</source>
+        <translation>Hanya membaca</translation>
+    </message>
+    <message>
+        <source>Editor mode</source>
+        <translation>Mode editor</translation>
+    </message>
+    <message>
+        <source>Note text, formatted</source>
+        <translation>Isi catatan, berformat</translation>
+    </message>
+    <message>
+        <source>Write…</source>
+        <translation>Tulis…</translation>
+    </message>
+    <message>
+        <source>Joplin archives</source>
+        <translation>Arsip Joplin</translation>
+    </message>
+    <message>
+        <source>All files</source>
+        <translation>Semua berkas</translation>
+    </message>
+    <message>
+        <source>Imported</source>
+        <translation>Impor</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Beranda</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Dokumen</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Unduhan</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Gambar</translation>
+    </message>
+    <message>
+        <source>File system</source>
+        <translation>Sistem berkas</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Ganti “%1”?</translation>
+    </message>
+    <message>
+        <source>The file that is there now is lost.</source>
+        <translation>Berkas yang ada sekarang akan hilang.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ganti</translation>
+    </message>
+    <message>
+        <source>Parent folder</source>
+        <translation>Folder induk</translation>
+    </message>
+    <message>
+        <source>Hide hidden files</source>
+        <translation>Sembunyikan berkas tersembunyi</translation>
+    </message>
+    <message>
+        <source>Show hidden files</source>
+        <translation>Tampilkan berkas tersembunyi</translation>
+    </message>
+    <message>
+        <source>No matching files</source>
+        <translation>Tidak ada berkas yang cocok</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Berkas</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Alamat</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Sisipkan</translation>
+    </message>
+    <message>
+        <source>Importing…</source>
+        <translation>Mengimpor…</translation>
+    </message>
+</context>
+<context>
+    <name>Shell</name>
+    <message>
+        <source>Show Qroku Calmnote</source>
+        <translation>Tampilkan Qroku Calmnote</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Catatan baru</translation>
+    </message>
+    <message>
+        <source>New to-do</source>
+        <translation>Tugas baru</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Keluar</translation>
     </message>
 </context>
 </TS>
