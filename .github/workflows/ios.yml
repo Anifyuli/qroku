@@ -24,7 +24,7 @@ jobs:
 
       - uses: jurplel/install-qt-action@v4
         with:
-          version: "6.12.1"
+          version: "6.12.0" # aqtinstall does not find 6.12.1 for iOS: its folders are laid out anew
           target: ios
           cache: true
 
