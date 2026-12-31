@@ -15,7 +15,7 @@
 // How it works. sync_items remembers, for every item that both sides had after the last run, the
 // target's version of the file and the local updated_time. Comparing both with the present tells who
 // changed what since, deletions included. Joplin compares times instead, but it accepts any order.
-// Joplin takes no locks on file targets, so neither does this: write() refuses to replace a file that
+// Joplin takes no locks on file targets, so neither does this (joplinserver.cpp has one): write() refuses to replace a file that
 // changed since it was listed, and the next run sorts it out.
 
 namespace Joplin {
@@ -101,6 +101,7 @@ public:
         m_total = m_done + int(pendingHere().size()); // conflicts add some, and what came down may settle others
         upload();
         removeThere();
+        if (!m_refused.isEmpty()) throw Failure{m_refused}; // told, but the rest is done
     }
 
 private:
@@ -317,12 +318,18 @@ private:
             const auto known = m_known.constFind(id);
             const bool fresh = known == m_known.cend();
             if (type == Note && fresh && item.title.isEmpty() && item.body.isEmpty()) continue; // just made, nothing in it yet
-            if (type == Resource && fresh) { // its bytes never change here
-                QFile in(resourceFile(item));
-                if (!in.open(QIODevice::ReadOnly)) { ++m_result->missing; continue; }
-                m_target.write(".resource/" + id, in, {});
+            QString version;
+            try {
+                if (type == Resource && fresh) { // its bytes never change here
+                    QFile in(resourceFile(item));
+                    if (!in.open(QIODevice::ReadOnly)) { ++m_result->missing; continue; }
+                    m_target.write(".resource/" + id, in, {});
+                }
+                version = write(id + ".md", serialize(item).toUtf8(), fresh ? QString("") : known->version);
+            } catch (const Refused &f) {
+                m_refused = '"' + item.title + "\": " + f.message;
+                continue;
             }
-            const QString version = write(id + ".md", serialize(item).toUtf8(), fresh ? QString("") : known->version);
             if (version.isNull()) continue; // someone else was faster
             atomically([&] { know(id, type, time, version); });
             ++m_result->uploaded;
@@ -349,6 +356,7 @@ private:
     QString m_conflictFolder;
     SyncProgress m_progress;
     int m_done = 0, m_total = 0;
+    QString m_refused; // why, for the last one
     QHash<QString, Known> m_known;
     QHash<QString, QString> m_remote; // id → version
     SyncResult *m_result = nullptr;

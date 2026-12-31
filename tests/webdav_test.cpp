@@ -1,14 +1,10 @@
 // WebDAV against a server of our own with the habits of several real ones, or against a real one:
 //   webdav_test <address of a folder that may be emptied> <user> <password>
-#include "../src/joplin.h"
-#include "../src/store.h"
 #include "../src/webdav.h"
 #include "server.h"
-#include <QBuffer>
-#include <QDir>
+#include "target.h"
 #include <QGuiApplication>
 #include <QMap>
-#include <QTemporaryDir>
 #include <QThread>
 #include <QUrl>
 
@@ -66,64 +62,10 @@ protected:
     }
 };
 
-static void emptied(const WebDav::Login &login)
-{
-    const auto t = WebDav::target(login);
-    const auto had = t->list();
-    for (auto it = had.cbegin(); it != had.cend(); ++it) t->remove(it.key());
-}
-
 static void check(const WebDav::Login &root)
 {
     const WebDav::Login login{root.url + "/New%20one/%C3%A4%20%231", root.user, root.password}; // made on the way
-    emptied(login);
-    {
-        const auto t = WebDav::target(login);
-        QBuffer in, out;
-        in.setData("one"); in.open(QIODevice::ReadOnly);
-        out.open(QIODevice::ReadWrite);
-        assert(t->list().isEmpty() && !t->read("a.md", out));
-        const QString v1 = t->write("a.md", in, "");
-        assert(!v1.isEmpty() && t->list() == (QHash<QString, QString>{{"a.md", v1}}));
-        assert(t->write("a.md", in, "").isNull() && t->write("a.md", in, "\"other\"").isNull());
-        in.close(); in.setData("three"); in.open(QIODevice::ReadOnly);
-        const QString v2 = t->write("a.md", in, v1);
-        assert(!v2.isEmpty() && v2 != v1 && t->write("a.md", in, v1).isNull() && t->list()["a.md"] == v2);
-        assert(!t->write(".resource/x", in, {}).isNull() && !t->write(".resource/x", in, {}).isNull() && t->list().size() == 1);
-        assert(t->read("a.md", out) && out.data() == "three" && t->read(".resource/x", out));
-        t->remove("a.md");
-        t->remove("a.md");
-        assert(t->list().isEmpty());
-    }
-
-    // Two devices
-    QTemporaryDir dir;
-    struct Device {
-        QString db, files;
-        WebDav::Login login;
-        Store s;
-        Device(const QString &d, const WebDav::Login &l) : db((QDir().mkpath(d), d + "/t.sqlite")), files(d + "/resources"), login(l), s(db) {}
-        Joplin::SyncResult sync() { return Joplin::sync(*WebDav::target(login), "x", db, files, "Conflicts"); }
-    } a(dir.filePath("a"), login), b(dir.filePath("b"), login);
-    assert(Joplin::importNotes(TEST_DATA "/joplin.jex", a.db, a.files, "Imported").error.isEmpty());
-    auto r = a.sync();
-    if (!r.error.isEmpty()) qFatal("%s", qPrintable(r.error));
-    assert(r.uploaded == 12);
-    r = b.sync();
-    assert(r.error.isEmpty() && r.downloaded == 12 && a.s.folders() == b.s.folders());
-    assert(QDir(a.files).entryList(QDir::Files) == QDir(b.files).entryList(QDir::Files));
-    r = b.sync();
-    assert(r.error.isEmpty() && r.downloaded + r.uploaded == 0);
-    const QString id = a.s.notes("all", "Minutes", "title")[0].toMap()["id"].toString();
-    assert(a.s.saveNote(id, "Minutes", "from a") && b.s.saveNote(id, "Minutes", "from b") && a.sync().uploaded == 1);
-    r = b.sync();
-    assert(r.error.isEmpty() && r.conflicts == 1 && b.s.note(id)["body"] == "from a");
-    assert(a.sync().downloaded == 2 && a.s.deleteNote(id) && a.sync().removedThere >= 1 && b.sync().removedHere >= 1 && b.s.note(id).isEmpty());
-
-    // An emptied folder changes nothing here.
-    const auto count = a.s.notes("all", "", "title").size();
-    emptied(login);
-    assert(a.sync().error.contains("lost") && a.s.notes("all", "", "title").size() == count);
+    check([=] { return WebDav::target(login); });
     assert(failure([&] { WebDav::target({login.url, login.user, "wrong"})->list(); }).contains("password"));
 }
 

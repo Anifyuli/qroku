@@ -1232,10 +1232,6 @@
         <translation>正在导入…</translation>
     </message>
     <message>
-        <source>Sign in to OneDrive</source>
-        <translation>登录 OneDrive</translation>
-    </message>
-    <message>
         <source>Go on in your browser. Microsoft asks there whether Qroku may use your files.</source>
         <translation>请在浏览器中继续。Microsoft 会询问是否允许 Qroku 使用你的文件。</translation>
     </message>
@@ -1278,6 +1274,30 @@
     <message>
         <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
         <translation>使用 http:// 时,途中的任何人都能读取密码和笔记。在自己的网络之外请使用 https://。</translation>
+    </message>
+    <message>
+        <source>Sign in to %1</source>
+        <translation>登录 %1</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. %1 asks there whether an application may use your notes: that is Qroku. Then come back here.</source>
+        <translation>请在浏览器中继续。%1 会询问是否允许某个应用使用你的笔记,那就是 Qroku。完成后请回到这里。</translation>
+    </message>
+    <message>
+        <source>Address of your server</source>
+        <translation>服务器地址</translation>
+    </message>
+    <message>
+        <source>You sign in on the server&apos;s own page, so Qroku never sees your password.</source>
+        <translation>登录在服务器自己的页面上进行,Qroku 不会看到你的密码。</translation>
+    </message>
+    <message>
+        <source>The notes there and here are merged.</source>
+        <translation>两边的笔记会合并。</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>登录</translation>
     </message>
     <message>
         <source>User name</source>

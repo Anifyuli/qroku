@@ -57,7 +57,7 @@ Offline first: all notes are always on the device, and without a target Qroku do
 See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Schema: `sync_items`; an entry without its item stands for a deletion
 - [x] `info.json`: target version, `appMinVersion`, E2EE state; stop with a clear message if not supported yet
-- [ ] SYNC and EXCLUSIVE locks: only for Joplin Server and Cloud; Joplin 3.7 takes none on file targets
+- [x] SYNC and EXCLUSIVE locks: only for Joplin Server and Cloud; Joplin 3.7 takes none on file targets
 - [x] Local folder target ("File system"), tested in turns with the Joplin CLI
 - [ ] **OneDrive / Microsoft 365, the main target.** Joplin keeps plain files in `/Apps/Joplin`; Qroku uses the same folder
   - [x] An app registration of its own at Microsoft (public client, scopes `Files.ReadWrite offline_access`); not Joplin's
@@ -75,14 +75,18 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Nextcloud, and WebDAV in general; tested with Nextcloud 35 (also in turns with the Joplin CLI), Apache and wsgidav
   - [ ] Servers with a certificate of their own making
 - [ ] Dropbox (an app registration of its own; check first whether it can reach `/Apps/Joplin`)
-- [ ] Next: Joplin Cloud, through the Joplin Server API: session, `api/items/root:/…:`, `delta` with a cursor, `api/batch_items`, `api/locks`
+- [x] Joplin Server and Joplin Cloud: signing in on the server's page, `delta` with a cursor, locks. Tested with Joplin Server 3.8.1, also in turns with the Joplin CLI
+  - [ ] Joplin Cloud with a real account
+  - [ ] Many small notes at once through `api/batch_items`
+  - [ ] New notes in a notebook that someone shares (`share_id`)
+- [ ] Next: S3, then Dropbox
 - [x] Attachments (`.resource/`)
 - [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
 - [x] Unknown items stay untouched on the target
 - [x] Sync at intervals and after changes; progress, result and errors in the sidebar
 - [ ] Passwords in secure storage (Keystore, Secret Service)
 - [ ] S3
-- [ ] Self-hosted Joplin Server (same API as Joplin Cloud), also with SAML
+- [ ] Joplin Server with SAML: signing in happens on its page, so it may work already
 
 ## Stage 5: encryption and history (0.5)
 - [ ] E2EE compatible with Joplin (`readme/dev/spec/e2ee`), for every target

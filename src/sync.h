@@ -1,10 +1,13 @@
 // Synchronisation with a target that the real Joplin can use at the same time.
 #pragma once
+#include "connection.h"
 #include "joplin.h"
 #include <functional>
 #include <memory>
 
 namespace Joplin {
+struct Refused : Failure {}; // the target will not have this one file; the others may go on
+
 // Where the files are. Names are Joplin's: "<id>.md", ".resource/<id>", "info.json".
 // Every call throws Failure when the target cannot be reached.
 class Target {

@@ -7,6 +7,7 @@
 #include "onedrive.h"
 #include "sync.h"
 #include "webdav.h"
+#include "joplinserver.h"
 #include <QElapsedTimer>
 #include <QBuffer>
 #include <QClipboard>
@@ -272,7 +273,7 @@ void Store::exportNotes(const QUrl &target, const QString &format, const QString
     });
 }
 
-static const QString kOneDrive = "onedrive:", kWebDav = "webdav:";
+static const QString kOneDrive = "onedrive:", kWebDav = "webdav:", kServer = "joplin:";
 QString Store::signInFile(const QString &name) const
 {
 #ifdef Q_OS_ANDROID
@@ -292,12 +293,18 @@ void Store::signOut()
     if (m_busy == "sync" || m_busy == "signin") return;
     QFile::remove(signInFile());
     QFile::remove(signInFile("webdav"));
+    JoplinServer::signOut(signInFile("joplinserver"));
     emit oneDriveChanged();
 }
-void Store::signIn()
+void Store::signIn(const QString &server)
 {
-    inBackground("signin", [this, file = signInFile()]() -> QVariantMap {
+    inBackground("signin", [this, server, file = signInFile(server.isEmpty() ? "onedrive" : "joplinserver")]() -> QVariantMap {
         try {
+            if (!server.isEmpty()) {
+                const QString url = server == "cloud" ? JoplinServer::kCloud : JoplinServer::address(server);
+                JoplinServer::signIn(file, url, [this](const QUrl &page) { QMetaObject::invokeMethod(this, [page] { QDesktopServices::openUrl(page); }); });
+                return {{"error", ""}, {"where", kServer + url}};
+            }
             return {{"error", ""}, {"folders", OneDrive::signIn(file, [this](const QUrl &page) { QMetaObject::invokeMethod(this, [page] { QDesktopServices::openUrl(page); }); })}};
         } catch (const Joplin::Failure &f) {
             return {{"error", f.message}, {"stopped", QThread::currentThread()->isInterruptionRequested()}};
@@ -308,6 +315,7 @@ void Store::signIn()
 QString Store::syncKey(const QString &where) const
 {
     if (where.startsWith(kWebDav)) return kWebDav + webDavUser() + '@' + where.mid(kWebDav.size());
+    if (where.startsWith(kServer)) return kServer + JoplinServer::account(signInFile("joplinserver")).id + '@' + where.mid(kServer.size());
     if (!where.startsWith(kOneDrive)) return "folder:" + path(QUrl(where));
     return kOneDrive + OneDrive::account(signInFile()).drive + ':' + where.mid(kOneDrive.size());
 }
@@ -324,8 +332,15 @@ QString Store::setWebDav(const QString &address, bool nextcloud, const QString &
 }
 QString Store::webDavUser() const { return WebDav::login(signInFile("webdav")).user; }
 
-static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QString &oneDrive, const QString &webDav)
+QString Store::serverUser() const { return JoplinServer::account(signInFile("joplinserver")).name; }
+bool Store::isAddress(const QString &server) const { return !JoplinServer::address(server).isEmpty(); }
+
+static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QString &oneDrive, const QString &webDav, const QString &server)
 {
+    if (where.startsWith(kServer)) {
+        if (JoplinServer::account(server).url != where.mid(kServer.size())) throw Joplin::Failure{"you are not signed in to this server. Set it up again"};
+        return JoplinServer::target(server);
+    }
     if (where.startsWith(kOneDrive)) return OneDrive::target(oneDrive, where.mid(kOneDrive.size()));
     if (!where.startsWith(kWebDav)) return Joplin::folderTarget(path(QUrl(where)));
     const auto login = WebDav::login(webDav);
@@ -337,10 +352,10 @@ void Store::sync(const QString &where, const QString &conflictFolder)
 {
     m_done = m_total = 0;
     emit progressed();
-    inBackground("sync", [=, this, key = syncKey(where), oneDrive = signInFile(), webDav = signInFile("webdav"), database = m_db.databaseName()]() -> QVariantMap {
+    inBackground("sync", [=, this, key = syncKey(where), oneDrive = signInFile(), webDav = signInFile("webdav"), server = signInFile("joplinserver"), database = m_db.databaseName()]() -> QVariantMap {
         Joplin::SyncResult r;
         try {
-            const auto target = targetAt(where, oneDrive, webDav);
+            const auto target = targetAt(where, oneDrive, webDav, server);
             QElapsedTimer since;
             r = Joplin::sync(*target, key, database, QFileInfo(database).path() + "/resources", conflictFolder, [&](int done, int total) {
                 if (since.isValid() && since.elapsed() < 80 && done < total) return; // no faster than the eye

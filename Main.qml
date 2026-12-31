@@ -154,10 +154,13 @@ ApplicationWindow {
     }
     readonly property bool onOneDrive: syncSet.folder.startsWith("onedrive:")
     readonly property bool onWebDav: syncSet.folder.startsWith("webdav:")
-    readonly property string syncName: onOneDrive ? "OneDrive" : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
-    function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else store.signIn() }
+    readonly property bool onServer: syncSet.folder.startsWith("joplin:")
+    property string signInTo // whose page is open in the browser
+    function signIn(server) { signInTo = server === "cloud" ? "Joplin Cloud" : server ? "Joplin Server" : "OneDrive"; store.signIn(server) }
+    readonly property string syncName: onOneDrive ? "OneDrive" : onServer ? (syncSet.folder.endsWith("//api.joplincloud.com") ? "Joplin Cloud" : "Joplin Server") : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
+    function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else signIn("") }
     function stopSync() {
-        if (onOneDrive || onWebDav) store.signOut()
+        if (onOneDrive || onWebDav || onServer) store.signOut()
         syncSet.folder = ""
         syncError = ""
     }
@@ -172,7 +175,7 @@ ApplicationWindow {
     Settings {
         id: syncSet
         category: "sync"
-        property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:" and an address
+        property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:" or "joplin:" and an address
         property double last: 0 // ms since the epoch
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
@@ -252,7 +255,8 @@ ApplicationWindow {
         }
         function onSignedIn(r) {
             win.raise()
-            if (!r.error) oneDriveDialog.show(r.folders)
+            if (!r.error && r.where) win.syncWith(r.where)
+            else if (!r.error) oneDriveDialog.show(r.folders)
             else if (!r.stopped) report.show(qsTr("Not signed in"), r.error)
         }
         function onImported(r) {
@@ -1539,6 +1543,7 @@ ApplicationWindow {
                                 SettingRow {
                                     title: syncSet.folder ? win.syncName : qsTr("Synchronise with")
                                     subtitle: win.onOneDrive ? syncSet.folder.slice(9) + (store.oneDrive ? "\n" + store.oneDrive : "")
+                                            : win.onServer ? (win.syncName === "Joplin Cloud" ? "" : decodeURI(syncSet.folder.slice(7)) + "\n") + store.serverUser()
                                             : win.onWebDav ? decodeURI(syncSet.folder.slice(7)) + "\n" + store.webDavUser()
                                             : syncSet.folder ? shell.toPath(syncSet.folder)
                                             : qsTr("A place that Joplin and other devices use too. The notes on both sides are merged.")
@@ -1555,6 +1560,8 @@ ApplicationWindow {
                                                 Action { text: "OneDrive…"; visible: store.canSignIn; onTriggered: win.chooseOneDrive() }
                                                 Action { text: "Nextcloud…"; onTriggered: webDavDialog.show(true) }
                                                 Action { text: "WebDAV…"; onTriggered: webDavDialog.show(false) }
+                                                Action { text: "Joplin Cloud…"; visible: store.canSignIn; onTriggered: win.signIn("cloud") }
+                                                Action { text: "Joplin Server…"; onTriggered: serverDialog.show() }
                                                 Action { text: qsTr("Folder…"); visible: !win.phone; onTriggered: win.chooseSyncFolder() }
                                             }
                                         }
@@ -2733,11 +2740,11 @@ ApplicationWindow {
     }
     ModalDialog {
         visible: store.busy === "signin"
-        title: qsTr("Sign in to OneDrive")
+        title: qsTr("Sign in to %1").arg(win.signInTo)
         closePolicy: Popup.NoAutoClose
         contentItem: ColumnLayout {
             spacing: 16
-            Label { text: qsTr("Go on in your browser. Microsoft asks there whether Qroku may use your files."); wrapMode: Text.Wrap; Layout.fillWidth: true }
+            Label { text: win.signInTo === "OneDrive" ? qsTr("Go on in your browser. Microsoft asks there whether Qroku may use your files.") : qsTr("Go on in your browser. %1 asks there whether an application may use your notes: that is Qroku. Then come back here.").arg(win.signInTo); wrapMode: Text.Wrap; Layout.fillWidth: true }
             ProgressBar { indeterminate: true; Layout.fillWidth: true }
         }
         footer: Options { ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: store.stop() } }
@@ -2764,7 +2771,7 @@ ApplicationWindow {
             RowLayout {
                 spacing: 8
                 Label { text: store.oneDrive; color: win.m3.surfaceVariantInk; elide: Text.ElideRight; Layout.fillWidth: true }
-                ActionButton { kind: "outline"; text: qsTr("Other account…"); onClicked: { oneDriveDialog.close(); store.signIn() } }
+                ActionButton { kind: "outline"; text: qsTr("Other account…"); onClicked: { oneDriveDialog.close(); win.signIn("") } }
             }
             TextField {
                 id: oneDriveFolder
@@ -2782,6 +2789,37 @@ ApplicationWindow {
         footer: Options {
             ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: oneDriveDialog.close() }
             ActionButton { kind: "filled"; text: qsTr("Synchronise"); enabled: oneDriveDialog.folder && oneDriveFolder.acceptableInput; onClicked: oneDriveDialog.done() }
+        }
+    }
+    component HttpWarning: Label {
+        property string address
+        visible: /^\s*http:/i.test(address)
+        text: qsTr("With http:// anyone on the way can read your password and notes. Use https:// outside your own network.")
+        color: win.m3.error; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+    }
+    ModalDialog {
+        id: serverDialog
+        function show() { serverAddress.text = win.syncName === "Joplin Server" ? decodeURI(syncSet.folder.slice(7)) : ""; open() }
+        function done() {
+            Qt.inputMethod.commit()
+            if (!store.isAddress(serverAddress.text)) { win.toast(qsTr("This is not an address that Qroku can use")); return }
+            close()
+            win.signIn(serverAddress.text)
+        }
+        title: "Joplin Server"
+        onOpened: serverAddress.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            TextField { id: serverAddress; Layout.fillWidth: true; placeholderText: qsTr("Address of your server"); inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; onAccepted: serverDialog.done() }
+            HttpWarning { address: serverAddress.text }
+            Label {
+                text: qsTr("You sign in on the server's own page, so Qroku never sees your password.") + " " + qsTr("The notes there and here are merged.")
+                color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: serverDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Sign in"); enabled: serverAddress.text.trim() !== "" || serverAddress.preeditText !== ""; onClicked: serverDialog.done() }
         }
     }
     ModalDialog {
@@ -2813,11 +2851,7 @@ ApplicationWindow {
         contentItem: ColumnLayout {
             spacing: 12
             TextField { id: davAddress; Layout.fillWidth: true; placeholderText: webDavDialog.cloud ? qsTr("Address of your Nextcloud") : qsTr("Address of the folder"); inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; onAccepted: davUser.forceActiveFocus() }
-            Label {
-                visible: /^\s*http:/i.test(davAddress.text)
-                text: qsTr("With http:// anyone on the way can read your password and notes. Use https:// outside your own network.")
-                color: win.m3.error; font.pixelSize: win.sp(14); wrapMode: Text.Wrap; Layout.fillWidth: true
-            }
+            HttpWarning { address: davAddress.text }
             TextField { id: davUser; Layout.fillWidth: true; placeholderText: qsTr("User name"); inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText; onAccepted: davPassword.forceActiveFocus() }
             TextField { id: davPassword; Layout.fillWidth: true; placeholderText: webDavDialog.again ? qsTr("Password (empty: as before)") : qsTr("Password"); echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase; onAccepted: webDavDialog.done() }
             TextField { id: davFolder; visible: webDavDialog.cloud; Layout.fillWidth: true; placeholderText: qsTr("Folder"); onAccepted: webDavDialog.done() }

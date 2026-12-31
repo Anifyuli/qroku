@@ -1224,10 +1224,6 @@
         <translation>インポート中…</translation>
     </message>
     <message>
-        <source>Sign in to OneDrive</source>
-        <translation>OneDrive にサインイン</translation>
-    </message>
-    <message>
         <source>Go on in your browser. Microsoft asks there whether Qroku may use your files.</source>
         <translation>ブラウザーで続けてください。Qroku にファイルの使用を許可するか、Microsoft が確認します。</translation>
     </message>
@@ -1266,6 +1262,30 @@
     <message>
         <source>With http:// anyone on the way can read your password and notes. Use https:// outside your own network.</source>
         <translation>http:// では、経路上の誰でもパスワードとノートを読めます。自分のネットワークの外では https:// を使ってください。</translation>
+    </message>
+    <message>
+        <source>Sign in to %1</source>
+        <translation>%1 にサインイン</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. %1 asks there whether an application may use your notes: that is Qroku. Then come back here.</source>
+        <translation>ブラウザーで続けてください。%1 が、アプリにノートの使用を許可するか尋ねます。そのアプリが Qroku です。終わったらここに戻ってください。</translation>
+    </message>
+    <message>
+        <source>Address of your server</source>
+        <translation>サーバーのアドレス</translation>
+    </message>
+    <message>
+        <source>You sign in on the server&apos;s own page, so Qroku never sees your password.</source>
+        <translation>サインインはサーバー自身のページで行うため、Qroku がパスワードを見ることはありません。</translation>
+    </message>
+    <message>
+        <source>The notes there and here are merged.</source>
+        <translation>そちらとこちらのノートは統合されます。</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>サインイン</translation>
     </message>
     <message>
         <source>User name</source>

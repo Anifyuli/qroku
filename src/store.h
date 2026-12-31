@@ -95,14 +95,16 @@ public:
     Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QString &noteId = {});
 
     // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
-    // where: the address of a local folder, or "onedrive:" and a path there.
+    // where: the address of a local folder, "onedrive:" and a path there, or what setWebDav() and signIn() gave.
     Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder);
-    Q_INVOKABLE void signIn(); // to OneDrive, in the browser; signedIn() tells how it went
-    Q_INVOKABLE void signOut(); // from OneDrive, and forgets the WebDAV password
+    Q_INVOKABLE void signIn(const QString &server = {}); // in the browser; to OneDrive, a Joplin Server at this address, or "cloud". signedIn() tells how it went
+    Q_INVOKABLE void signOut(); // of every target: forgets the sign-ins and passwords
     // Keeps the sign-in for a WebDAV folder and returns what sync() calls it, or "" if the address is none.
     // An empty password stands for the one that is kept already, if the address and user are the same.
     Q_INVOKABLE QString setWebDav(const QString &address, bool nextcloud, const QString &folder, const QString &user, const QString &password);
     Q_INVOKABLE QString webDavUser() const;
+    Q_INVOKABLE QString serverUser() const; // on the Joplin Server
+    Q_INVOKABLE bool isAddress(const QString &server) const; // whether signIn() can take it
     Q_INVOKABLE void stop(); // what is running in the background, if it can be
     // Starts anew with a target: both sides are merged, and nothing counts as deleted.
     Q_INVOKABLE void resetSync(const QString &where);
@@ -114,7 +116,7 @@ signals:
     void failed(const QString &message);
     void busyChanged();
     void oneDriveChanged();
-    void signedIn(const QVariantMap &result); // {error, stopped, folders: those that Joplin seems to use}
+    void signedIn(const QVariantMap &result); // {error, stopped, folders: those on OneDrive that Joplin seems to use, where: what sync() calls the server}
     void progressed();
     void imported(const QVariantMap &result); // Joplin::ImportResult's fields
     void exported(const QVariantMap &result); // Joplin::ExportResult's

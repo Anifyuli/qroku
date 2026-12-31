@@ -584,8 +584,32 @@
         <translation>Di tingkat teratas</translation>
     </message>
     <message>
+        <source>Sign in to %1</source>
+        <translation>Masuk ke %1</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. %1 asks there whether an application may use your notes: that is Qroku. Then come back here.</source>
+        <translation>Lanjutkan di browser. Di sana %1 bertanya apakah sebuah aplikasi boleh memakai catatanmu: itulah Qroku. Setelah itu kembali ke sini.</translation>
+    </message>
+    <message>
         <source>This is not an address that Qroku can use</source>
         <translation>Alamat ini tidak bisa dipakai Qroku</translation>
+    </message>
+    <message>
+        <source>Address of your server</source>
+        <translation>Alamat server-mu</translation>
+    </message>
+    <message>
+        <source>You sign in on the server&apos;s own page, so Qroku never sees your password.</source>
+        <translation>Kamu masuk di halaman server itu sendiri, jadi Qroku tidak pernah melihat kata sandimu.</translation>
+    </message>
+    <message>
+        <source>The notes there and here are merged.</source>
+        <translation>Catatan di sana dan di sini digabungkan.</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Masuk</translation>
     </message>
     <message>
         <source>Address of your Nextcloud</source>
@@ -934,10 +958,6 @@
     <message>
         <source>Exporting…</source>
         <translation>Mengekspor…</translation>
-    </message>
-    <message>
-        <source>Sign in to OneDrive</source>
-        <translation>Masuk ke OneDrive</translation>
     </message>
     <message>
         <source>Go on in your browser. Microsoft asks there whether Qroku may use your files.</source>
