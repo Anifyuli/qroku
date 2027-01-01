@@ -323,6 +323,7 @@ ApplicationWindow {
     Connections {
         target: store
         function onChanged() { Qt.callLater(win.reload); Qt.callLater(win.setAlarms); if (syncSet.folder) syncTimer.restart() }
+        function onChangedOutside() { onChanged(); win.pull() }
         function onSynced(r) {
             win.syncError = r.error
             if (r.encrypted >= 0) syncSet.encrypted = r.encrypted === 1
@@ -719,6 +720,12 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------ appearance
+    Settings { // read by "qroku --mcp", a process of its own: nothing of it runs in here
+        id: aiSet
+        category: "ai"
+        property bool on: true
+        property bool write: false
+    }
     Settings {
         id: clipSet
         category: "clipper"
@@ -1799,6 +1806,36 @@ ApplicationWindow {
                                     title: qsTr("Allowed browsers")
                                     subtitle: qsTr("They can see the names of your notebooks and tags, and add notes.")
                                     ActionButton { kind: "outline"; text: qsTr("Forget"); onClicked: { clipper.forget(); win.toast(qsTr("Browsers have to ask again")) } }
+                                }
+                            }
+                        }
+                        SectionLabel { name: "smart_toy"; text: qsTr("AI apps"); visible: !win.phone }
+                        Card {
+                            visible: !win.phone
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 20
+                                SettingRow {
+                                    title: qsTr("Let AI apps use the notes")
+                                    subtitle: aiSet.on ? qsTr("Over MCP, for Claude, Cursor, VS Code and others. Only an app that you set up yourself gets in. What it reads goes to the company behind its AI.")
+                                            : qsTr("Off: no AI app gets in, and nothing of it runs.")
+                                    Switch { checked: aiSet.on; onToggled: aiSet.on = checked }
+                                }
+                                SettingRow {
+                                    visible: aiSet.on
+                                    title: qsTr("Let them write too")
+                                    subtitle: qsTr("New notes, changes, and moving to the trash. The history keeps the versions before. Start the AI app anew after a change here.")
+                                    Switch { checked: aiSet.write; onToggled: aiSet.write = checked }
+                                }
+                                SettingRow {
+                                    visible: aiSet.on
+                                    title: qsTr("Set up an AI app")
+                                    subtitle: qsTr("Paste the configuration into the app's MCP settings, or run the command for Claude Code in a terminal.")
+                                    Row {
+                                        spacing: 8
+                                        ActionButton { kind: "outline"; text: qsTr("Configuration"); onClicked: { shell.copy(JSON.stringify({mcpServers: {qroku: {command: shell.aiCommand[0], args: shell.aiCommand.slice(1)}}}, null, 2)); win.toast(qsTr("Copied")) } }
+                                        ActionButton { kind: "outline"; text: "Claude Code"; onClicked: { shell.copy("claude mcp add --scope user qroku -- " + shell.aiCommand.map(a => /[^\w\/.:-]/.test(a) ? '"' + a + '"' : a).join(" ")); win.toast(qsTr("Copied")) } }
+                                    }
                                 }
                             }
                         }

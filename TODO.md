@@ -138,6 +138,10 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 ## Not planned yet
 Plugins, OCR, AI chat, sharing and publishing. To be looked at again after stage 6.
 
+## AI apps
+- [x] MCP server (`qroku --mcp`): notebooks, search, read; create, edit and trash if allowed; can be switched off
+- [ ] Attachments and pictures through MCP
+
 ## Web clipper
 - [x] Joplin's browser extension saves to Qroku: simplified or complete page, selection, screenshot, address; notebooks and tags
 - [ ] Complete page as HTML (becomes Markdown for now)

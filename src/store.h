@@ -130,6 +130,7 @@ public:
 
 signals:
     void changed();
+    void changedOutside(); // another process has written to the notes
     void failed(const QString &message);
     void busyChanged();
     void oneDriveChanged();

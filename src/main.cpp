@@ -1,5 +1,6 @@
 // Qroku Calmnote: Markdown notes and to-dos.
 #include "clipper.h"
+#include "mcp.h"
 #include "richtext.h"
 #include "shell.h"
 #include "store.h"
@@ -18,6 +19,16 @@
 using App = QGuiApplication;
 #else
 #include <QApplication> // the tray menu is a widget
+#include <QSettings>
+#include <chrono>
+#include <iostream>
+#include <mutex>
+#include <string>
+#include <thread>
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#endif
 using App = QApplication;
 #endif
 
@@ -56,6 +67,58 @@ static int syncOnce(int argc, char *argv[])
 }
 #endif
 
+#ifndef Q_OS_ANDROID
+// The running app's address. It sits next to the notes, in a folder only this user can reach.
+static QString address(const QString &dir)
+{
+#ifdef Q_OS_WIN
+    return "qroku-" + QCryptographicHash::hash(dir.toUtf8(), QCryptographicHash::Sha256).toHex().left(32); // a pipe's name, not a file
+#else
+    return dir + "/qroku.sock";
+#endif
+}
+
+// An AI app runs this, with no window: see mcp.h.
+static int serveAi(int argc, char *argv[])
+{
+    QCoreApplication app(argc, argv);
+    const auto allowed = [](const char *key, bool usual) { return QSettings().value(key, usual).toBool(); };
+    if (!allowed("ai/on", true)) { fputs("Switched off in Qroku: Settings, AI apps.\n", stderr); return 1; }
+#ifdef Q_OS_WIN
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    QDir().mkpath(dir);
+    Store store(dir + "/qroku.sqlite");
+    if (!store.ready()) return 2;
+    Mcp mcp(store, [&] { return allowed("ai/write", false); }, [&] {
+        QLocalSocket s; // the open window shows what has changed
+        s.connectToServer(address(dir));
+        if (s.waitForConnected(500)) { s.write("changed"); s.waitForBytesWritten(500); s.disconnectFromServer(); }
+    });
+    static std::mutex working;
+    std::thread([&allowed] { // switched off while it runs: nothing of it stays
+        for (;;) {
+            std::this_thread::sleep_for(std::chrono::seconds(3));
+            const std::lock_guard lock(working);
+            if (!allowed("ai/on", true)) std::_Exit(0);
+        }
+    }).detach();
+    for (std::string line; std::getline(std::cin, line);) {
+        const std::lock_guard lock(working);
+        if (QByteArray::fromStdString(line).trimmed().isEmpty()) continue;
+        if (QByteArray out = mcp.answer(QByteArray::fromStdString(line)); !out.isEmpty()) {
+            out += '\n';
+            fwrite(out.constData(), 1, size_t(out.size()), stdout);
+            fflush(stdout);
+        }
+    }
+    fflush(stdout);
+    std::_Exit(0); // the thread above has no other end
+}
+#endif
+
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_ANDROID
@@ -70,6 +133,9 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("Calmnote");
     QCoreApplication::setApplicationVersion(QROKU_VERSION);
     QGuiApplication::setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", "qroku"));
+#ifndef Q_OS_ANDROID
+    if (argc > 1 && QByteArray(argv[1]) == "--mcp") return serveAi(argc, argv);
+#endif
     App app(argc, argv);
 #ifndef Q_OS_ANDROID
     app.setQuitOnLastWindowClosed(false); // closing goes to the tray; Main.qml quits otherwise
@@ -82,13 +148,8 @@ int main(int argc, char *argv[])
 
 #ifndef Q_OS_ANDROID
     // One window per collection: two editors on one note would overwrite each other.
-    // The socket sits next to the notes, in a folder only this user can reach.
     QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-#ifdef Q_OS_WIN
-    const QString socket = "qroku-" + QCryptographicHash::hash(dir.toUtf8(), QCryptographicHash::Sha256).toHex().left(32); // a pipe's name, not a file
-#else
-    const QString socket = dir + "/qroku.sock";
-#endif
+    const QString socket = address(dir);
     {
         QLocalSocket s;
         s.connectToServer(socket);
@@ -119,8 +180,13 @@ int main(int argc, char *argv[])
 
 #ifndef Q_OS_ANDROID
     QObject::connect(&server, &QLocalServer::newConnection, &app, [&] {
-        server.nextPendingConnection()->deleteLater();
-        emit shell.showRequested();
+        auto *s = server.nextPendingConnection();
+        QObject::connect(s, &QLocalSocket::disconnected, &app, [&, s] {
+            if (s->readAll() == "changed") emit store.changedOutside(); // by an AI app
+            else emit shell.showRequested(); // a second start
+            s->deleteLater();
+        });
+        if (s->state() == QLocalSocket::UnconnectedState) emit s->disconnected(); // gone before we looked
     });
 #endif
     return app.exec();

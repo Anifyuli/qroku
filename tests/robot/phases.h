@@ -213,3 +213,18 @@ static void phase24(){ // Joplin's web clipper, from a real Chrome
  fprintf(stderr,"notes: %s\n",qPrintable(js("notes.map(n=>n.title).join(' | ')").toString())); CHECK(js("notes.length").toInt()==env("PAGES").split(' ').size());
  for(int i=0;i<js("notes.length").toInt();++i){js(QString("openNote(notes[%1].id); setMode('view')").arg(i)); QTest::qWait(700); shot(qPrintable(QString("24-note%1").arg(i))); QFile f(env("OUT")+QString("/note%1.md").arg(i)); CHECK(f.open(QIODevice::WriteOnly)); f.write(js("body.text").toString().toUtf8());}
  done(); js("quit()"); }
+
+static void phase25(){ // an AI app, over qroku --mcp
+ auto rss=[]{QFile f("/proc/self/status");if(!f.open(QIODevice::ReadOnly))return 0;return QString::fromUtf8(f.readAll()).section("VmRSS:",1).simplified().section(' ',0,0).toInt();};
+ js("store.newFolder('Diary','')"); js("create(false)"); type("Plan\nmine"); QTest::qWait(900); const QString id=js("note.id").toString(); CHECK(!id.isEmpty());
+ js("openSettings()"); QTest::qWait(300); JS("aiSet.on && !aiSet.write"); js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-620)"); QTest::qWait(300); shot("25-setting"); const int before=rss();
+ js("aiSet.write=true"); QTest::qWait(900); js("settingsOpen=false");
+ QProcess ai; ai.start(QCoreApplication::applicationFilePath(),{"--mcp"}); CHECK(ai.waitForStarted()); int n=0;
+ auto call=[&](const QString&tool,const QJsonObject&args){ai.write(QJsonDocument(QJsonObject{{"jsonrpc","2.0"},{"id",++n},{"method","tools/call"},{"params",QJsonObject{{"name",tool},{"arguments",args}}}}).toJson(QJsonDocument::Compact)+"\n");for(int i=0;i<100&&!ai.canReadLine();++i)QTest::qWait(50);return QString::fromUtf8(ai.readLine());};
+ js("body.forceActiveFocus(); body.cursorPosition=body.length"); type(" typed"); // not saved yet
+ CHECK(call("edit_note",{{"id",id},{"append","from the AI"}}).contains("Done.")); QTest::qWait(1500); fprintf(stderr,"text now: %s\n",qPrintable(js("JSON.stringify([body.text, notes.map(n=>n.title), folders.map(f=>f.title)])").toString())); shot("25-changed");
+ CHECK(call("create_note",{{"title","By the AI"},{"body","hello"}}).contains("id")); UNTIL("notes.some(n=>n.title==='By the AI')");
+ QTest::qWait(1000); CHECK(call("edit_note",{{"id",id},{"append","again"}}).contains("Done.")); UNTIL("body.text.endsWith('again')"); JS("!dirty");
+ QFile st("/proc/"+QString::number(ai.processId())+"/status"); CHECK(st.open(QIODevice::ReadOnly)); fprintf(stderr,"the AI's process: %s\n",qPrintable(QString::fromUtf8(st.readAll()).section("VmRSS:",1).simplified().section(' ',0,1)));
+ js("aiSet.on=false"); for(int i=0;i<120&&ai.state()!=QProcess::NotRunning;++i)QTest::qWait(50); CHECK(ai.state()==QProcess::NotRunning); fprintf(stderr,"Qroku itself: %d kB before, %d kB after\n",before,rss());
+ QProcess no; no.start(QCoreApplication::applicationFilePath(),{"--mcp"}); CHECK(no.waitForFinished(5000)&&no.exitCode()==1); done(); js("quit()"); }

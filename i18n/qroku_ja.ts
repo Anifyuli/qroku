@@ -775,6 +775,42 @@
         <translation>ブラウザーは再び許可を求めます</translation>
     </message>
     <message>
+        <source>AI apps</source>
+        <translation>AIアプリ</translation>
+    </message>
+    <message>
+        <source>Let AI apps use the notes</source>
+        <translation>AIアプリにノートの利用を許可</translation>
+    </message>
+    <message>
+        <source>Over MCP, for Claude, Cursor, VS Code and others. Only an app that you set up yourself gets in. What it reads goes to the company behind its AI.</source>
+        <translation>MCP経由で、Claude、Cursor、VS Codeなどから使えます。自分で設定したアプリだけがアクセスできます。読み取った内容は、そのAIの提供会社に送られます。</translation>
+    </message>
+    <message>
+        <source>Off: no AI app gets in, and nothing of it runs.</source>
+        <translation>オフ：AIアプリはアクセスできず、関連する処理も一切動きません。</translation>
+    </message>
+    <message>
+        <source>Let them write too</source>
+        <translation>書き込みも許可</translation>
+    </message>
+    <message>
+        <source>New notes, changes, and moving to the trash. The history keeps the versions before. Start the AI app anew after a change here.</source>
+        <translation>ノートの作成、変更、ゴミ箱への移動です。以前のバージョンは履歴に残ります。ここを変更したら、AIアプリを起動し直してください。</translation>
+    </message>
+    <message>
+        <source>Set up an AI app</source>
+        <translation>AIアプリを設定</translation>
+    </message>
+    <message>
+        <source>Paste the configuration into the app&apos;s MCP settings, or run the command for Claude Code in a terminal.</source>
+        <translation>設定をアプリのMCP設定に貼り付けるか、Claude Code用のコマンドをターミナルで実行してください。</translation>
+    </message>
+    <message>
+        <source>Configuration</source>
+        <translation>設定</translation>
+    </message>
+    <message>
         <source>Export everything</source>
         <translation>すべてエクスポート</translation>
     </message>

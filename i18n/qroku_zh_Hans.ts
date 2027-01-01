@@ -783,6 +783,42 @@
         <translation>浏览器需要重新请求许可</translation>
     </message>
     <message>
+        <source>AI apps</source>
+        <translation>AI 应用</translation>
+    </message>
+    <message>
+        <source>Let AI apps use the notes</source>
+        <translation>允许 AI 应用使用笔记</translation>
+    </message>
+    <message>
+        <source>Over MCP, for Claude, Cursor, VS Code and others. Only an app that you set up yourself gets in. What it reads goes to the company behind its AI.</source>
+        <translation>通过 MCP，适用于 Claude、Cursor、VS Code 等。只有您自己设置的应用才能访问。它读取的内容会发送给其 AI 背后的公司。</translation>
+    </message>
+    <message>
+        <source>Off: no AI app gets in, and nothing of it runs.</source>
+        <translation>已关闭：任何 AI 应用都无法访问，也没有任何相关程序运行。</translation>
+    </message>
+    <message>
+        <source>Let them write too</source>
+        <translation>也允许写入</translation>
+    </message>
+    <message>
+        <source>New notes, changes, and moving to the trash. The history keeps the versions before. Start the AI app anew after a change here.</source>
+        <translation>新建笔记、修改以及移到回收站。历史记录会保留之前的版本。更改此项后请重新启动 AI 应用。</translation>
+    </message>
+    <message>
+        <source>Set up an AI app</source>
+        <translation>设置 AI 应用</translation>
+    </message>
+    <message>
+        <source>Paste the configuration into the app&apos;s MCP settings, or run the command for Claude Code in a terminal.</source>
+        <translation>将配置粘贴到应用的 MCP 设置中，或在终端中运行 Claude Code 的命令。</translation>
+    </message>
+    <message>
+        <source>Configuration</source>
+        <translation>配置</translation>
+    </message>
+    <message>
         <source>Export everything</source>
         <translation>全部导出</translation>
     </message>

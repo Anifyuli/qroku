@@ -133,6 +133,13 @@ QVariantList Shell::files(const QString &folder, const QStringList &patterns, bo
 
 bool Shell::exists(const QString &path) const { return QFile::exists(path); }
 
+QStringList Shell::aiCommand()
+{
+    if (const QString id = qEnvironmentVariable("FLATPAK_ID"); !id.isEmpty()) return {"flatpak", "run", id, "--mcp"};
+    const QString image = qEnvironmentVariable("APPIMAGE"); // the file itself: where it is mounted changes
+    return {image.isEmpty() ? QCoreApplication::applicationFilePath() : image, "--mcp"};
+}
+
 QString Shell::notesFolder() const { return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation); }
 
 QVariantList Shell::techStack() const

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- AI apps such as Claude, Cursor and VS Code can search and read the notes, over MCP. Writing has to be allowed first. Settings → AI apps switches it off entirely
 - Web clipper: save pages, selections and screenshots from Firefox or Chrome, with Joplin's own browser extension. Settings → Web clipper
 - A note from the web remembers its page: ⋮ → Open the web page
 

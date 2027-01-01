@@ -735,6 +735,42 @@
         <translation>Browser harus meminta izin lagi</translation>
     </message>
     <message>
+        <source>AI apps</source>
+        <translation>Aplikasi AI</translation>
+    </message>
+    <message>
+        <source>Let AI apps use the notes</source>
+        <translation>Izinkan aplikasi AI memakai catatan</translation>
+    </message>
+    <message>
+        <source>Over MCP, for Claude, Cursor, VS Code and others. Only an app that you set up yourself gets in. What it reads goes to the company behind its AI.</source>
+        <translation>Lewat MCP, untuk Claude, Cursor, VS Code, dan lainnya. Hanya aplikasi yang kamu pasang sendiri yang bisa masuk. Yang dibacanya terkirim ke perusahaan pemilik AI-nya.</translation>
+    </message>
+    <message>
+        <source>Off: no AI app gets in, and nothing of it runs.</source>
+        <translation>Mati: tidak ada aplikasi AI yang bisa masuk, dan tidak ada bagiannya yang berjalan.</translation>
+    </message>
+    <message>
+        <source>Let them write too</source>
+        <translation>Izinkan menulis juga</translation>
+    </message>
+    <message>
+        <source>New notes, changes, and moving to the trash. The history keeps the versions before. Start the AI app anew after a change here.</source>
+        <translation>Catatan baru, perubahan, dan memindahkan ke tempat sampah. Riwayat menyimpan versi sebelumnya. Mulai ulang aplikasi AI-nya setelah mengubah ini.</translation>
+    </message>
+    <message>
+        <source>Set up an AI app</source>
+        <translation>Pasang ke aplikasi AI</translation>
+    </message>
+    <message>
+        <source>Paste the configuration into the app&apos;s MCP settings, or run the command for Claude Code in a terminal.</source>
+        <translation>Tempel konfigurasinya ke setelan MCP aplikasinya, atau jalankan perintah untuk Claude Code di terminal.</translation>
+    </message>
+    <message>
+        <source>Configuration</source>
+        <translation>Konfigurasi</translation>
+    </message>
+    <message>
         <source>Import and export</source>
         <translation>Impor dan ekspor</translation>
     </message>

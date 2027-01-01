@@ -53,6 +53,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 📚 Notebooks in notebooks, to-dos, a trash, and search with `"phrases"` and `-exclusions`
 - ☑️ **Several notes at once**: move, tag, export or delete them together
 - ✂️ **Web clipper**: save web pages from Firefox or Chrome with Joplin's browser extension, which talks to Qroku just as well
+- 🤖 **For AI apps, if you like**: Claude, Cursor, VS Code and others can [use your notes over MCP](#-ai-apps)
 - 📥 **Share to Qroku** on Android: text, links, pictures and files from other apps become notes
 - ⏰ **Alarms for to-dos**, shared with Joplin. On a computer they need Qroku open or in the tray; Android shows them by itself
 - 🚀 **A look for every note**: card colour, background, paper pattern and a 3D icon, from over 500 sorted by subject. Notebooks have icons too
@@ -206,6 +207,25 @@ The iOS version is being prepared on the [`ios` branch](https://github.com/Anify
 - What GitHub builds there is an **unsigned** `.ipa`. iOS refuses it as it is: it has to be signed with your own Apple ID first,
   for example with AltStore or Sideloadly. With a free Apple ID that lasts 7 days, then it has to be signed again.
 - It has never run on a real iPhone. Signing in to OneDrive may fail there, as iOS can put Qroku to sleep while the browser is open.
+
+## 🤖 AI apps
+
+Qroku has no AI in it. It lets an AI app of your choice search and read your notes, through the
+[Model Context Protocol](https://modelcontextprotocol.io). **Settings → AI apps** copies what the app needs. For Claude Code:
+
+```console
+$ claude mcp add --scope user qroku -- qroku --mcp
+```
+
+For others, in their MCP settings:
+
+```json
+{ "mcpServers": { "qroku": { "command": "qroku", "args": ["--mcp"] } } }
+```
+
+- **Only reading**, until you allow writing in the settings. Then it can add, change and trash notes, but delete nothing for good.
+- What an AI app reads **goes to the company behind its AI**. Nothing is sent before you set up such an app.
+- **Switched off, nothing of it is left**: no app gets in, and Qroku uses no more memory. It is a process of its own that the AI app starts, and never part of Qroku's window.
 
 ## 🔧 Build
 
