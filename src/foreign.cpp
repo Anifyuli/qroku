@@ -65,12 +65,18 @@ QString unescape(const QString &text)
 
 class Html {
 public:
-    Html(const Media &media) : m_media(media) {}
-    QString run(const QString &html, QString *title)
+    Html(const Media &media, const QUrl &base = {}) : m_media(media), m_base(base) {}
+    QString run(QString html, QString *title)
     {
+        // Qt checks the whole text anew for every match, which takes minutes for a long page. Once is enough.
+        if (!html.isValidUtf16()) html = QString::fromUtf8(html.toUtf8());
         static const QRegularExpression token(R"re(<!--.*?(?:-->|\z)|<!\[CDATA\[(.*?)\]\]>|<[!?][^>]*>|<(/?)([A-Za-z][A-Za-z0-9:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>)re", QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression link("<a\\s", QRegularExpression::CaseInsensitiveOption);
+        qsizetype links = 0;
+        for (auto it = link.globalMatch(html, 0, QRegularExpression::NormalMatch, QRegularExpression::DontCheckSubjectStringMatchOption); it.hasNext(); it.next()) ++links;
+        m_closed = html.count("</a>", Qt::CaseInsensitive) >= links;
         qsizetype at = 0;
-        for (auto it = token.globalMatch(html); it.hasNext();) {
+        for (auto it = token.globalMatch(html, 0, QRegularExpression::NormalMatch, QRegularExpression::DontCheckSubjectStringMatchOption); it.hasNext();) {
             const auto m = it.next();
             text(unescape(html.mid(at, m.capturedStart() - at)));
             at = m.capturedEnd();
@@ -153,9 +159,10 @@ private:
     void open(const QString &tag, const QHash<QString, QString> &a)
     {
         if (tag == "title") { m_inTitle = true; return; }
-        if (tag == "script" || tag == "style" || tag == "head" || tag == "template") { ++m_hidden; return; }
+        if (tag == "script" || tag == "style" || tag == "head" || tag == "template" || tag == "noscript" || tag == "svg") { ++m_hidden; return; }
         if (m_hidden) return;
         if (tag == "td" || tag == "th") { m_cells++; if (m_cells > 1) m_line += " | "; return; }
+        if (linked() && (tag == "br" || block(tag))) { if (!m_line.isEmpty() && !m_line.endsWith(' ') && !m_line.endsWith('[')) m_line += ' '; return; }
         if (m_row) { if (tag == "br" || tag == "p" || tag == "div") { if (!m_line.isEmpty() && !m_line.endsWith(' ')) m_line += ' '; return; } }
         else if (block(tag)) flush(tag != "li" && tag != "div");
         if (tag == "table") { m_rows = 0; m_gap = true; }
@@ -180,8 +187,9 @@ private:
         else if (tag == "i" || tag == "em") mark("*", true);
         else if (tag == "s" || tag == "del" || tag == "strike") mark("~~", true);
         else if (tag == "a") {
-            const QString href = a.value("href");
+            const QString href = m_base.isValid() && !a.value("href").isEmpty() && QUrl(a["href"]).isRelative() ? m_base.resolved(QUrl(a["href"])).toString(QUrl::FullyEncoded) : a.value("href");
             m_links << (href.startsWith("javascript:", Qt::CaseInsensitive) ? QString() : href);
+            m_linkAt << m_line.size();
             if (!m_links.last().isEmpty()) m_line += '[';
         }
         else if (tag == "en-todo" || (tag == "input" && a.value("type").toLower() == "checkbox")) {
@@ -198,14 +206,14 @@ private:
     void close(const QString &tag)
     {
         if (tag == "title") { m_inTitle = false; return; }
-        if (tag == "script" || tag == "style" || tag == "head" || tag == "template") { m_hidden = qMax(0, m_hidden - 1); return; }
+        if (tag == "script" || tag == "style" || tag == "head" || tag == "template" || tag == "noscript" || tag == "svg") { m_hidden = qMax(0, m_hidden - 1); return; }
         if (m_hidden || tag == "td" || tag == "th") return;
         if (tag == "tr") {
             m_row = false;
             if (m_cells) { m_line = "| " + m_line + " |"; m_gap = m_gap && m_rows == 0; flush(); if (m_rows++ == 0) { m_line = '|' + QString(" --- |").repeated(m_cells); flush(); } }
             return;
         }
-        if (m_row && block(tag)) return;
+        if ((m_row || linked()) && block(tag)) return;
         if (tag == "pre" && m_pre) {
             QString code = m_line;
             while (code.endsWith('\n')) code.chop(1);
@@ -222,6 +230,15 @@ private:
         else if (tag == "s" || tag == "del" || tag == "strike") mark("~~", false);
         else if (tag == "a" && !m_links.isEmpty()) {
             const QString href = m_links.takeLast();
+            if (const qsizetype at = m_linkAt.takeLast(); !href.isEmpty() && at < m_line.size() && m_line[at] == '[') { // "a<a> b </a>c": the spaces belong around it
+                const QString inner = m_line.mid(at + 1);
+                if (!inner.trimmed().isEmpty() && inner.trimmed() != inner) {
+                    m_line.truncate(at);
+                    if (inner[0].isSpace() && at && !m_line.endsWith(' ')) m_line += ' ';
+                    m_line += '[' + inner.trimmed() + "](" + target(href) + ')' + (inner.back().isSpace() ? " " : "");
+                    return;
+                }
+            }
             if (!href.isEmpty()) { if (m_line.endsWith('[')) m_line.chop(1); else m_line += "](" + target(href) + ')'; }
         }
         else if (block(tag)) {
@@ -248,9 +265,14 @@ private:
     }
 
     struct List { bool ordered; int next, width; bool todo; };
+    // Within a link that ends: what would be paragraphs of its own stays one line.
+    bool linked() const { return m_closed && !m_links.isEmpty() && !m_links.last().isEmpty(); }
     Media m_media;
+    QUrl m_base;
+    bool m_closed = false;
     QStringList m_out, m_links, m_marks;
     QList<List> m_lists;
+    QList<qsizetype> m_linkAt; // where in m_line each of m_links begins
     QString m_line, m_bullet, m_heading, m_title;
     int m_quote = 0, m_hidden = 0, m_code = 0, m_cells = 0, m_rows = 0;
     bool m_pre = false, m_gap = false, m_row = false, m_wasItem = false, m_inTitle = false;
@@ -587,7 +609,7 @@ private:
 };
 }
 
-QString htmlToMarkdown(const QString &html, const Media &media, QString *title) { return Html(media).run(html, title); }
+QString htmlToMarkdown(const QString &html, const Media &media, QString *title, const QUrl &base) { return Html(media, base).run(html, title); }
 
 Foreign readForeign(const QString &path, const std::function<QString(const QString &, QIODevice &)> &stage)
 {

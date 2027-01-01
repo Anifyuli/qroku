@@ -86,6 +86,7 @@ ApplicationWindow {
         if (choosing) chosen = chosen.filter(id => notes.some(n => n.id === id))
         noteList.contentY = Math.max(0, Math.min(y, noteList.contentHeight - noteList.height))
     }
+    function brief(title) { return title.length > 50 ? title.slice(0, 49).trim() + "…" : title }
     function openSettings() {
         Qt.inputMethod.commit()
         flush()
@@ -718,6 +719,17 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------ appearance
+    Settings {
+        id: clipSet
+        category: "clipper"
+        property bool on: false
+    }
+    Binding { target: clipper; property: "on"; value: clipSet.on && !win.phone }
+    Connections {
+        target: clipper
+        function onAsked() { win.present(); clipAsk.open() }
+        function onClipped(id) { win.reload(); win.toast(qsTr("Saved from the browser: %1").arg(win.brief(store.note(id).title || qsTr("Untitled")))) }
+    }
     Settings {
         id: look
         category: "appearance"
@@ -1758,6 +1770,38 @@ ApplicationWindow {
                                 }
                             }
                         }
+                        SectionLabel { name: "content_cut"; text: qsTr("Web clipper"); visible: !win.phone }
+                        Card {
+                            visible: !win.phone
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 20
+                                SettingRow {
+                                    title: qsTr("Save web pages from the browser")
+                                    subtitle: !clipper.on ? qsTr("With Joplin's own browser extension. Qroku has to be open or in the tray.")
+                                            : !clipper.port ? qsTr("Not working: other programs use all the addresses for it.")
+                                            : clipper.second ? qsTr("Another program is found first, most likely Joplin. Close it, or switch its web clipper off, and then switch this off and on.")
+                                            : qsTr("Ready. Open a page and click the extension in the browser.")
+                                    Switch { checked: clipper.on; onToggled: clipSet.on = checked }
+                                }
+                                SettingRow {
+                                    visible: clipper.on
+                                    title: qsTr("The extension")
+                                    subtitle: qsTr("“Joplin Web Clipper”, by the makers of Joplin. Qroku asks you when it connects for the first time.")
+                                    Row {
+                                        spacing: 8
+                                        ActionButton { kind: "outline"; text: "Firefox"; onClicked: Qt.openUrlExternally("https://addons.mozilla.org/firefox/addon/joplin-web-clipper/") }
+                                        ActionButton { kind: "outline"; text: "Chrome"; onClicked: Qt.openUrlExternally("https://chromewebstore.google.com/detail/joplin-web-clipper/alofnhikmmkdbbbgpnglcpdollgjjfek") }
+                                    }
+                                }
+                                SettingRow {
+                                    visible: clipper.trusting
+                                    title: qsTr("Allowed browsers")
+                                    subtitle: qsTr("They can see the names of your notebooks and tags, and add notes.")
+                                    ActionButton { kind: "outline"; text: qsTr("Forget"); onClicked: { clipper.forget(); win.toast(qsTr("Browsers have to ask again")) } }
+                                }
+                            }
+                        }
                         SectionLabel { name: "drive_file_move"; text: qsTr("Import and export") }
                         Card {
                             ColumnLayout {
@@ -2277,6 +2321,7 @@ ApplicationWindow {
                             Action { text: qsTr("Copy a link to this note"); name: "link"; onTriggered: { shell.copy(win.linkTo(titleField.text.trim() || qsTr("Untitled"), win.note.id)); win.toast(qsTr("Copied")) } }
                             Action { text: qsTr("Tags…"); name: "sell"; visible: !win.note.trashed; onTriggered: tagDialog.show() }
                             Action { text: qsTr("Links to this note…"); name: "link_2"; onTriggered: if (win.flush()) goDialog.show("back") }
+                            Action { text: qsTr("Open the web page"); name: "north_east"; visible: /^https?:/.test(win.note.source ?? ""); onTriggered: Qt.openUrlExternally(win.note.source) }
                             Group { visible: !win.note.trashed }
                             Action { text: qsTr("Save as PDF…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("pdf") }
                             Action { text: qsTr("Save as HTML…"); name: "download"; visible: !win.note.trashed; onTriggered: win.exportNote("html") }
@@ -3185,6 +3230,19 @@ ApplicationWindow {
         footer: Options {
             ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: linkDialog.close() }
             ActionButton { kind: "filled"; text: qsTr("Insert"); onClicked: linkDialog.done() }
+        }
+    }
+    ModalDialog { // a browser's extension wants to be allowed
+        id: clipAsk
+        property bool allowed
+        title: qsTr("Allow the web clipper?")
+        closePolicy: Popup.NoAutoClose
+        onAboutToShow: allowed = false
+        onClosed: clipper.answer(allowed)
+        Label { width: parent.width; wrapMode: Text.Wrap; text: qsTr("An extension in your browser wants to save pages to Qroku. It will see the names of your notebooks and tags, not your notes. Allow it only if you have just opened the web clipper.") }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Refuse"); onClicked: clipAsk.close() }
+            ActionButton { kind: "filled"; text: qsTr("Allow"); onClicked: { clipAsk.allowed = true; clipAsk.close() } }
         }
     }
     ModalDialog {

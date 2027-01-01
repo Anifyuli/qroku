@@ -85,6 +85,9 @@ public:
 
     // Attachments. These return the new one's id, or "" on failure.
     Q_INVOKABLE QString addPicture(const QUrl &file);
+    QString keepPicture(const QByteArray &data, const QString &name); // "" if it is none that Qroku can show; failed() stays silent
+    // A note from the web, all at once. An unknown notebook means the first one. source: the page's address.
+    QString addClip(const QString &folderId, const QString &title, const QString &body, const QStringList &tags, const QString &source);
     Q_INVOKABLE QVariantMap addFile(const QUrl &file); // of any kind: {id, title, picture}; empty on failure
     Q_INVOKABLE QVariantMap attachment(const QString &id); // {title, safe: opening it cannot start a program}; empty if there is none
     Q_INVOKABLE bool openAttachment(const QString &id); // a copy, in the app for it

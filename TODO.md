@@ -138,4 +138,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 ## Not planned yet
 Plugins, OCR, AI chat, sharing and publishing. To be looked at again after stage 6.
 
-The web clipper comes first among them: Joplin's own extension talks to `127.0.0.1:41184`, so Qroku could answer there.
+## Web clipper
+- [x] Joplin's browser extension saves to Qroku: simplified or complete page, selection, screenshot, address; notebooks and tags
+- [ ] Complete page as HTML (becomes Markdown for now)
+- [ ] The rest of Joplin's Data API, for other programs

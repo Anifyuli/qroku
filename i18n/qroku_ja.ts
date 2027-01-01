@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ja" sourcelanguage="en">
 <context>
+    <name>Clipper</name>
+    <message>
+        <source>Screenshot</source>
+        <translation>スクリーンショット</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Search results</source>
@@ -200,6 +207,10 @@
         <translation>Qroku ではこの種類のリンクを開けません：%1</translation>
     </message>
     <message>
+        <source>Saved from the browser: %1</source>
+        <translation>ブラウザーから保存しました：%1</translation>
+    </message>
+    <message>
         <source>Notes and books</source>
         <translation>ノートと本</translation>
     </message>
@@ -254,6 +265,10 @@
     <message>
         <source>Faces</source>
         <translation>表情</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>すべて</translation>
     </message>
     <message>
         <source>None</source>
@@ -712,6 +727,54 @@
         <translation>オフにする</translation>
     </message>
     <message>
+        <source>Web clipper</source>
+        <translation>Webクリッパー</translation>
+    </message>
+    <message>
+        <source>Save web pages from the browser</source>
+        <translation>ブラウザーからWebページを保存</translation>
+    </message>
+    <message>
+        <source>With Joplin&apos;s own browser extension. Qroku has to be open or in the tray.</source>
+        <translation>Joplinのブラウザー拡張機能を使います。Qrokuを開いておくか、トレイに入れておく必要があります。</translation>
+    </message>
+    <message>
+        <source>Not working: other programs use all the addresses for it.</source>
+        <translation>動作していません：使えるアドレスがすべて他のプログラムに使われています。</translation>
+    </message>
+    <message>
+        <source>Another program is found first, most likely Joplin. Close it, or switch its web clipper off, and then switch this off and on.</source>
+        <translation>別のプログラム（おそらくJoplin）が先に見つかります。それを閉じるか、そのWebクリッパーをオフにしてから、この設定をオフにして再びオンにしてください。</translation>
+    </message>
+    <message>
+        <source>Ready. Open a page and click the extension in the browser.</source>
+        <translation>準備完了。ページを開き、ブラウザーで拡張機能をクリックしてください。</translation>
+    </message>
+    <message>
+        <source>The extension</source>
+        <translation>拡張機能</translation>
+    </message>
+    <message>
+        <source>“Joplin Web Clipper”, by the makers of Joplin. Qroku asks you when it connects for the first time.</source>
+        <translation>Joplinの開発元による「Joplin Web Clipper」です。初めて接続するときに、Qrokuが許可を求めます。</translation>
+    </message>
+    <message>
+        <source>Allowed browsers</source>
+        <translation>許可したブラウザー</translation>
+    </message>
+    <message>
+        <source>They can see the names of your notebooks and tags, and add notes.</source>
+        <translation>ノートブックとタグの名前を見て、ノートを追加できます。</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>解除</translation>
+    </message>
+    <message>
+        <source>Browsers have to ask again</source>
+        <translation>ブラウザーは再び許可を求めます</translation>
+    </message>
+    <message>
         <source>Export everything</source>
         <translation>すべてエクスポート</translation>
     </message>
@@ -1062,6 +1125,10 @@
     <message>
         <source>Delete</source>
         <translation>削除</translation>
+    </message>
+    <message>
+        <source>Open the web page</source>
+        <translation>Webページを開く</translation>
     </message>
     <message>
         <source>Edit the whiteboard</source>
@@ -1480,6 +1547,22 @@
         <translation>挿入</translation>
     </message>
     <message>
+        <source>Allow the web clipper?</source>
+        <translation>Webクリッパーを許可しますか？</translation>
+    </message>
+    <message>
+        <source>An extension in your browser wants to save pages to Qroku. It will see the names of your notebooks and tags, not your notes. Allow it only if you have just opened the web clipper.</source>
+        <translation>ブラウザーの拡張機能がQrokuにページを保存しようとしています。ノートブックとタグの名前は見えますが、ノートの内容は見えません。たった今Webクリッパーを開いた場合にのみ許可してください。</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>拒否</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>許可</translation>
+    </message>
+    <message>
         <source>Exporting…</source>
         <translation>エクスポート中…</translation>
     </message>
@@ -1851,6 +1934,10 @@
     <message>
         <source>Photo</source>
         <translation>写真</translation>
+    </message>
+    <message>
+        <source>Web clips</source>
+        <translation>Webクリップ</translation>
     </message>
     <message>
         <source>This file is too large.</source>

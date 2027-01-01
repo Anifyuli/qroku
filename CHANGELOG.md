@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Web clipper: save pages, selections and screenshots from Firefox or Chrome, with Joplin's own browser extension. Settings → Web clipper
+- A note from the web remembers its page: ⋮ → Open the web page
+
+### Fixed
+- The icon picker shows all icons at once; the subjects above it filter them
+- Importing long HTML files is many times faster, and links around headings or pictures stay whole
+
 ## 0.2.1 · 1 January 2027
 
 ### New

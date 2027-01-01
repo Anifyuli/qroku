@@ -3,6 +3,7 @@
 #   tests/robot/run.sh [round…]     all rounds without arguments; pictures and logs in build/robot/<round>
 # Needs kwin_wayland, dbus-run-session, rsync, python3-dbus, ninja and Qt's Test module. It never touches
 # your own notes: each round has its own folders.
+# Round 24 only when asked for: it needs Chrome, node, and EXTENSION=<Joplin's web clipper, unpacked> PAGES="<button>|<address> …".
 set -u
 R=$(cd "$(dirname "$0")" && pwd); P=$(cd "$R/../.." && pwd); B=$P/build/robot; T=$B/tree
 rounds=("$@"); [ $# = 0 ] && rounds=(1 6 7 10 11 12 14 15 16 20 21 23)
@@ -16,7 +17,7 @@ cmake -G Ninja -S "$T" -B "$T/build" -DROBOT="$R" -DCMAKE_BUILD_TYPE=RelWithDebI
 play() { # play <round>
     local i=$1 D=$B/$1 run; run=$(mktemp -d)
     rm -rf "$D"; mkdir -p "$D/data" "$D/shared"; echo "XDG_DOCUMENTS_DIR=\"$D\"" > "$D/data/user-dirs.dirs"
-    export PHASE=$i OUT=$D SHARED=$D/shared SRC=$R/in PICS=$R/files MD=$R/rich.md JEX=$P/tests/joplin.jex TOOL=$T/build/device \
+    export PHASE=$i OUT=$D SHARED=$D/shared SRC=$R/in PICS=$R/files MD=$R/rich.md JEX=$P/tests/joplin.jex TOOL=$T/build/device HERE=$R \
         LC_ALL=C.UTF-8 XDG_DATA_HOME=$D/data XDG_CONFIG_HOME=$D/data XDG_RUNTIME_DIR=$run QT_FORCE_STDERR_LOGGING=1
     case $i in
     1) # three days with the same notes

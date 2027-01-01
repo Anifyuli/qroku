@@ -523,7 +523,8 @@ QVariantMap Store::note(const QString &id)
     return {{"id", id}, {"title", q.value(0)}, {"body", q.value(1)}, {"folder", q.value(2)},
             {"created", QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong())},
             {"updated", QDateTime::fromMSecsSinceEpoch(q.value(4).toLongLong())},
-            {"todo", q.value(5).toBool()}, {"done", q.value(6).toLongLong() > 0}, {"trashed", q.value(7).toLongLong() > 0}, {"style", styleOf(q.value(8).toString())}, {"due", dueOf(q.value(8).toString())}};
+            {"todo", q.value(5).toBool()}, {"done", q.value(6).toLongLong() > 0}, {"trashed", q.value(7).toLongLong() > 0}, {"style", styleOf(q.value(8).toString())}, {"due", dueOf(q.value(8).toString())},
+            {"source", QJsonDocument::fromJson(q.value(8).toString().toUtf8()).object()["source_url"].toString()}}; // the web page it came from
 }
 
 QString Store::newFolder(const QString &title, const QString &parentId)
@@ -704,15 +705,39 @@ QString Store::addPicture(const QUrl &file)
     QFile in(path(file)); // Android: content://…
     if (!in.open(QIODevice::ReadOnly)) { emit failed(in.errorString()); return {}; }
     if (in.size() > 200 * 1024 * 1024) { emit failed(tr("This picture is too large.")); return {}; }
-    QByteArray data = in.readAll();
-    QBuffer b(&data);
+    const QString id = keepPicture(in.readAll(), file.isLocalFile() ? QFileInfo(in.fileName()).fileName() : QString());
+    if (id.isEmpty()) emit failed(tr("Qroku cannot read this kind of picture."));
+    return id;
+}
+
+QString Store::keepPicture(const QByteArray &data, const QString &name)
+{
+    QBuffer b;
+    b.setData(data);
     b.open(QIODevice::ReadOnly);
     QImageReader reader(&b); // by what is in it, not by its name
     const QString kind = QString::fromLatin1(reader.format());
-    if (!reader.canRead() || kind.isEmpty()) { emit failed(tr("Qroku cannot read this kind of picture.")); return {}; }
-    const QString name = QFileInfo(in.fileName()).fileName();
+    if (!reader.canRead() || kind.isEmpty()) return {};
     const auto mime = QMimeDatabase().mimeTypeForData(data);
-    return attach(data, name.isEmpty() || !file.isLocalFile() ? tr("Photo") + '.' + mime.preferredSuffix() : name, mime.name(), mime.preferredSuffix().isEmpty() ? kind : mime.preferredSuffix());
+    return attach(data, name.isEmpty() ? tr("Photo") + '.' + mime.preferredSuffix() : name, mime.name(), mime.preferredSuffix().isEmpty() ? kind : mime.preferredSuffix());
+}
+
+QString Store::addClip(const QString &folderId, const QString &title, const QString &body, const QStringList &tags, const QString &source)
+{
+    const QString id = newId();
+    const qint64 t = now();
+    const bool ok = transaction([&] {
+        QString folder;
+        if (auto q = query("SELECT id FROM folders WHERE id = ? AND deleted_time = 0", {folderId}); q.next()) folder = q.value(0).toString();
+        else if (const auto all = folders(); !all.isEmpty()) folder = all[0].toMap()["id"].toString();
+        else if (folder = newFolder(tr("Web clips")); folder.isEmpty()) return false;
+        const QString extra = source.isEmpty() ? "{}" : QString::fromUtf8(QJsonDocument(QJsonObject{{"source_url", source}}).toJson(QJsonDocument::Compact));
+        return write("INSERT INTO notes (id, parent_id, title, body, created_time, updated_time, user_created_time, user_updated_time, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", {id, folder, title, body, t, t, t, t, extra})
+            && setTags(id, tags);
+    });
+    if (!ok) return {};
+    emit changed();
+    return id;
 }
 
 QVariantMap Store::addFile(const QUrl &file)

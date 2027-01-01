@@ -3,6 +3,7 @@
 #pragma once
 #include "joplin.h"
 #include <QList>
+#include <QUrl>
 
 namespace Joplin {
 struct Foreign {
@@ -15,5 +16,5 @@ Foreign readForeign(const QString &path, const std::function<QString(const QStri
 
 // media(tag, attributes) gives the Markdown for Evernote's <en-media> and for <img>.
 using Media = std::function<QString(const QString &tag, const QHash<QString, QString> &attributes)>;
-QString htmlToMarkdown(const QString &html, const Media &media = {}, QString *title = nullptr);
+QString htmlToMarkdown(const QString &html, const Media &media = {}, QString *title = nullptr, const QUrl &base = {}); // base: what links in it are relative to
 }

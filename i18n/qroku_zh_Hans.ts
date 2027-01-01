@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
+    <name>Clipper</name>
+    <message>
+        <source>Screenshot</source>
+        <translation>屏幕截图</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Search results</source>
@@ -192,6 +199,10 @@
         <translation>Qroku 无法打开此类链接：%1</translation>
     </message>
     <message>
+        <source>Saved from the browser: %1</source>
+        <translation>已从浏览器保存：%1</translation>
+    </message>
+    <message>
         <source>Notes and books</source>
         <translation>笔记与书籍</translation>
     </message>
@@ -246,6 +257,10 @@
     <message>
         <source>Faces</source>
         <translation>表情</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
     </message>
     <message>
         <source>None</source>
@@ -720,6 +735,54 @@
         <translation>关闭</translation>
     </message>
     <message>
+        <source>Web clipper</source>
+        <translation>网页剪藏</translation>
+    </message>
+    <message>
+        <source>Save web pages from the browser</source>
+        <translation>从浏览器保存网页</translation>
+    </message>
+    <message>
+        <source>With Joplin&apos;s own browser extension. Qroku has to be open or in the tray.</source>
+        <translation>使用 Joplin 的浏览器扩展。Qroku 需要处于打开状态或在托盘中。</translation>
+    </message>
+    <message>
+        <source>Not working: other programs use all the addresses for it.</source>
+        <translation>无法工作：所有可用地址都被其他程序占用。</translation>
+    </message>
+    <message>
+        <source>Another program is found first, most likely Joplin. Close it, or switch its web clipper off, and then switch this off and on.</source>
+        <translation>会先找到另一个程序，很可能是 Joplin。请关闭它或停用它的网页剪藏，然后将此选项关闭再打开。</translation>
+    </message>
+    <message>
+        <source>Ready. Open a page and click the extension in the browser.</source>
+        <translation>已就绪。打开网页，然后在浏览器中点击该扩展。</translation>
+    </message>
+    <message>
+        <source>The extension</source>
+        <translation>扩展</translation>
+    </message>
+    <message>
+        <source>“Joplin Web Clipper”, by the makers of Joplin. Qroku asks you when it connects for the first time.</source>
+        <translation>“Joplin Web Clipper”，由 Joplin 的开发者制作。首次连接时，Qroku 会征求您的同意。</translation>
+    </message>
+    <message>
+        <source>Allowed browsers</source>
+        <translation>已允许的浏览器</translation>
+    </message>
+    <message>
+        <source>They can see the names of your notebooks and tags, and add notes.</source>
+        <translation>它们可以看到您的笔记本和标签名称，并添加笔记。</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>清除</translation>
+    </message>
+    <message>
+        <source>Browsers have to ask again</source>
+        <translation>浏览器需要重新请求许可</translation>
+    </message>
+    <message>
         <source>Export everything</source>
         <translation>全部导出</translation>
     </message>
@@ -1070,6 +1133,10 @@
     <message>
         <source>Delete</source>
         <translation>删除</translation>
+    </message>
+    <message>
+        <source>Open the web page</source>
+        <translation>打开网页</translation>
     </message>
     <message>
         <source>Edit the whiteboard</source>
@@ -1588,6 +1655,22 @@
         <translation>应用</translation>
     </message>
     <message>
+        <source>Allow the web clipper?</source>
+        <translation>允许网页剪藏吗？</translation>
+    </message>
+    <message>
+        <source>An extension in your browser wants to save pages to Qroku. It will see the names of your notebooks and tags, not your notes. Allow it only if you have just opened the web clipper.</source>
+        <translation>浏览器中的一个扩展想将网页保存到 Qroku。它能看到您的笔记本和标签名称，但看不到笔记内容。仅当您刚刚打开了网页剪藏时才允许。</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>拒绝</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>允许</translation>
+    </message>
+    <message>
         <source>Sign in to %1</source>
         <translation>登录 %1</translation>
     </message>
@@ -1851,6 +1934,10 @@
     <message>
         <source>Photo</source>
         <translation>照片</translation>
+    </message>
+    <message>
+        <source>Web clips</source>
+        <translation>网页剪藏</translation>
     </message>
     <message>
         <source>This file is too large.</source>

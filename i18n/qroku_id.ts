@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="id" sourcelanguage="en">
 <context>
+    <name>Clipper</name>
+    <message>
+        <source>Screenshot</source>
+        <translation>Tangkapan layar</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Search results</source>
@@ -388,6 +395,10 @@
         <translation>Tujuan tautan ini tidak ada di sini</translation>
     </message>
     <message>
+        <source>Saved from the browser: %1</source>
+        <translation>Disimpan dari browser: %1</translation>
+    </message>
+    <message>
         <source>Notes and books</source>
         <translation>Catatan dan buku</translation>
     </message>
@@ -442,6 +453,10 @@
     <message>
         <source>Faces</source>
         <translation>Ekspresi</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Semua</translation>
     </message>
     <message>
         <source>Reset icon</source>
@@ -672,6 +687,54 @@
         <translation>Matikan</translation>
     </message>
     <message>
+        <source>Web clipper</source>
+        <translation>Web clipper</translation>
+    </message>
+    <message>
+        <source>Save web pages from the browser</source>
+        <translation>Simpan halaman web dari browser</translation>
+    </message>
+    <message>
+        <source>With Joplin&apos;s own browser extension. Qroku has to be open or in the tray.</source>
+        <translation>Dengan ekstensi browser milik Joplin. Qroku harus terbuka atau ada di tray.</translation>
+    </message>
+    <message>
+        <source>Not working: other programs use all the addresses for it.</source>
+        <translation>Tidak berjalan: semua alamatnya dipakai program lain.</translation>
+    </message>
+    <message>
+        <source>Another program is found first, most likely Joplin. Close it, or switch its web clipper off, and then switch this off and on.</source>
+        <translation>Program lain ditemukan lebih dulu, kemungkinan besar Joplin. Tutup programnya atau matikan web clipper-nya, lalu matikan dan nyalakan lagi pilihan ini.</translation>
+    </message>
+    <message>
+        <source>Ready. Open a page and click the extension in the browser.</source>
+        <translation>Siap. Buka sebuah halaman, lalu klik ekstensinya di browser.</translation>
+    </message>
+    <message>
+        <source>The extension</source>
+        <translation>Ekstensinya</translation>
+    </message>
+    <message>
+        <source>“Joplin Web Clipper”, by the makers of Joplin. Qroku asks you when it connects for the first time.</source>
+        <translation>“Joplin Web Clipper”, buatan pengembang Joplin. Qroku meminta izinmu saat ekstensi pertama kali terhubung.</translation>
+    </message>
+    <message>
+        <source>Allowed browsers</source>
+        <translation>Browser yang diizinkan</translation>
+    </message>
+    <message>
+        <source>They can see the names of your notebooks and tags, and add notes.</source>
+        <translation>Bisa melihat nama buku catatan dan tagmu, serta menambahkan catatan.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Lupakan</translation>
+    </message>
+    <message>
+        <source>Browsers have to ask again</source>
+        <translation>Browser harus meminta izin lagi</translation>
+    </message>
+    <message>
         <source>Import and export</source>
         <translation>Impor dan ekspor</translation>
     </message>
@@ -874,6 +937,22 @@
     <message>
         <source>Apply</source>
         <translation>Terapkan</translation>
+    </message>
+    <message>
+        <source>Allow the web clipper?</source>
+        <translation>Izinkan web clipper?</translation>
+    </message>
+    <message>
+        <source>An extension in your browser wants to save pages to Qroku. It will see the names of your notebooks and tags, not your notes. Allow it only if you have just opened the web clipper.</source>
+        <translation>Sebuah ekstensi di browsermu ingin menyimpan halaman ke Qroku. Ekstensi itu akan melihat nama buku catatan dan tagmu, bukan isi catatanmu. Izinkan hanya jika kamu baru saja membuka web clipper.</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Tolak</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Izinkan</translation>
     </message>
     <message>
         <source>Sign in to %1</source>
@@ -1524,6 +1603,10 @@
         <translation>Riwayat…</translation>
     </message>
     <message>
+        <source>Open the web page</source>
+        <translation>Buka halaman webnya</translation>
+    </message>
+    <message>
         <source>Underline</source>
         <translation>Garis bawah</translation>
     </message>
@@ -1851,6 +1934,10 @@
     <message>
         <source>Photo</source>
         <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Web clips</source>
+        <translation>Klip web</translation>
     </message>
     <message>
         <source>This file is too large.</source>
