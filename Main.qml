@@ -1986,7 +1986,7 @@ ApplicationWindow {
                     TextField {
                         id: titleField
                         Layout.fillWidth: true
-                        font.pixelSize: win.sp(20)
+                        font.pixelSize: win.sp(win.narrow ? 16 : 18)
                         font.weight: Font.Medium
                         leftPadding: 8
                         background: Item {}
