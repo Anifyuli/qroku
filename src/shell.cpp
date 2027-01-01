@@ -36,6 +36,9 @@ Shell::~Shell() = default;
 bool Shell::eventFilter(QObject *o, QEvent *e)
 {
     if (o == qApp && e->type() == QEvent::ApplicationFontChange) emit changed();
+#ifdef Q_OS_MACOS
+    if (o == qApp && e->type() == QEvent::ApplicationActivate) emit showRequested(); // a click on the Dock, with the window closed
+#endif
     return QObject::eventFilter(o, e);
 }
 
@@ -104,7 +107,7 @@ QVariantList Shell::files(const QString &folder, const QStringList &patterns, bo
 
 bool Shell::exists(const QString &path) const { return QFile::exists(path); }
 
-QString Shell::notesFolder() const { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation); }
+QString Shell::notesFolder() const { return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation); }
 
 QVariantList Shell::techStack() const
 {
@@ -182,7 +185,7 @@ void Shell::updateTray()
 #endif
 
 #ifdef Q_OS_ANDROID
-static QString photoFile() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/camera.jpg"; }
+static QString photoFile() { return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/camera.jpg"; }
 
 bool Shell::takePhoto()
 {

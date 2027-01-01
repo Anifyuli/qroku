@@ -1405,7 +1405,7 @@ ApplicationWindow {
                                 }
                                 SettingRow {
                                     title: qsTr("File chooser")
-                                    visible: Qt.platform.os !== "android"
+                                    visible: Qt.platform.os !== "android" && Qt.platform.os !== "windows" // Qroku's own knows no drive letters
                                     subtitle: look.fileChooser === "qroku" ? qsTr("Qroku's own dialog, matching the app's look.") : qsTr("Your desktop's own dialog.")
                                     Segmented {
                                         options: [qsTr("System"), "Qroku"]

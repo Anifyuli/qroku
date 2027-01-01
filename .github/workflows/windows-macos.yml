@@ -1,0 +1,132 @@
+name: Windows and macOS
+
+# Neither is signed: that takes a paid certificate (Windows) and a paid Apple Developer account.
+# Windows then shows SmartScreen's warning, and macOS wants to be told in its settings to open Qroku.
+on:
+  push:
+    branches: [windows-macos]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          cache: true
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOPENSSL_ROOT_DIR=C:/Program Files/OpenSSL"
+          cmake --build build
+
+      - name: Test
+        run: |
+          $env:PATH += ";C:\Program Files\OpenSSL\bin"
+          ctest --test-dir build --output-on-failure --timeout 120 -j 2
+
+      - name: Package
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { git rev-parse --short HEAD }
+          mkdir dist | Out-Null
+          copy build/qroku.exe, LICENSE dist
+          windeployqt --release --qmldir . --no-compiler-runtime --no-opengl-sw dist/qroku.exe
+          Get-ChildItem dist/sqldrivers -Exclude qsqlite.dll | Remove-Item # the others want databases that are not here
+          copy "C:\Program Files\OpenSSL\bin\libcrypto-3-x64.dll" dist # connections use Windows' own TLS
+          copy "$env:VCToolsRedistDir\x64\Microsoft.VC143.CRT\*.dll" dist
+          iscc /Qp "/DVersion=$version" packaging\windows\qroku.iss
+
+      - name: Installs and opens
+        run: |
+          Start-Process -Wait (Get-Item Qroku_Calmnote-*-setup.exe) "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /LOG=setup.log"
+          $env:PATH = "C:\Windows\System32;C:\Windows" # only what it brought along
+          $app = Start-Process -PassThru "$env:LOCALAPPDATA\Programs\Qroku Calmnote\qroku.exe"
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $shot = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
+          $shot.Save("$PWD\windows.png")
+          if ($app.HasExited) { throw "it closed again: $($app.ExitCode)" }
+          if (!(Test-Path "$env:LOCALAPPDATA\Qroku\Calmnote\qroku.sqlite")) { throw "no notes" }
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qroku-windows
+          path: |
+            Qroku_Calmnote-*-setup.exe
+            windows.png
+            setup.log
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          cache: true
+
+      - uses: actions/cache@v4
+        with:
+          path: build/openssl
+          key: openssl-macos-${{ hashFiles('openssl-android.sh', 'openssl-macos.sh') }}
+
+      - name: Build
+        run: |
+          [ -f build/openssl/macos/lib/libcrypto.a ] || ./openssl-macos.sh
+          cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DOPENSSL_ROOT_DIR="$PWD/build/openssl/macos" -DOPENSSL_USE_STATIC_LIBS=ON
+          cmake --build out
+
+      - name: Test
+        run: ctest --test-dir out --output-on-failure --timeout 120 -j 3
+
+      - name: Package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || version="$(git rev-parse --short HEAD)"
+          # Only SQLite is used; the other database plugins want libraries that are not here.
+          find "$QT_ROOT_DIR/plugins/sqldrivers" -name '*.dylib' ! -name 'libqsqlite*' -delete
+          mkdir dmg; cp -R "out/Qroku Calmnote.app" dmg/
+          macdeployqt "dmg/Qroku Calmnote.app" -qmldir="$PWD"
+          codesign --verify --deep --strict "dmg/Qroku Calmnote.app"
+          lipo -archs "dmg/Qroku Calmnote.app/Contents/MacOS/Qroku Calmnote"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Qroku Calmnote" -srcfolder dmg -format UDZO "Qroku_Calmnote-$version-macos.dmg"
+
+      - name: Opens
+        run: |
+          hdiutil attach Qroku_Calmnote-*.dmg
+          cp -R "/Volumes/Qroku Calmnote/Qroku Calmnote.app" /Applications/
+          mv "$QT_ROOT_DIR" "$QT_ROOT_DIR.away" # only what it brought along
+          open "/Applications/Qroku Calmnote.app"
+          sleep 20
+          screencapture -x macos.png
+          pgrep -fl "Qroku Calmnote"
+          [ -f "$HOME/Library/Application Support/Qroku/Calmnote/qroku.sqlite" ]
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qroku-macos
+          path: |
+            Qroku_Calmnote-*.dmg
+            macos.png

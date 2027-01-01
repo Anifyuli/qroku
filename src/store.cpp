@@ -724,6 +724,10 @@ QString Store::fileOf(const QString &id, QString *title)
     const QString ext = q.value(0).toString(), file = files() + '/' + (ext.isEmpty() ? id : id + '.' + ext);
     if (title) {
         *title = QFileInfo(q.value(1).toString().replace('\\', '/')).fileName(); // no way out of a folder
+#ifdef Q_OS_WIN
+        static const QRegularExpression bad(R"re([\x00-\x1f<>:"|?*]|[. ]+\z)re"); // not allowed, or another file than it looks like
+        title->replace(bad, "_");
+#endif
         if (title->isEmpty() || title->startsWith('.')) *title = QFileInfo(file).fileName();
         else if (QFileInfo(*title).suffix().isEmpty() && !ext.isEmpty()) *title += '.' + ext;
     }

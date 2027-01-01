@@ -2,6 +2,7 @@
 #include "richtext.h"
 #include "shell.h"
 #include "store.h"
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -33,14 +34,18 @@ int main(int argc, char *argv[])
     app.setApplicationDisplayName("Qroku Calmnote");
     app.setWindowIcon(QIcon::fromTheme("qroku", QIcon(":/qt/qml/Qroku/data/qroku.svg")));
 
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     QDir().mkpath(dir);
 
 #ifndef Q_OS_ANDROID
     // One window per collection: two editors on one note would overwrite each other.
     // The socket sits next to the notes, in a folder only this user can reach.
     QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+#ifdef Q_OS_WIN
+    const QString socket = "qroku-" + QCryptographicHash::hash(dir.toUtf8(), QCryptographicHash::Sha256).toHex().left(32); // a pipe's name, not a file
+#else
     const QString socket = dir + "/qroku.sock";
+#endif
     {
         QLocalSocket s;
         s.connectToServer(socket);

@@ -46,12 +46,30 @@ if(ANDROID)
 endif()
 
 target_link_libraries(qroku PRIVATE Qt6::Widgets OpenSSL::Crypto)
+if(WIN32)
+    enable_language(RC)
+    target_sources(qroku PRIVATE packaging/windows/qroku.rc)
+    set_target_properties(qroku PROPERTIES WIN32_EXECUTABLE ON) # no console window
+elseif(APPLE)
+    set(ICNS ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/qroku.icns)
+    target_sources(qroku PRIVATE ${ICNS})
+    set_source_files_properties(${ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(qroku PROPERTIES
+        MACOSX_BUNDLE ON
+        OUTPUT_NAME "Qroku Calmnote"
+        MACOSX_BUNDLE_BUNDLE_NAME "Qroku Calmnote"
+        MACOSX_BUNDLE_GUI_IDENTIFIER io.github.anifyuli.qroku
+        MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+        MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+        MACOSX_BUNDLE_ICON_FILE qroku.icns)
+else()
 include(GNUInstallDirs)
 install(TARGETS qroku)
 install(FILES data/qroku.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/io.github.anifyuli.qroku.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES data/qroku.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES data/icons/qroku-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
+endif()
 
 enable_testing()
 # What the tests share, compiled once. The app compiles its own: its QML module and translations need the sources.
