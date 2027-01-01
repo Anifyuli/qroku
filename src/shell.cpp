@@ -112,13 +112,15 @@ QString Shell::notesFolder() const { return QStandardPaths::writableLocation(QSt
 QVariantList Shell::techStack() const
 {
     const auto item = [](const QString &name, const QString &version) { return QVariantMap{{"name", name}, {"version", version}}; };
-    const QString built = QT_VERSION_STR;
+    const QString built = QT_VERSION_STR, tls = QSslSocket::sslLibraryVersionString(); // Windows and macOS have their own
 #ifdef __clang__
     const QString compiler = QString("Clang %1.%2").arg(__clang_major__).arg(__clang_minor__);
+#elif defined(_MSC_VER)
+    const QString compiler = QString("MSVC %1.%2").arg(_MSC_VER / 100).arg(_MSC_VER % 100);
 #else
     const QString compiler = QString("GCC %1.%2").arg(__GNUC__).arg(__GNUC_MINOR__);
 #endif
-    return {item("Qt", qVersion() == built ? built : QString("%1 (built with %2)").arg(qVersion(), built)), item("OpenSSL", QSslSocket::sslLibraryVersionString()), item("C++", compiler),
+    return {item("Qt", qVersion() == built ? built : QString("%1 (built with %2)").arg(qVersion(), built)), item(tls.startsWith("OpenSSL") ? "OpenSSL" : "TLS", tls), item("C++", compiler),
             item("System", QSysInfo::prettyProductName() + " · " + QSysInfo::kernelType() + ' ' + QSysInfo::kernelVersion() + " · " + QSysInfo::currentCpuArchitecture())};
 }
 
