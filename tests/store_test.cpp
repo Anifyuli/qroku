@@ -555,6 +555,8 @@ static void testForeign()
     put(vault + "/sub/deep/page.html", "<html><head><title>Page</title></head><body><p>hi <img src='../../pics/a b.png' alt=pic></p></body></html>");
     put(vault + "/list.txt", "\xEF\xBB\xBF" "plain ünï");
     auto r = Joplin::importNotes(vault, db, files, "Imported");
+    qInfo("vault: \"%s\" notes %d folders %d tags %d resources %d missing %d", qPrintable(r.error), int(r.notes), int(r.folders), int(r.tags), int(r.resources), int(r.missing));
+    for (const auto &n : s.notes("all", "", "title")) qInfo("  %s", qPrintable(n.toMap()["title"].toString()));
     assert(r.error.isEmpty() && r.notes == 4 && r.folders == 3 && r.tags == 2 && r.resources == 1 && r.missing == 0);
     const auto alpha = s.note(s.notes("all", "\"Alpha: one\"", "title").value(0).toMap()["id"].toString());
     const QString beta = s.notes("all", "next", "title").value(0).toMap()["id"].toString(), pic = QDir(files).entryList(QDir::Files).value(0).left(32);

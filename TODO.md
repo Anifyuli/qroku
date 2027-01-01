@@ -113,6 +113,9 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Monospace and a background for code in the preview
 - [x] All text syntax of [markdown.org](https://markdown.org/): highlight, sub- and superscript, footnotes, callouts, definition lists, abbreviations, heading ids, `[TOC]`, emoji codes, front matter, `<details>`, HTML inline tags
 - [ ] To-do alarms (desktop and Android notifications)
+- [ ] Select several notes: move, tag, delete or export them at once
+- [ ] Edit a note in another editor
+- [ ] Profiles: separate collections
 - [x] Links between notes, and backlinks
 - [ ] Formulas set properly (now one line of text: Greek, fractions, roots, raised and lowered parts)
 - [ ] Diagrams: Mermaid, PlantUML, Graphviz, Vega-Lite (now shown as their source)
@@ -122,10 +125,15 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 ## Stage 7: release
 - [x] System tray icon on the desktop
 - [x] Adaptive Android icon
-- [ ] A signed APK
+- [x] A signed APK
 - [x] Japanese and Chinese, like Suzune and Koemori
-- [ ] Packages: Flatpak, AppImage, Copr, OBS, Arch, Debian; AppStream metainfo
-- [ ] CI on GitHub Actions
+- [x] Packages: AppImage, Copr, OBS (openSUSE, Debian, Ubuntu), Arch; AppStream metainfo
+- [ ] Flatpak: in review at FlatPark
+- [x] CI on GitHub Actions
+- [ ] Windows and macOS: an installer and a disk image, unsigned (branch `windows-macos`)
+- [ ] iOS (branch `ios`)
 
 ## Not planned yet
-Plugins, web clipper, OCR, AI chat, sharing and publishing. To be looked at again after stage 6.
+Plugins, OCR, AI chat, sharing and publishing. To be looked at again after stage 6.
+
+The web clipper comes first among them: Joplin's own extension talks to `127.0.0.1:41184`, so Qroku could answer there.
