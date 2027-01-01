@@ -1,0 +1,33 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: qroku
+Source: https://github.com/Anifyuli/qroku
+
+Files: *
+Copyright: 2026-2027 Anifyuli
+License: GPL-3.0-or-later
+ On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: data/icons/*
+Copyright: Google LLC
+License: Apache-2.0
+ On Debian systems, the full text is in /usr/share/common-licenses/Apache-2.0.
+
+Files: data/icons/github.svg
+Copyright: GitHub Inc.
+License: MIT
+ See data/icons/LICENSE.md.
+
+Files: data/icons/qroku-symbolic.svg
+Copyright: 2026 Anifyuli
+License: GPL-3.0-or-later
+ On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: data/emoji/*
+Copyright: Microsoft Corporation
+License: MIT
+ See data/emoji/LICENSE.md.
+
+Files: data/fonts/*
+Copyright: 2011 The Roboto Project Authors
+License: OFL-1.1
+ See data/fonts/OFL.txt.

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(qroku-calmnote VERSION 0.1.0 LANGUAGES CXX)
+project(qroku-calmnote VERSION 0.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,7 +33,7 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
-        QT_ANDROID_VERSION_CODE 100) # raise with every release: 0.1.0 = 100, 0.2.0 = 200
+        QT_ANDROID_VERSION_CODE 101) # raise with every release: 0.1.1 = 101, 0.2.0 = 200
     # For the connections to the sync targets, and for encryption.
     set(OPENSSL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build/openssl/${CMAKE_ANDROID_ARCH_ABI})
     if(NOT EXISTS ${OPENSSL_DIR}/include)
@@ -54,33 +54,15 @@ install(FILES data/qroku.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/
 install(FILES data/icons/qroku-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
 
 enable_testing()
-add_executable(store_test tests/store_test.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp)
+# What the tests share, compiled once. The app compiles its own: its QML module and translations need the sources.
+add_library(core STATIC EXCLUDE_FROM_ALL src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp src/richtext.cpp)
+target_link_libraries(core PUBLIC Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto)
+foreach(test store_test rich_test onedrive_test webdav_test joplinserver_test s3_test)
+    add_executable(${test} tests/${test}.cpp)
+    target_link_libraries(${test} PRIVATE core)
+    target_compile_definitions(${test} PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    target_compile_options(${test} PRIVATE -UNDEBUG) # the tests are asserts: keep them in Release builds too
+    add_test(NAME ${test} COMMAND ${test})
+endforeach()
 qt_add_resources(store_test emoji PREFIX /qt/qml/Qroku FILES data/emoji/shortcodes.tsv)
-target_compile_definitions(store_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(store_test PRIVATE Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto)
-target_compile_options(store_test PRIVATE -UNDEBUG) # the test is asserts: keep them in Release builds too
-add_test(NAME store_test COMMAND store_test)
-add_executable(rich_test tests/rich_test.cpp src/richtext.cpp src/markdown.cpp src/lists.cpp src/render.cpp)
-target_link_libraries(rich_test PRIVATE Qt6::Quick)
-add_test(NAME rich_test COMMAND rich_test)
-add_executable(onedrive_test tests/onedrive_test.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp)
-target_compile_definitions(onedrive_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(onedrive_test PRIVATE Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto)
-target_compile_options(onedrive_test PRIVATE -UNDEBUG)
-add_test(NAME onedrive_test COMMAND onedrive_test)
-add_executable(webdav_test tests/webdav_test.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp)
-target_compile_definitions(webdav_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(webdav_test PRIVATE Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto)
-target_compile_options(webdav_test PRIVATE -UNDEBUG)
-add_test(NAME webdav_test COMMAND webdav_test)
-add_executable(joplinserver_test tests/joplinserver_test.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp)
-target_compile_definitions(joplinserver_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(joplinserver_test PRIVATE Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto)
-target_compile_options(joplinserver_test PRIVATE -UNDEBUG)
-add_test(NAME joplinserver_test COMMAND joplinserver_test)
-add_executable(s3_test tests/s3_test.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp)
-target_compile_definitions(s3_test PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-target_link_libraries(s3_test PRIVATE Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto)
-target_compile_options(s3_test PRIVATE -UNDEBUG)
-add_test(NAME s3_test COMMAND s3_test)
 set_tests_properties(store_test rich_test onedrive_test webdav_test joplinserver_test s3_test PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

@@ -82,22 +82,84 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 - Synchronising with Dropbox
 - Synchronising on Android while the app is not open
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
-- Packages for each distro, a signed APK, and an iOS version ([status](#-install))
+- An iOS version ([status](#iphone-and-ipad))
 
 The whole plan is in [TODO.md](TODO.md).
 
 ## 📦 Install
 
-| Your device | Package | Status |
-| --- | --- | --- |
-| 🐧 **Linux** (x86_64) | AppImage on [Releases](https://github.com/Anifyuli/qroku/releases/latest) | ✅ Ready |
-| 🤖 **Android** 9 and newer | none yet: [build the APK](#-build) yourself | 🛠️ Works; the APK follows once it has its permanent signing key |
-| 🍎 **iPhone and iPad** | none yet | 🧪 In preparation, see [below](#iphone-and-ipad) |
-| Windows, macOS | none | ❌ Not planned yet |
+| Your system | Get it from | Updates by itself |
+| --- | --- | :---: |
+| 🎩 [Fedora 43+](#fedora-43) | Copr | ✅ |
+| 🦎 [openSUSE Tumbleweed, Slowroll](#opensuse-tumbleweed) | OBS | ✅ |
+| 🍥 [Debian testing, Ubuntu 26.04+](#debian-testing-and-ubuntu-2604) | OBS | ✅ |
+| 🏔️ [Arch Linux](#arch-linux) | Package on Releases | ❌ |
+| 🧩 [Flatpak](#flatpak) | FlatPark | ✅ |
+| 📦 [Any other distro](#any-other-distro-appimage), Debian 13 too | AppImage | ❌ |
+| 🤖 [Android 9+](#android) | APK on Releases | ❌ |
+| 🍎 [iPhone and iPad](#iphone-and-ipad) | none yet, in preparation | |
 
-### Linux: AppImage
+Windows and macOS are not planned yet. Computers need a 64-bit Intel or AMD processor; Fedora's packages are for ARM too.
 
-It runs on Debian 12, Ubuntu 22.04, Fedora and most distros from 2022 on, and needs no root.
+### Fedora 43+
+
+```console
+$ sudo dnf copr enable anifyuliansyah/qroku
+$ sudo dnf install qroku
+```
+
+### openSUSE Tumbleweed
+
+```console
+$ sudo zypper addrepo https://download.opensuse.org/repositories/home:shukaku/openSUSE_Tumbleweed/home:shukaku.repo
+$ sudo zypper refresh
+$ sudo zypper install qroku
+```
+
+On **Slowroll**, use `openSUSE_Slowroll` in place of `openSUSE_Tumbleweed`.
+`zypper refresh` asks you once to trust the repository key: answer `a` (always).
+
+### Debian testing and Ubuntu 26.04+
+
+`REPO` is `xUbuntu_26.04`, `xUbuntu_26.10`, `Debian_Testing` or `Debian_Unstable`. Put yours in the first line:
+
+```console
+$ REPO=xUbuntu_26.04
+$ sudo mkdir -p /etc/apt/keyrings
+$ curl -fsSL "https://download.opensuse.org/repositories/home:/shukaku/$REPO/Release.key" | sudo gpg --dearmor -o /etc/apt/keyrings/home_shukaku.gpg
+$ echo "deb [signed-by=/etc/apt/keyrings/home_shukaku.gpg] https://download.opensuse.org/repositories/home:/shukaku/$REPO/ /" | sudo tee /etc/apt/sources.list.d/home_shukaku.list
+$ sudo apt update
+$ sudo apt install qroku
+```
+
+Debian 13 and Ubuntu 24.04 have a Qt that is too old for Qroku (it needs 6.9): use the [AppImage](#any-other-distro-appimage) or the [Flatpak](#flatpak) there.
+
+### Arch Linux
+
+Qroku isn't on the AUR. Download the `.pkg.tar.zst` from
+[Releases](https://github.com/Anifyuli/qroku/releases/latest), then:
+
+```console
+$ sudo pacman -U ./qroku-*-x86_64.pkg.tar.zst
+```
+
+Or put the `PKGBUILD` from the same page in an empty folder and run `makepkg -si` there (not as root).
+
+### Flatpak
+
+From [FlatPark](https://flatpark.org), a Flatpak repository that repackages the AppImage:
+
+```console
+$ flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+$ flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+$ flatpak install flatpark io.github.anifyuli.qroku
+```
+
+It keeps its notes in its own folder, `~/.var/app/io.github.anifyuli.qroku`: notes of a Qroku you installed another way do not show up by themselves.
+
+### Any other distro: AppImage
+
+It runs on Debian 12, Ubuntu 22.04 and most distros from 2022 on, and needs no root.
 Download it from [Releases](https://github.com/Anifyuli/qroku/releases/latest), then:
 
 ```console
@@ -106,6 +168,14 @@ $ ./Qroku_Calmnote-*-x86_64.AppImage
 ```
 
 It does not update by itself. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can do it, and fetches only what changed.
+
+### Android
+
+Download the `.apk` from [Releases](https://github.com/Anifyuli/qroku/releases/latest) on a phone with Android 9 or newer and open it.
+Android asks once whether your browser may install apps. A new version installs over the old one and keeps your notes.
+
+Every APK is signed with the same certificate. Its SHA-256 is
+`f77193154c8e0a1e7fc7cad758c51155004f05c9173bc936f14c5082a68a4fee`; `apksigner verify --print-certs` shows it.
 
 ### iPhone and iPad
 

@@ -1,4 +1,4 @@
-name: AppImage
+name: Release
 
 on:
   push:
@@ -90,3 +90,74 @@ jobs:
         with:
           name: Qroku Calmnote ${{ github.ref_name }}
           files: "Qroku_Calmnote-*.AppImage*"
+
+  arch:
+    # The AUR takes no new accounts, so the package and its PKGBUILD go with the release.
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          pacman -Syu --noconfirm --needed pacman-contrib
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/builder
+          install -d -o builder out
+          install -o builder packaging/arch/PKGBUILD out/
+          cd out
+          grep -qx "pkgver=${GITHUB_REF_NAME#v}" PKGBUILD
+          runuser -u builder -- updpkgsums
+          runuser -u builder -- makepkg --syncdeps --noconfirm
+          pacman -U --noconfirm qroku-*.pkg.tar.zst
+          code=0; QT_QPA_PLATFORM=offscreen timeout 10 qroku || code=$?
+          [ $code = 124 ] # open until the time was up
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Qroku Calmnote ${{ github.ref_name }}
+          files: |
+            out/qroku-*.pkg.tar.zst
+            out/PKGBUILD
+
+  flatpark:
+    # Tells FlatPark about the release, so its users get it within minutes. Needs no
+    # secret; until the app is listed there it is refused, which changes nothing here.
+    needs: appimage
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions: {}
+    steps:
+      - uses: flatpark/publish-action@v1
+        with:
+          app-id: io.github.anifyuli.qroku
+          tag: ${{ github.ref_name }}
+
+  obs:
+    # Sends the release to OBS (openSUSE, Debian, Ubuntu packages). Credentials come
+    # from the "obs" environment: OBS_USER (variable or secret) and OBS_PASSWORD
+    # (secret). Without them the job does nothing; upload by hand with
+    # packaging/obs-upload.sh.
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: obs
+    env:
+      OBS_USER: ${{ vars.OBS_USER || secrets.OBS_USER }}
+      OBS_PASSWORD: ${{ secrets.OBS_PASSWORD }}
+    steps:
+      - if: env.OBS_USER != '' && env.OBS_PASSWORD != ''
+        uses: actions/checkout@v4
+      - if: env.OBS_USER != '' && env.OBS_PASSWORD != ''
+        run: |
+          pipx install osc
+          mkdir -p ~/.config/osc
+          cat > ~/.config/osc/oscrc <<RC
+          [general]
+          apiurl = https://api.opensuse.org
+          [https://api.opensuse.org]
+          user = $OBS_USER
+          pass = $OBS_PASSWORD
+          credentials_mgr_class = osc.credentials.PlaintextConfigFileCredentialsManager
+          RC
+          chmod 600 ~/.config/osc/oscrc
+          packaging/obs-upload.sh "$GITHUB_REF_NAME"

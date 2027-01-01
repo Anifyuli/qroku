@@ -1,0 +1,70 @@
+Name:           qroku
+Version:        0.1.1
+Release:        1%{?snap}%{?dist}
+Summary:        Markdown notes, to-dos and whiteboards
+# Code GPL-3.0-or-later; bundled Material icons Apache-2.0; Fluent Emoji and the GitHub mark MIT; Roboto OFL-1.1
+License:        GPL-3.0-or-later AND Apache-2.0 AND MIT AND OFL-1.1
+URL:            https://github.com/Anifyuli/qroku
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+
+BuildRequires:  cmake >= 3.21
+BuildRequires:  gcc-c++
+BuildRequires:  cmake(Qt6Quick) >= 6.9
+BuildRequires:  cmake(Qt6QuickControls2)
+BuildRequires:  cmake(Qt6Network)
+BuildRequires:  cmake(Qt6Sql)
+BuildRequires:  cmake(Qt6Svg)
+BuildRequires:  cmake(Qt6Widgets)
+BuildRequires:  cmake(Qt6LinguistTools)
+BuildRequires:  pkgconfig(libcrypto) >= 3
+BuildRequires:  desktop-file-utils
+BuildRequires:  hicolor-icon-theme
+%if 0%{?suse_version}
+# for the tests
+BuildRequires:  qt6-sql-sqlite
+BuildRequires:  qt6-network-tls
+%endif
+
+%if 0%{?suse_version}
+Requires:       qt6-declarative-imports
+Requires:       qt6-sql-sqlite
+Requires:       qt6-network-tls
+Requires:       libQt6Svg6
+%else
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtsvg
+Requires:       hicolor-icon-theme
+%endif
+
+%description
+Qroku Calmnote keeps your notes in notebooks on your own device: Markdown or
+rich text, to-dos, photos and whiteboards. It is inspired by Joplin and can
+share its notes with it, over OneDrive, Nextcloud, WebDAV, S3, Joplin Server
+or a folder, end-to-end encrypted if you like.
+
+%prep
+%autosetup -n %{name}-%{version}
+
+%build
+%cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_SKIP_INSTALL_RPATH=ON
+%cmake_build
+
+%install
+%cmake_install
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/qroku.desktop
+%ctest
+
+%files
+%license LICENSE data/icons/LICENSE.md data/fonts/OFL.txt
+%doc README.md CHANGELOG.md
+%{_bindir}/qroku
+%{_datadir}/applications/qroku.desktop
+%{_datadir}/metainfo/io.github.anifyuli.qroku.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/qroku.svg
+%{_datadir}/icons/hicolor/symbolic/apps/qroku-symbolic.svg
+
+%changelog
+* Fri Jan 01 2027 Anifyuli - 0.1.1-1
+- Packages for Fedora, openSUSE, Debian, Ubuntu and Arch Linux

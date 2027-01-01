@@ -1,0 +1,37 @@
+Source: qroku
+Section: text
+Priority: optional
+Maintainer: Anifyuli <anifyuli@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.21),
+               libssl-dev (>= 3),
+               qt6-base-dev (>= 6.9),
+               qt6-declarative-dev (>= 6.9),
+               qt6-declarative-dev-tools,
+               qt6-svg-dev,
+               qt6-tools-dev,
+               qt6-l10n-tools,
+               libqt6sql6-sqlite,
+               qt6-svg-plugins
+Standards-Version: 4.7.0
+Homepage: https://github.com/Anifyuli/qroku
+Rules-Requires-Root: no
+
+Package: qroku
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         libqt6sql6-sqlite,
+         qml6-module-qtcore,
+         qml6-module-qtqml-workerscript,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-dialogs,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-templates,
+         qml6-module-qtquick-window,
+         qt6-svg-plugins
+Description: Markdown notes, to-dos and whiteboards
+ Qroku Calmnote keeps your notes in notebooks on your own device: Markdown or
+ rich text, to-dos, photos and whiteboards. It is inspired by Joplin and can
+ share its notes with it, over OneDrive, Nextcloud, WebDAV, S3, Joplin Server
+ or a folder, end-to-end encrypted if you like.

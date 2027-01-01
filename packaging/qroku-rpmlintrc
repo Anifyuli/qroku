@@ -1,0 +1,3 @@
+# openSUSE (OBS): Qt loads these plugins at run time, so rpm can't see that
+# the app needs them: the explicit Requires are on purpose.
+addFilter("explicit-lib-dependency libQt6Svg6")
