@@ -1,3 +1,9 @@
+qroku (0.2.0-1) unstable; urgency=medium
+
+  * Alarms for to-dos
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Fri, 01 Jan 2027 09:51:41 +0700
+
 qroku (0.1.2-1) unstable; urgency=medium
 
   * No change for Linux: a release for Windows and macOS

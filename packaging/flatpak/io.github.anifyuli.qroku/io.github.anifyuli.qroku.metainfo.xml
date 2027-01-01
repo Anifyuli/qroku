@@ -47,6 +47,9 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2027-01-01">
+      <description><p>Alarms for to-dos: a notification at the time you choose, shared with Joplin. Long titles show their beginning.</p></description>
+    </release>
     <release version="0.1.2" date="2027-01-01">
       <description><p>The first version for Windows and macOS. Nothing changes on Linux and Android.</p></description>
     </release>

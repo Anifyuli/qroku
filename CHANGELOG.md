@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 · 1 January 2027
 
 ### New
 - Alarms for to-dos: a notification at the time you choose, on the desktop and on Android. Joplin shares them
