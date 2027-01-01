@@ -1,3 +1,9 @@
+qroku (0.1.2-1) unstable; urgency=medium
+
+  * No change for Linux: a release for Windows and macOS
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Fri, 01 Jan 2027 08:54:51 +0700
+
 qroku (0.1.1-1) unstable; urgency=medium
 
   * Packages for Fedora, openSUSE, Debian, Ubuntu and Arch Linux

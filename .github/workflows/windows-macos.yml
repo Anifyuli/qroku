@@ -5,6 +5,7 @@ name: Windows and macOS
 on:
   push:
     branches: [windows-macos]
+    tags: ["v*"]
   workflow_dispatch:
 
 concurrency: # a newer push replaces the run before it
@@ -12,7 +13,7 @@ concurrency: # a newer push replaces the run before it
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write # attach them to the tag's release
 
 jobs:
   windows:
@@ -79,6 +80,12 @@ jobs:
             windows.png
             setup.log
 
+      - if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Qroku Calmnote ${{ github.ref_name }}
+          files: "Qroku_Calmnote-*-setup.exe"
+
   macos:
     runs-on: macos-15
     timeout-minutes: 60
@@ -144,3 +151,9 @@ jobs:
           path: |
             Qroku_Calmnote-*.dmg
             macos.png
+
+      - if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Qroku Calmnote ${{ github.ref_name }}
+          files: "Qroku_Calmnote-*.dmg"

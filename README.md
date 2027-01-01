@@ -97,9 +97,11 @@ The whole plan is in [TODO.md](TODO.md).
 | 🧩 [Flatpak](#flatpak) | FlatPark | ✅ |
 | 📦 [Any other distro](#any-other-distro-appimage), Debian 13 too | AppImage | ❌ |
 | 🤖 [Android 9+](#android) | APK on Releases | ❌ |
+| 🪟 [Windows 10 and 11](#windows), a first try | Installer on Releases | ❌ |
+| 💻 [macOS 13+](#macos), a first try | Disk image on Releases | ❌ |
 | 🍎 [iPhone and iPad](#iphone-and-ipad) | none yet, in preparation | |
 
-Windows and macOS are not planned yet. Computers need a 64-bit Intel or AMD processor; Fedora's packages are for ARM too.
+Linux and Windows computers need a 64-bit Intel or AMD processor; Fedora's packages are for ARM too.
 
 ### Fedora 43+
 
@@ -176,6 +178,21 @@ Android asks once whether your browser may install apps. A new version installs 
 
 Every APK is signed with the same certificate. Its SHA-256 is
 `f77193154c8e0a1e7fc7cad758c51155004f05c9173bc936f14c5082a68a4fee`; `apksigner verify --print-certs` shows it.
+
+### Windows
+
+Download `Qroku_Calmnote-…-x64-setup.exe` from [Releases](https://github.com/Anifyuli/qroku/releases/latest) and open it. It installs for you alone and needs no administrator.
+The installer is not signed, as a certificate costs money, so Windows warns about an unknown publisher: choose **More info**, then **Run anyway**.
+Your notes are in `%LOCALAPPDATA%\Qroku\Calmnote`, and stay there when you uninstall Qroku.
+
+### macOS
+
+Download `Qroku_Calmnote-…-macos.dmg` from [Releases](https://github.com/Anifyuli/qroku/releases/latest), open it and drag Qroku into Applications. It runs on Intel and Apple processors.
+Apple has not checked the app, as that takes a paid account, so macOS refuses it the first time. Then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+
+> [!NOTE]
+> The Windows and macOS versions pass the same tests as the others, but few people have used them yet.
+> Keep a JEX export of your notes, and [tell us](https://github.com/Anifyuli/qroku/issues) what is wrong.
 
 ### iPhone and iPad
 

@@ -341,6 +341,13 @@ ApplicationWindow {
         function onQuitRequested() { win.quit() }
     }
     Component.onCompleted: {
+        // Linux and macOS fit a window that is too large to the screen; Windows hides its end behind the taskbar.
+        if (Qt.platform.os === "windows" && Screen.desktopAvailableHeight < height + 40) {
+            height = Screen.desktopAvailableHeight - 40
+            width = Math.min(width, Screen.desktopAvailableWidth - 16)
+            x = (Screen.desktopAvailableWidth - width) / 2
+            y = 32 // below its title bar
+        }
         if (store.ready) { reload(); sync(false) }
         else broken.open()
     }

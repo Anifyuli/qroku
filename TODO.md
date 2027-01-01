@@ -130,7 +130,8 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Packages: AppImage, Copr, OBS (openSUSE, Debian, Ubuntu), Arch; AppStream metainfo
 - [ ] Flatpak: in review at FlatPark
 - [x] CI on GitHub Actions
-- [ ] Windows and macOS: an installer and a disk image, unsigned (branch `windows-macos`)
+- [x] Windows and macOS: an installer and a disk image, unsigned
+  - [ ] Used for real: typing, OneDrive, the tray, exporting
 - [ ] iOS (branch `ios`)
 
 ## Not planned yet

@@ -1,5 +1,5 @@
 Name:           qroku
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?snap}%{?dist}
 Summary:        Markdown notes, to-dos and whiteboards
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0; Fluent Emoji and the GitHub mark MIT; Roboto OFL-1.1
@@ -66,5 +66,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/qroku.desktop
 %{_datadir}/icons/hicolor/symbolic/apps/qroku-symbolic.svg
 
 %changelog
+* Fri Jan 01 2027 Anifyuli - 0.1.2-1
+- No change for Linux: a release for Windows and macOS
+
 * Fri Jan 01 2027 Anifyuli - 0.1.1-1
 - Packages for Fedora, openSUSE, Debian, Ubuntu and Arch Linux
