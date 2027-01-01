@@ -45,6 +45,7 @@ jobs:
           ctest --test-dir build --output-on-failure --timeout 120 -j 2
 
       - name: Package
+        if: ${{ !cancelled() }} # for now: show what else is wrong
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { git rev-parse --short HEAD }
@@ -57,6 +58,7 @@ jobs:
           iscc /Qp "/DVersion=$version" packaging\windows\qroku.iss
 
       - name: Installs and opens
+        if: ${{ !cancelled() }}
         run: |
           Start-Process -Wait (Get-Item Qroku_Calmnote-*-setup.exe) "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /LOG=setup.log"
           $env:PATH = "C:\Windows\System32;C:\Windows" # only what it brought along

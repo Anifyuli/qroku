@@ -41,7 +41,7 @@ protected:
                 last = it.key().toUtf8();
                 xml += "<Contents><Key>" + last + "</Key><ETag>" + tag(*it).replace('"', "&quot;") + "</ETag></Contents>";
             }
-            return {200, {}, xml + "<IsTruncated>" + (more ? "true</IsTruncated><NextContinuationToken>+/=" + last + "</NextContinuationToken>" : "false</IsTruncated>") + "</ListBucketResult>"};
+            return {200, {}, xml + "<IsTruncated>" + (more ? "true</IsTruncated><NextContinuationToken>+/=" + last + "</NextContinuationToken>" : QByteArray("false</IsTruncated>")) + "</ListBucketResult>"};
         }
         const bool have = files.contains(name);
         if (method == "DELETE") { files.remove(name); return {204, {}, {}}; }

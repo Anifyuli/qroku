@@ -23,7 +23,7 @@ protected:
     {
         QByteArray href = QUrl::toPercentEncoding(path, "/");
         const bool folder = folders.contains(path);
-        QByteArray props = folder ? "<D:resourcetype><D:collection/></D:resourcetype>" : "<D:resourcetype/><D:getcontentlength>" + QByteArray::number(files[path].bytes.size()) + "</D:getcontentlength>";
+        QByteArray props = folder ? QByteArray("<D:resourcetype><D:collection/></D:resourcetype>") : "<D:resourcetype/><D:getcontentlength>" + QByteArray::number(files[path].bytes.size()) + "</D:getcontentlength>";
         if (!folder) props += "<lp1:getlastmodified xmlns:lp1=\"DAV:\">date " + QByteArray::number(files[path].version) + "</lp1:getlastmodified>";
         if (!folder && habit != Dates) props += "<D:getetag>" + (habit == Bare ? tag(path).replace('"', "") : tag(path)) + "</D:getetag>";
         return "<D:response><D:href>" + href + (folder ? "/" : "") + "</D:href><D:propstat><D:prop>" + props + "</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>"
