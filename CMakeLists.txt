@@ -83,4 +83,4 @@ foreach(test store_test rich_test onedrive_test webdav_test joplinserver_test s3
     add_test(NAME ${test} COMMAND ${test})
 endforeach()
 qt_add_resources(store_test emoji PREFIX /qt/qml/Qroku FILES data/emoji/shortcodes.tsv)
-set_tests_properties(store_test rich_test onedrive_test webdav_test joplinserver_test s3_test PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(store_test rich_test onedrive_test webdav_test joplinserver_test s3_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
