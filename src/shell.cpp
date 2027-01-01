@@ -177,7 +177,7 @@ static QIcon trayIcon()
     if (!f.open(QIODevice::ReadOnly)) return QGuiApplication::windowIcon();
     const bool light = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Light; // unknown: most panels are dark
     QByteArray svg = f.readAll();
-    if (!light) svg.replace("#2e3436", "#fcfcfc");
+    if (!light) svg.replace("#232629", "#fcfcfc");
     QIcon icon;
     for (const int s : {16, 22, 24, 32, 48, 64}) { // drawn at each size: crisp
         QBuffer buf(&svg);

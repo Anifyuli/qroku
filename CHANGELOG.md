@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The tray icon follows the desktop's light or dark panel on KDE
+
 ## 0.2.0 · 1 January 2027
 
 ### New
