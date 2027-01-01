@@ -504,6 +504,10 @@
         <translation>サインインしていません</translation>
     </message>
     <message>
+        <source>No alarms: allow Qroku&apos;s notifications in the system&apos;s settings</source>
+        <translation>アラームを表示できません。システムの設定で Qroku の通知を許可してください</translation>
+    </message>
+    <message>
         <source>Put the cursor in a numbered list first</source>
         <translation>先にカーソルを番号付きリストに置いてください</translation>
     </message>
@@ -760,6 +764,10 @@
         <translation>完了にする</translation>
     </message>
     <message>
+        <source>Alarm: %1</source>
+        <translation>アラーム: %1</translation>
+    </message>
+    <message>
         <source>Nothing found</source>
         <translation>見つかりませんでした</translation>
     </message>
@@ -802,6 +810,10 @@
     <message>
         <source>Note restored</source>
         <translation>ノートを復元しました</translation>
+    </message>
+    <message>
+        <source>Set an alarm</source>
+        <translation>アラームを設定</translation>
     </message>
     <message>
         <source>Markdown</source>
@@ -850,6 +862,14 @@
     <message>
         <source>Turn into a to-do</source>
         <translation>ToDo に変換</translation>
+    </message>
+    <message>
+        <source>Change the alarm…</source>
+        <translation>アラームを変更…</translation>
+    </message>
+    <message>
+        <source>Set an alarm…</source>
+        <translation>アラームを設定…</translation>
     </message>
     <message>
         <source>Look of this note…</source>
@@ -1130,6 +1150,34 @@
     <message>
         <source>At the top</source>
         <translation>最上位</translation>
+    </message>
+    <message>
+        <source>Alarm</source>
+        <translation>アラーム</translation>
+    </message>
+    <message>
+        <source>Month before</source>
+        <translation>前の月</translation>
+    </message>
+    <message>
+        <source>Next month</source>
+        <translation>次の月</translation>
+    </message>
+    <message>
+        <source>Hour</source>
+        <translation>時</translation>
+    </message>
+    <message>
+        <source>Minute</source>
+        <translation>分</translation>
+    </message>
+    <message>
+        <source>That time has passed</source>
+        <translation>その時刻は過ぎています</translation>
+    </message>
+    <message>
+        <source>Remove the alarm</source>
+        <translation>アラームを削除</translation>
     </message>
     <message>
         <source>Your notes could not be opened</source>
@@ -1660,6 +1708,14 @@
     <message>
         <source>Quit</source>
         <translation>終了</translation>
+    </message>
+    <message>
+        <source>Alarms</source>
+        <translation>アラーム</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
     </message>
 </context>
 <context>

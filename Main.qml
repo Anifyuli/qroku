@@ -206,6 +206,8 @@ ApplicationWindow {
         if (look.mode === "view") setMode("edit")
         titleField.forceActiveFocus()
     }
+    function setAlarms() { shell.setAlarms(store.alarms().map(a => Object.assign(a, {title: a.title || qsTr("Untitled")}))) }
+    function when(ms) { return new Date(ms).toLocaleString(Qt.locale(), Locale.ShortFormat) }
     function toggleDone(id, done) {
         if (id === note.id && !flush()) return
         if (store.setDone(id, done)) refreshNote()
@@ -254,7 +256,7 @@ ApplicationWindow {
 
     Connections {
         target: store
-        function onChanged() { Qt.callLater(win.reload); if (syncSet.folder) syncTimer.restart() }
+        function onChanged() { Qt.callLater(win.reload); Qt.callLater(win.setAlarms); if (syncSet.folder) syncTimer.restart() }
         function onSynced(r) {
             win.syncError = r.error
             if (r.encrypted >= 0) syncSet.encrypted = r.encrypted === 1
@@ -338,6 +340,8 @@ ApplicationWindow {
         function onToggleRequested() { if (win.visible && win.active) win.hideWindow(); else win.present() }
         function onPhotoTaken(file) { win.addPhoto(store.addPicture(file)); shell.dropPhoto() }
         function onCreateRequested(todo) { win.present(); win.create(todo) }
+        function onNoteRequested(id) { win.present(); if (store.note(id).id) win.goTo(id) }
+        function onAlarmsRefused() { win.toast(qsTr("No alarms: allow Qroku's notifications in the system's settings")) }
         function onQuitRequested() { win.quit() }
     }
     Component.onCompleted: {
@@ -348,7 +352,7 @@ ApplicationWindow {
             x = (Screen.desktopAvailableWidth - width) / 2
             y = 32 // below its title bar
         }
-        if (store.ready) { reload(); sync(false) }
+        if (store.ready) { reload(); setAlarms(); sync(false) }
         else broken.open()
     }
 
@@ -1874,6 +1878,15 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                 }
                                 Label {
+                                    visible: row.modelData.todo && !row.modelData.done && row.modelData.due > 0
+                                    text: visible ? qsTr("Alarm: %1").arg(win.when(row.modelData.due)) : ""
+                                    color: visible && row.modelData.due < Date.now() ? win.m3.error : win.m3.primary
+                                    font.pixelSize: win.sp(12)
+                                    font.weight: Font.Medium
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Label {
                                     readonly property string when: row.modelData.updated.toLocaleString(Qt.locale(), Locale.ShortFormat)
                                     text: win.view === "all" || win.view.startsWith("tag:") || search.text ? when + " · " + row.modelData.folder : when
                                     textFormat: Text.PlainText
@@ -1979,7 +1992,7 @@ ApplicationWindow {
                         background: Item {}
                         readOnly: win.note.trashed ?? false
                         Accessible.name: qsTr("Title")
-                        onTextChanged: win.edited()
+                        onTextChanged: { win.edited(); if (!activeFocus) cursorPosition = 0 }
                         onAccepted: win.writer.forceActiveFocus()
                         onActiveFocusChanged: if (!activeFocus) cursorPosition = 0 // a long title shows its start
                         Label {
@@ -1998,6 +2011,13 @@ ApplicationWindow {
                         visible: win.note.trashed ?? false
                         onClicked: if (store.restoreNote(win.note.id)) { win.refreshNote(); win.toast(qsTr("Note restored")) }
                     }
+                    IconButton {
+                        name: "alarm"
+                        visible: !win.narrow && win.note.todo && !win.note.trashed ? true : false
+                        tip: win.note.due > 0 ? qsTr("Alarm: %1").arg(win.when(win.note.due)) : qsTr("Set an alarm")
+                        icon.color: win.note.due > 0 ? win.m3.primary : win.m3.surfaceVariantInk
+                        onClicked: alarmDialog.show()
+                    }
                     ToolButton { // how the note is shown; each press goes on to the next way
                         id: modeButton
                         readonly property var kinds: ({edit: ["code", qsTr("Markdown"), qsTr("The Markdown source")],
@@ -2011,7 +2031,7 @@ ApplicationWindow {
                         icon.width: win.sp(18); icon.height: win.sp(18)
                         icon.color: ink
                         Material.foreground: ink
-                        display: AbstractButton.TextBesideIcon
+                        display: editorPane.width < win.sp(400) ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon // leave room for the title
                         font.pixelSize: win.sp(14)
                         font.weight: Font.Medium
                         spacing: 6
@@ -2042,6 +2062,7 @@ ApplicationWindow {
                                 visible: !win.note.trashed
                                 onTriggered: if (win.flush() && store.setTodo(win.note.id, !win.note.todo)) win.refreshNote()
                             }
+                            Action { text: win.note.due > 0 ? qsTr("Change the alarm…") : qsTr("Set an alarm…"); name: "alarm"; visible: win.note.todo && !win.note.trashed ? true : false; onTriggered: alarmDialog.show() }
                             Action { text: qsTr("Look of this note…"); name: "palette"; visible: !win.note.trashed; onTriggered: styleDialog.open() }
                             Action { text: qsTr("History…"); name: "history"; onTriggered: historyDialog.show() }
                             Action { text: qsTr("Move to a notebook…"); name: "drive_file_move"; visible: !win.note.trashed; onTriggered: moveDialog.show(null) }
@@ -2401,6 +2422,122 @@ ApplicationWindow {
             }
         }
         footer: Options { ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: moveDialog.close() } }
+    }
+    ModalDialog {
+        id: alarmDialog
+        title: qsTr("Alarm")
+        rightPadding: 8 // the scroll bar goes in the margin
+        property date day // at 0:00
+        readonly property date due: new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour.shown, minute.shown)
+        function show() {
+            let d = new Date(win.note.due)
+            if (!(win.note.due > 0)) { d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0) }
+            day = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+            hour.value = d.getHours(); minute.value = d.getMinutes()
+            month.year = d.getFullYear(); month.month = d.getMonth()
+            open()
+        }
+        function turn(n) { const d = new Date(month.year, month.month + n, 1); month.year = d.getFullYear(); month.month = d.getMonth() }
+        function save(ms) { if (win.flush() && store.setDue(win.note.id, ms)) { win.refreshNote(); close() } }
+        component Clock: SpinBox {
+            id: clock
+            editable: true
+            wrap: true
+            readonly property int shown: Math.min(to, parseInt(contentItem.text, 10) || 0) // also while it is being typed
+            inputMethodHints: Qt.ImhDigitsOnly
+            leftPadding: down.indicator.width * 0.75; rightPadding: up.indicator.width * 0.75 // room for large digits on small screens
+            textFromValue: (v) => String(v).padStart(2, "0")
+            valueFromText: (t) => parseInt(t, 10) || 0
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Material.accent: win.m3.primary
+        }
+        contentItem: Flickable { // a phone on its side is lower than this
+            implicitHeight: Math.min(alarmForm.implicitHeight, win.height - win.sp(180))
+            contentHeight: alarmForm.implicitHeight
+            clip: true
+            ScrollBar.vertical: ThinBar {}
+            ColumnLayout {
+                id: alarmForm
+                width: parent.width - 16
+                spacing: 4
+                RowLayout {
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        readonly property bool late: alarmDialog.visible && alarmDialog.due.getTime() <= Date.now()
+                        text: late ? qsTr("That time has passed") : win.when(alarmDialog.due.getTime())
+                        color: late ? win.m3.error : win.m3.surfaceVariantInk
+                    }
+                    IconButton { name: "delete"; tip: qsTr("Remove the alarm"); visible: win.note.due > 0 ? true : false; onClicked: alarmDialog.save(0) }
+                }
+                RowLayout {
+                    spacing: 8
+                    Clock { id: hour; to: 23; Accessible.name: qsTr("Hour") }
+                    Label { text: ":"; font.pixelSize: win.sp(20) }
+                    Clock { id: minute; to: 59; Accessible.name: qsTr("Minute") }
+                }
+                RowLayout {
+                    IconButton { name: "chevron_right"; rotation: 180; tip: qsTr("Month before"); onClicked: alarmDialog.turn(-1) }
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: new Date(month.year, month.month, 1).toLocaleDateString(Qt.locale(), "MMMM yyyy")
+                        font.pixelSize: win.sp(16); font.weight: Font.Medium
+                    }
+                    IconButton { name: "chevron_right"; tip: qsTr("Next month"); onClicked: alarmDialog.turn(1) }
+                }
+                DayOfWeekRow {
+                    locale: month.locale
+                    Layout.fillWidth: true
+                    delegate: Label {
+                        required property string narrowName
+                        text: narrowName
+                        color: win.m3.surfaceVariantInk
+                        font.pixelSize: win.sp(12)
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+                MonthGrid {
+                    id: month
+                    locale: Qt.locale()
+                    spacing: 0
+                    Layout.fillWidth: true
+                    implicitHeight: win.sp(240)
+                    delegate: AbstractButton {
+                        id: dayButton
+                        required property var model
+                        readonly property date at: new Date(model.year, model.month, model.day)
+                        readonly property bool chosen: at.getTime() === alarmDialog.day.getTime()
+                        enabled: at >= new Date(new Date().setHours(0, 0, 0, 0))
+                        text: at.toLocaleDateString(Qt.locale(), Locale.LongFormat)
+                        opacity: model.month === month.month ? 1 : 0.5
+                        onClicked: alarmDialog.day = at
+                        Accessible.name: text
+                        Accessible.checkable: true
+                        Accessible.checked: chosen
+                        contentItem: Label {
+                            text: dayButton.model.day
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            color: dayButton.chosen ? win.m3.primaryInk : dayButton.model.today ? win.m3.primary : win.m3.surfaceInk
+                            opacity: dayButton.enabled ? 1 : 0.38
+                        }
+                        background: Item {
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Math.min(parent.width, parent.height); height: width; radius: width / 2
+                                color: dayButton.chosen ? win.m3.primary : win.alpha(win.m3.surfaceInk, dayButton.down ? 0.12 : dayButton.hovered ? 0.08 : 0)
+                                border { width: dayButton.visualFocus ? 2 : dayButton.model.today ? 1 : 0; color: dayButton.visualFocus ? win.m3.surfaceInk : win.m3.primary }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        footer: Options {
+            ActionButton { kind: "outline"; text: qsTr("Cancel"); onClicked: alarmDialog.close() }
+            ActionButton { kind: "filled"; text: qsTr("Save"); enabled: alarmDialog.visible && alarmDialog.due.getTime() > Date.now(); onClicked: alarmDialog.save(alarmDialog.due.getTime()) }
+        }
     }
     ModalDialog {
         id: broken

@@ -46,6 +46,10 @@ if(ANDROID)
 endif()
 
 target_link_libraries(qroku PRIVATE Qt6::Widgets OpenSSL::Crypto)
+if(UNIX AND NOT APPLE)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS DBus) # notifications
+    target_link_libraries(qroku PRIVATE Qt6::DBus)
+endif()
 if(WIN32)
     enable_language(RC)
     target_sources(qroku PRIVATE packaging/windows/qroku.rc)

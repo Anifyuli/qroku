@@ -18,5 +18,5 @@ mkdir -p out
 "$tools/zipalign" -f -P 16 4 build/android-arm64/android-build/build/outputs/apk/release/android-build-release-unsigned.apk "$out"
 "$tools/apksigner" sign --ks "$key/qroku-release.p12" --ks-pass "file:$key/password" "$out"
 "$tools/apksigner" verify --print-certs "$out"
-"$tools/aapt2" dump badging "$out" | head -3
+"$tools/aapt2" dump badging "$out" | sed -n 1,3p
 ls -l "$out"

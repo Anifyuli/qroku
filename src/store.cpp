@@ -176,6 +176,8 @@ static QVariantMap styleOf(const QString &extra)
     return out;
 }
 
+static double dueOf(const QString &extra) { return extra.contains("todo_due") ? QJsonDocument::fromJson(extra.toUtf8())["todo_due"].toString().toDouble() : 0; }
+
 // Joplin's icon of a notebook: an emoji, or a small picture as a data: address.
 // ponytail: its third kind, a Font Awesome name (old Evernote imports), shows as the usual folder.
 static QString folderIcon(const QString &extra)
@@ -497,7 +499,7 @@ QVariantList Store::notes(const QString &view, const QString &search, const QStr
         const QString title = q.value(1).toString(), body = q.value(2).toString();
         out.append(QVariantMap{{"id", q.value(0)}, {"title", title.trimmed().isEmpty() ? Markdown::firstLine(body) : title},
                                {"updated", QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong())},
-                               {"todo", q.value(4).toBool()}, {"done", q.value(5).toLongLong() > 0}, {"folder", q.value(6)}, {"style", styleOf(q.value(7).toString())}});
+                               {"todo", q.value(4).toBool()}, {"done", q.value(5).toLongLong() > 0}, {"folder", q.value(6)}, {"style", styleOf(q.value(7).toString())}, {"due", dueOf(q.value(7).toString())}});
     }
     return out;
 }
@@ -509,7 +511,7 @@ QVariantMap Store::note(const QString &id)
     return {{"id", id}, {"title", q.value(0)}, {"body", q.value(1)}, {"folder", q.value(2)},
             {"created", QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong())},
             {"updated", QDateTime::fromMSecsSinceEpoch(q.value(4).toLongLong())},
-            {"todo", q.value(5).toBool()}, {"done", q.value(6).toLongLong() > 0}, {"trashed", q.value(7).toLongLong() > 0}, {"style", styleOf(q.value(8).toString())}};
+            {"todo", q.value(5).toBool()}, {"done", q.value(6).toLongLong() > 0}, {"trashed", q.value(7).toLongLong() > 0}, {"style", styleOf(q.value(8).toString())}, {"due", dueOf(q.value(8).toString())}};
 }
 
 QString Store::newFolder(const QString &title, const QString &parentId)
@@ -814,7 +816,7 @@ void Store::dropUnused(const QStringList &ids)
 
 bool Store::setTodo(const QString &id, bool todo)
 {
-    const bool ok = write("UPDATE notes SET is_todo = ?, todo_completed = 0, updated_time = ? WHERE id = ?", {int(todo), now(), id});
+    const bool ok = write("UPDATE notes SET is_todo = ?, todo_completed = 0, extra = json_remove(extra, '$.todo_due'), updated_time = ? WHERE id = ?", {int(todo), now(), id});
     if (ok) emit changed();
     return ok;
 }
@@ -825,6 +827,25 @@ bool Store::setDone(const QString &id, bool done)
     const bool ok = write("UPDATE notes SET todo_completed = ?, updated_time = ? WHERE id = ?", {done ? t : 0, t, id});
     if (ok) emit changed();
     return ok;
+}
+
+bool Store::setDue(const QString &id, double due)
+{
+    const bool ok = write("UPDATE notes SET extra = json_set(extra, '$.todo_due', ?), updated_time = ? WHERE id = ?", {QString::number(qint64(due)), now(), id});
+    if (ok) emit changed();
+    return ok;
+}
+
+QVariantList Store::alarms()
+{
+    QVariantList out;
+    auto q = query("SELECT id, title, CAST(json_extract(extra, '$.todo_due') AS INT) AS due, substr(body, 1, 400) FROM notes WHERE is_todo = 1 AND todo_completed = 0 AND deleted_time = 0"
+                   " AND due > 0 AND coalesce(json_extract(extra, '$.is_conflict'), '0') <> '1' ORDER BY due");
+    while (q.next()) {
+        const QString title = q.value(1).toString();
+        out.append(QVariantMap{{"id", q.value(0)}, {"title", title.trimmed().isEmpty() ? Markdown::firstLine(q.value(3).toString()) : title}, {"due", q.value(2).toLongLong()}});
+    }
+    return out;
 }
 
 bool Store::moveNote(const QString &id, const QString &folderId)

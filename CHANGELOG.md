@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Alarms for to-dos: a notification at the time you choose, on the desktop and on Android. Joplin shares them
+
+### Fixed
+- Android: everything was drawn almost half as large again as it should be
+- Long titles show their beginning, and keep more room on a phone
+
 ## 0.1.2 · 1 January 2027
 
 ### New

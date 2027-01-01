@@ -500,6 +500,10 @@
         <translation>未登入</translation>
     </message>
     <message>
+        <source>No alarms: allow Qroku&apos;s notifications in the system&apos;s settings</source>
+        <translation>無法顯示提醒：請在系統設定中允許 Qroku 的通知</translation>
+    </message>
+    <message>
         <source>Put the cursor in a numbered list first</source>
         <translation>請先將游標放在編號清單中</translation>
     </message>
@@ -768,6 +772,10 @@
         <translation>標為已完成</translation>
     </message>
     <message>
+        <source>Alarm: %1</source>
+        <translation>提醒：%1</translation>
+    </message>
+    <message>
         <source>Nothing found</source>
         <translation>找不到任何內容</translation>
     </message>
@@ -810,6 +818,10 @@
     <message>
         <source>Note restored</source>
         <translation>筆記已還原</translation>
+    </message>
+    <message>
+        <source>Set an alarm</source>
+        <translation>設定提醒</translation>
     </message>
     <message>
         <source>Markdown</source>
@@ -858,6 +870,14 @@
     <message>
         <source>Turn into a to-do</source>
         <translation>轉為待辦事項</translation>
+    </message>
+    <message>
+        <source>Change the alarm…</source>
+        <translation>更改提醒…</translation>
+    </message>
+    <message>
+        <source>Set an alarm…</source>
+        <translation>設定提醒…</translation>
     </message>
     <message>
         <source>Look of this note…</source>
@@ -1138,6 +1158,34 @@
     <message>
         <source>At the top</source>
         <translation>最上層</translation>
+    </message>
+    <message>
+        <source>Alarm</source>
+        <translation>提醒</translation>
+    </message>
+    <message>
+        <source>Month before</source>
+        <translation>上個月</translation>
+    </message>
+    <message>
+        <source>Next month</source>
+        <translation>下個月</translation>
+    </message>
+    <message>
+        <source>Hour</source>
+        <translation>小時</translation>
+    </message>
+    <message>
+        <source>Minute</source>
+        <translation>分鐘</translation>
+    </message>
+    <message>
+        <source>That time has passed</source>
+        <translation>該時間已過</translation>
+    </message>
+    <message>
+        <source>Remove the alarm</source>
+        <translation>移除提醒</translation>
     </message>
     <message>
         <source>Your notes could not be opened</source>
@@ -1660,6 +1708,14 @@
     <message>
         <source>Quit</source>
         <translation>結束</translation>
+    </message>
+    <message>
+        <source>Alarms</source>
+        <translation>提醒</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開啟</translation>
     </message>
 </context>
 <context>

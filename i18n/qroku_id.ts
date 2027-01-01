@@ -508,6 +508,10 @@
         <translation>Folder sinkron</translation>
     </message>
     <message>
+        <source>No alarms: allow Qroku&apos;s notifications in the system&apos;s settings</source>
+        <translation>Alarm tidak bisa muncul: izinkan notifikasi Qroku di setelan sistem</translation>
+    </message>
+    <message>
         <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
         <translation>Tempat yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
     </message>
@@ -664,6 +668,22 @@
         <translation>Lisensi</translation>
     </message>
     <message>
+        <source>Alarm: %1</source>
+        <translation>Alarm: %1</translation>
+    </message>
+    <message>
+        <source>Set an alarm</source>
+        <translation>Pasang alarm</translation>
+    </message>
+    <message>
+        <source>Change the alarm…</source>
+        <translation>Ubah alarm…</translation>
+    </message>
+    <message>
+        <source>Set an alarm…</source>
+        <translation>Pasang alarm…</translation>
+    </message>
+    <message>
         <source>Duplicate</source>
         <translation>Duplikat</translation>
     </message>
@@ -706,6 +726,34 @@
     <message>
         <source>At the top</source>
         <translation>Di tingkat teratas</translation>
+    </message>
+    <message>
+        <source>Alarm</source>
+        <translation>Alarm</translation>
+    </message>
+    <message>
+        <source>Month before</source>
+        <translation>Bulan sebelumnya</translation>
+    </message>
+    <message>
+        <source>Next month</source>
+        <translation>Bulan berikutnya</translation>
+    </message>
+    <message>
+        <source>Hour</source>
+        <translation>Jam</translation>
+    </message>
+    <message>
+        <source>Minute</source>
+        <translation>Menit</translation>
+    </message>
+    <message>
+        <source>That time has passed</source>
+        <translation>Waktu itu sudah lewat</translation>
+    </message>
+    <message>
+        <source>Remove the alarm</source>
+        <translation>Hapus alarm</translation>
     </message>
     <message>
         <source>Apply</source>
@@ -1660,6 +1708,14 @@
     <message>
         <source>Quit</source>
         <translation>Keluar</translation>
+    </message>
+    <message>
+        <source>Alarms</source>
+        <translation>Alarm</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
     </message>
 </context>
 <context>

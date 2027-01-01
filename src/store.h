@@ -51,6 +51,9 @@ public:
     Q_INVOKABLE bool saveEdited(const QString &id, const QString &title, const QString &body, const QString &oldTitle, const QString &oldBody, const QString &conflictFolder);
     Q_INVOKABLE bool setTodo(const QString &id, bool todo);
     Q_INVOKABLE bool setDone(const QString &id, bool done);
+    // A to-do's alarm, in ms since the epoch; 0 for none. Joplin's todo_due, so it is the same there.
+    Q_INVOKABLE bool setDue(const QString &id, double due);
+    Q_INVOKABLE QVariantList alarms(); // of the to-dos still to be done: [{id, title, due}], the past ones too
     // How a note looks: {icon: an emoji, card and back: "#rrggbb", pattern: "lines", "grid" or "dots"}, "" for none.
     // Earlier versions of a note, kept on this device for 90 days. One is kept when the note changes for
     // the first time in 10 minutes, loses much text at once, or is replaced by a sync.

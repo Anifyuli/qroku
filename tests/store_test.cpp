@@ -409,6 +409,7 @@ static void testEncryption()
     assert(hashes(a.files) == hashes(b.files));
     const QString note = a.s.notes("all", "Minutes", "title")[0].toMap()["id"].toString();
     assert(b.s.saveNote(note, "Minutes", "from b") && b.sync("pw").uploaded == 1 && a.sync("pw").downloaded == 1 && a.s.note(note)["body"] == "from b" && sealed() == 1);
+    assert(b.s.setDue(note, 1800000000000.) && b.sync("pw").uploaded == 1 && a.sync("pw").downloaded == 1 && a.s.note(note)["due"] == 1800000000000.); // its alarm too
 
     // One item in another's place is not taken.
     const QString path = shared + '/' + note + ".md", other = a.s.notes("all", "-Minutes", "title")[0].toMap()["id"].toString();
@@ -652,7 +653,14 @@ int main(int argc, char *argv[])
         assert(s.saveNote(a, "Alpha", "100% catalogue 日本語"));
         assert(s.saveNote(b, "", "# Beta\ncat"));
         assert(titles(s.notes("all", "", "title")) == QStringList({"Beta", "Alpha"})); // open to-do first
+        // An alarm rings for a to-do that is still to be done; Joplin reads the same property.
+        assert(s.alarms().isEmpty() && s.note(b)["due"] == 0 && s.setDue(b, 1800000000000.) && s.setDue(a, 5)); // a is no to-do
+        assert(s.alarms().size() == 1 && s.alarms()[0].toMap() == QVariantMap({{"id", b}, {"title", "Beta"}, {"due", 1800000000000LL}}) && s.note(b)["due"] == 1800000000000.);
+        assert(s.trashNote(b) && s.alarms().isEmpty() && s.restoreNote(b) && s.alarms().size() == 1);
+        assert(s.setDue(b, 0) && s.alarms().isEmpty() && s.setDue(b, 7) && s.setTodo(b, false) && s.setTodo(b, true) && s.alarms().isEmpty());
+        assert(s.setDue(b, 7) && s.alarms().size() == 1);
         assert(s.setDone(b, true) && s.note(b)["done"].toBool());
+        assert(s.alarms().isEmpty() && s.setDue(b, 0));
 
         assert(s.notes("all", "cat", "updated").size() == 2);
         assert(titles(s.notes("all", "cat -logue", "updated")) == QStringList{"Beta"});

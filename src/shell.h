@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QColor>
 #include <QObject>
+#include <QTimer>
 #include <QTranslator>
 #include <QUrl>
 #include <QVariantList>
@@ -54,7 +55,20 @@ public:
     Q_INVOKABLE bool takePhoto();
     Q_INVOKABLE void dropPhoto(); // the camera's own copy, once it is read
 
+    // The alarms of to-dos, past ones too: [{id, title, due}]. Each gives a notification once; one that
+    // came while Qroku was closed does so at the next start, or on Android at its time.
+    Q_INVOKABLE void setAlarms(const QVariantList &alarms);
+
+public slots:
+    void openLink(const QUrl &url); // qroku:<a note's id>, from Android's notifications
+    // From the desktop's notifications
+    void noticeClicked(uint notice, const QString &action);
+    void noticeToken(uint notice, const QString &token);
+    void portalClicked(const QString &id, const QString &action, const QVariantList &parameter);
+
 signals:
+    void noteRequested(const QString &id);
+    void alarmsRefused(); // the system does not let Qroku show notifications
     void photoTaken(const QUrl &file);
     void changed();
     void languageChanged();
@@ -68,7 +82,12 @@ protected:
 
 private:
     void updateTray();
+    void ring();
+    void notify(const QString &id, const QString &title, const QString &when);
     struct Tray;
     std::unique_ptr<Tray> m_tray;
     QTranslator m_translator;
+    QVariantList m_alarms;
+    QTimer m_alarmTimer;
+    QHash<uint, QString> m_notices; // a notification's number and its note
 };

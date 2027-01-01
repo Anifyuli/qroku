@@ -1,5 +1,7 @@
 #include "shell.h"
 #include <QBuffer>
+#include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -22,20 +24,36 @@
 #ifndef Q_OS_ANDROID
 #include <QMenu>
 #include <QSystemTrayIcon>
+#ifdef QT_DBUS_LIB
+#include <QDBusConnection>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#endif
 struct Shell::Tray { QMenu menu; QSystemTrayIcon icon; };
 #else
 #include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QJniObject>
 #include <QtCore/private/qandroidextras_p.h>
 struct Shell::Tray {};
 #endif
 
-Shell::Shell(QObject *parent) : QObject(parent) { qApp->installEventFilter(this); }
+Shell::Shell(QObject *parent) : QObject(parent)
+{
+    qApp->installEventFilter(this);
+    m_alarmTimer.setSingleShot(true);
+    connect(&m_alarmTimer, &QTimer::timeout, this, &Shell::ring);
+    QDesktopServices::setUrlHandler("qroku", this, "openLink");
+}
 Shell::~Shell() = default;
 
 bool Shell::eventFilter(QObject *o, QEvent *e)
 {
     if (o == qApp && e->type() == QEvent::ApplicationFontChange) emit changed();
+#ifdef Q_OS_ANDROID
+    if (o == qApp && e->type() == QEvent::ApplicationActivate) emit changed(); // back from the phone's settings, perhaps
+#endif
 #ifdef Q_OS_MACOS
     if (o == qApp && e->type() == QEvent::ApplicationActivate) emit showRequested(); // a click on the Dock, with the window closed
 #endif
@@ -82,9 +100,17 @@ QString Shell::systemFontFamily() const { return QFontDatabase::systemFont(QFont
 
 qreal Shell::fontScale() const
 {
+#ifdef Q_OS_ANDROID
+    // Qt's font there is larger than on a desktop, whatever the phone's setting: ask for that itself.
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    const QJniObject config = context.callObjectMethod("getResources", "()Landroid/content/res/Resources;")
+                                  .callObjectMethod("getConfiguration", "()Landroid/content/res/Configuration;");
+    return config.isValid() ? std::clamp<qreal>(config.getField<jfloat>("fontScale"), 0.85, 1.5) : 1;
+#else
     const qreal px = QFontInfo(QFontDatabase::systemFont(QFontDatabase::GeneralFont)).pixelSize();
     // Steps of 5 %, so the rounding of a pixel size doesn't count as a wish. Limits: what fits the layout.
     return px > 0 ? std::clamp(std::round(px / (10 * 96 / 72.0) * 20) / 20, 0.85, 1.5) : 1;
+#endif
 }
 
 void Shell::setLinkColor(const QColor &c)
@@ -210,4 +236,100 @@ void Shell::dropPhoto() { QFile::remove(photoFile()); }
 #else
 bool Shell::takePhoto() { return false; }
 void Shell::dropPhoto() {}
+#endif
+
+// ---- the alarms of to-dos
+
+void Shell::openLink(const QUrl &url) { emit noteRequested(url.path()); }
+
+#ifdef Q_OS_ANDROID
+void Shell::setAlarms(const QVariantList &alarms)
+{
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    QJniObject::callStaticMethod<void>("io/github/anifyuli/qroku/Alarms", "set", "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V", context.object(),
+        QJniObject::fromString(QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(alarms)).toJson(QJsonDocument::Compact))).object<jstring>(),
+        QJniObject::fromString(tr("Alarms")).object<jstring>());
+    const double now = QDateTime::currentMSecsSinceEpoch();
+    static bool asked = false; // once each time Qroku runs, and only when there is something to show
+    if (asked || QNativeInterface::QAndroidApplication::sdkVersion() < 33 || std::none_of(alarms.begin(), alarms.end(), [&](const QVariant &a) { return a.toMap()["due"].toDouble() > now; })) return;
+    asked = true;
+    QtAndroidPrivate::requestPermission("android.permission.POST_NOTIFICATIONS").then(this, [this](QtAndroidPrivate::PermissionResult r) {
+        if (r != QtAndroidPrivate::Authorized) emit alarmsRefused();
+    });
+}
+void Shell::ring() {}
+void Shell::notify(const QString &, const QString &, const QString &) {}
+void Shell::noticeClicked(uint, const QString &) {}
+void Shell::noticeToken(uint, const QString &) {}
+void Shell::portalClicked(const QString &, const QString &, const QVariantList &) {}
+#else
+void Shell::setAlarms(const QVariantList &alarms)
+{
+    m_alarms = alarms;
+    ring();
+}
+
+// Shows what has become due since the last time, and waits for the next one.
+void Shell::ring()
+{
+    QSettings settings;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch(), until = settings.value("alarms/until", now).toLongLong();
+    settings.setValue("alarms/until", now);
+    qint64 next = 0;
+    for (const QVariant &v : std::as_const(m_alarms)) {
+        const QVariantMap a = v.toMap();
+        const qint64 due = a["due"].toLongLong();
+        if (due > now) next = next ? qMin(next, due) : due;
+        else if (due > until) notify(a["id"].toString(), a["title"].toString(), QLocale().toString(QDateTime::fromMSecsSinceEpoch(due), QLocale::ShortFormat));
+    }
+    // A timer stands still while the computer sleeps, and the clock may be set: look each minute.
+    if (next) m_alarmTimer.start(int(qMin<qint64>(next - now, 60000)));
+    else m_alarmTimer.stop();
+}
+
+void Shell::noticeClicked(uint notice, const QString &)
+{
+    if (const QString id = m_notices.take(notice); !id.isEmpty()) emit noteRequested(id);
+}
+// Wayland lets a window come forward only with this; Qt reads it there.
+void Shell::noticeToken(uint notice, const QString &token) { if (m_notices.contains(notice)) qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8()); }
+void Shell::portalClicked(const QString &id, const QString &, const QVariantList &) { emit noteRequested(id); }
+
+void Shell::notify(const QString &id, const QString &title, const QString &when)
+{
+#ifdef QT_DBUS_LIB
+    auto bus = QDBusConnection::sessionBus();
+    if (qEnvironmentVariableIsSet("FLATPAK_ID")) {
+        const QString service = "org.freedesktop.portal.Desktop", path = "/org/freedesktop/portal/desktop", interface = "org.freedesktop.portal.Notification";
+        static const bool listening = bus.connect(service, path, interface, "ActionInvoked", this, SLOT(portalClicked(QString, QString, QVariantList)));
+        Q_UNUSED(listening)
+        auto m = QDBusMessage::createMethodCall(service, path, interface, "AddNotification");
+        m << id << QVariantMap{{"title", title}, {"body", when}, {"priority", "high"}, {"default-action", "open"}};
+        bus.send(m);
+        return;
+    }
+    const QString service = "org.freedesktop.Notifications", path = "/org/freedesktop/Notifications";
+    static const bool listening = bus.connect(service, path, service, "ActionInvoked", this, SLOT(noticeClicked(uint, QString)))
+                                  && bus.connect(service, path, service, "ActivationToken", this, SLOT(noticeToken(uint, QString)));
+    Q_UNUSED(listening)
+    auto m = QDBusMessage::createMethodCall(service, path, service, "Notify");
+    m << "Qroku Calmnote" << 0u << "qroku" << title << when << QStringList{"default", tr("Open")}
+      << QVariantMap{{"desktop-entry", "qroku"}, {"category", "x-qroku.alarm"}} << 0; // stays until it is seen
+    auto *reply = new QDBusPendingCallWatcher(bus.asyncCall(m), this);
+    connect(reply, &QDBusPendingCallWatcher::finished, this, [this, reply, id] {
+        const QDBusPendingReply<uint> r = *reply;
+        if (r.isValid()) m_notices.insert(r.value(), id);
+        else emit alarmsRefused();
+        reply->deleteLater();
+    });
+#else
+    // Windows and macOS show it for a tray icon; without the tray one comes just for this.
+    static QSystemTrayIcon *own = nullptr;
+    if (!m_tray && !own) { own = new QSystemTrayIcon(trayIcon(), this); own->show(); }
+    QSystemTrayIcon *icon = m_tray ? &m_tray->icon : own;
+    disconnect(icon, &QSystemTrayIcon::messageClicked, this, nullptr);
+    connect(icon, &QSystemTrayIcon::messageClicked, this, [this, id] { emit noteRequested(id); }); // ponytail: of several at once, the last one's note
+    icon->showMessage(title, when, QGuiApplication::windowIcon());
+#endif
+}
 #endif
