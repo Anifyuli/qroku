@@ -54,7 +54,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - ☑️ **Several notes at once**: move, tag, export or delete them together
 - 📥 **Share to Qroku** on Android: text, links, pictures and files from other apps become notes
 - ⏰ **Alarms for to-dos**, shared with Joplin. On a computer they need Qroku open or in the tray; Android shows them by itself
-- 🚀 **A look for every note**: card colour, background, paper pattern and a 3D icon. Notebooks have icons too
+- 🚀 **A look for every note**: card colour, background, paper pattern and a 3D icon, from over 500 sorted by subject. Notebooks have icons too
 - 🌏 **Speaks your language**: English, Indonesian, Japanese, Simplified and Traditional Chinese (incl. Taiwan)
 - 🌗 Light, dark or your desktop's own colours, with any accent colour
 

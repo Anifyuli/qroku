@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- 532 3D icons for notes and notebooks instead of 149, sorted by what they are about: study, work, money, home, food, health, travel and more
 - Several notes at once: Ctrl or Shift and a click, a right click, or a long press on a phone. Move, tag, export or delete them together
 - Android: share text, links, pictures and files from another app to Qroku. They become a new note
 

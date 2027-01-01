@@ -200,6 +200,62 @@
         <translation>Qroku 無法開啟此類連結：%1</translation>
     </message>
     <message>
+        <source>Notes and books</source>
+        <translation>筆記與書籍</translation>
+    </message>
+    <message>
+        <source>Study and science</source>
+        <translation>學習與科學</translation>
+    </message>
+    <message>
+        <source>Work and plans</source>
+        <translation>工作與計畫</translation>
+    </message>
+    <message>
+        <source>Money and shopping</source>
+        <translation>財務與購物</translation>
+    </message>
+    <message>
+        <source>Home and family</source>
+        <translation>居家與家庭</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>食物與飲料</translation>
+    </message>
+    <message>
+        <source>Health and sport</source>
+        <translation>健康與運動</translation>
+    </message>
+    <message>
+        <source>Travel and places</source>
+        <translation>旅行與地點</translation>
+    </message>
+    <message>
+        <source>Nature and weather</source>
+        <translation>自然與天氣</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>動物</translation>
+    </message>
+    <message>
+        <source>Art, music and games</source>
+        <translation>藝術、音樂與遊戲</translation>
+    </message>
+    <message>
+        <source>Technology and tools</source>
+        <translation>科技與工具</translation>
+    </message>
+    <message>
+        <source>Signs and colours</source>
+        <translation>符號與顏色</translation>
+    </message>
+    <message>
+        <source>Faces</source>
+        <translation>表情</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>無</translation>
     </message>

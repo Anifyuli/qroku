@@ -192,6 +192,62 @@
         <translation>Qroku 无法打开此类链接：%1</translation>
     </message>
     <message>
+        <source>Notes and books</source>
+        <translation>笔记与书籍</translation>
+    </message>
+    <message>
+        <source>Study and science</source>
+        <translation>学习与科学</translation>
+    </message>
+    <message>
+        <source>Work and plans</source>
+        <translation>工作与计划</translation>
+    </message>
+    <message>
+        <source>Money and shopping</source>
+        <translation>财务与购物</translation>
+    </message>
+    <message>
+        <source>Home and family</source>
+        <translation>居家与家庭</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>食物与饮料</translation>
+    </message>
+    <message>
+        <source>Health and sport</source>
+        <translation>健康与运动</translation>
+    </message>
+    <message>
+        <source>Travel and places</source>
+        <translation>旅行与地点</translation>
+    </message>
+    <message>
+        <source>Nature and weather</source>
+        <translation>自然与天气</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>动物</translation>
+    </message>
+    <message>
+        <source>Art, music and games</source>
+        <translation>艺术、音乐与游戏</translation>
+    </message>
+    <message>
+        <source>Technology and tools</source>
+        <translation>科技与工具</translation>
+    </message>
+    <message>
+        <source>Signs and colours</source>
+        <translation>符号与颜色</translation>
+    </message>
+    <message>
+        <source>Faces</source>
+        <translation>表情</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>无</translation>
     </message>

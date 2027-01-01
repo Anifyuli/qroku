@@ -1098,34 +1098,85 @@ ApplicationWindow {
         Image { id: markPicture; anchors.fill: parent; source: parent.mark.startsWith("data:") ? parent.mark : parent.mark ? win.emojiFile(parent.mark) : ""; fillMode: Image.PreserveAspectFit; mipmap: true; asynchronous: true }
         Text { anchors.centerIn: parent; visible: markPicture.status === Image.Error; text: parent.mark; font.pixelSize: parent.size * 0.75 }
     }
-    component EmojiGrid: GridView {
+    component EmojiGrid: ColumnLayout { // the 3D icons by subject: what a note or a notebook is about
         id: emojis
         property string current
         signal picked(string emoji)
-        readonly property var all: /* "" first: none */ " 🚀 ⭐ 🌟 ✨ 🔥 ❤️ 💙 💚 💛 💜 💔 💡 📌 📍 📎 🔖 📚 📖 📓 📕 📝 ✏️ 🖋️ 🖌️ 🎨 📅 🗓️ ⏰ ⏳ ⏱️ 🔔 📣 📢 ✉️ 📦 🗂️ 📁 📂 📋 📊 📈 📉 💼 💻 🖥️ 📱 ⌨️ 💾 📷 🎞️ 🎵 🎧 🎤 🎮 🕹️ 🧩 🎲 🎯 🏆 🥇 🎉 🎁 🎈 🎂 ☕ 🍵 🍕 🍎 🍌 🍓 🥑 🍳 🍴 🛒 🛍️ 💰 💳 🪙 🏠 🏢 🏫 🏥 🎓 ✈️ 🚗 🚲 🚌 🧳 🗺️ 🌏 🏖️ ⛰️ 🏕️ ☀️ 🌙 ☁️ 🌈 ❄️ ☔ ⚡ 💧 🌱 🪴 🌿 🍀 🌸 🌻 🌹 🌵 🌲 🐱 🐶 🐼 🦊 🦋 🐦 🐙 😀 😎 🤔 🥳 🤖 👻 💎 🔑 🔒 🛡️ 🛠️ ⚙️ 🧪 🔬 🔭 💊 🩺 ⚽ 🏀 🎸 ✅ ❌ ⚠️ ❓ ❗ 🔴 🟠 🟡 🟢 🔵 🟣".split(" ")
+        readonly property var groups: [
+            [qsTr("Notes and books"), "📝 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 📑 📄 📃 📜 📰 🗞️ 📋 🗒️ ✏️ 🖊️ 🖋️ ✒️ 🖍️ 📌 📍 📎 🖇️ 🏷️ 📁 📂 🗂️ 🗃️ 🗄️ 📦 ✉️ 📩 📬 💬 💭 💡"],
+            [qsTr("Study and science"), "🎓 🏫 🎒 📐 📏 🧮 ✂️ 🔬 🔭 🧪 🧫 🧬 ⚗️ ⚛️ 🧲 🧠 🌍 🌏 🌎 🗺️ 🧭 🔢 🔤 🈶 ♾️ ➗ 🏛️ 🏺 ⚖️ 🗣️ 🔍 🛰️ 🪐 🌋 🦴"],
+            [qsTr("Work and plans"), "💼 🚀 📅 📆 🗓️ ⏰ ⏱️ ⏳ ⌛ 🕰️ 📊 📈 📉 🎯 ✅ ☑️ 🏢 🏭 🤝 👥 👤 📢 📣 🔔 📞 ☎️ 📠 🖨️ 📇 📥 📤 🗳️ 🪪 🔗 🚩 🏁 🏗️ 👔 🗑️"],
+            [qsTr("Money and shopping"), "💰 💵 💶 💳 🪙 💸 💹 🧾 🏦 🏧 🛒 🛍️ 🏪 🏬 🎁 💎 👕 👖 👗 👟 👠 👜 🧢 👓 🕶️ ⌚ 💍 💄 🎫"],
+            [qsTr("Home and family"), "🏠 🏡 🔑 🗝️ 🚪 🛋️ 🛏️ 🪑 🛁 🚿 🧹 🧺 🧼 🧽 🪣 🧴 🕯️ 🪞 🖼️ 🧸 🍼 🍳 🔪 🪴 🔌 🔦 🧯 🪛 🧵 🪡 🧶 ❤️ 💌"],
+            [qsTr("Food and drink"), "🍽️ 🍴 ☕ 🍵 🫖 🧋 🥤 🧃 🥛 💧 🍚 🍛 🍜 🍝 🍲 🍱 🍣 🥟 🍢 🍕 🍔 🍟 🌮 🥪 🥗 🍞 🥐 🧀 🥚 🥩 🍗 🐟 🍤 🥑 🥕 🌽 🍅 🥔 🌶️ 🧄 🧅 🥦 🍄 🍎 🍌 🍊 🍋 🍉 🍇 🍓 🍒 🥭 🍍 🥥 🍰 🎂 🧁 🍪 🍩 🍫 🍦 🍯 🧂"],
+            [qsTr("Health and sport"), "🏥 🩺 💊 💉 🩹 🩸 🌡️ 🦷 👁️ 🫀 🫁 🦠 😷 🚑 ♿ ⚽ 🏀 🏐 🏈 ⚾ 🎾 🏸 🏓 🥊 🥋 🎳 ⛳ 🎣 🛹 ⛸️ 🏆 🥇 🥈 🥉 🏅"],
+            [qsTr("Travel and places"), "✈️ 🧳 🚗 🚕 🚌 🚆 🚇 🚲 🛵 🏍️ 🚚 🚢 ⛵ 🚁 ⛽ 🚦 🅿️ 🏨 🏖️ 🏝️ 🏕️ ⛺ ⛰️ 🏔️ 🗻 🏞️ 🏙️ 🌉 🕌 🕋 ⛪ 🛕 ⛩️ 🏰 🏯 🗼 🗽 🎡 🎢 ⛲ 🗿 ⚓"],
+            [qsTr("Nature and weather"), "☀️ 🌤️ ⛅ ☁️ 🌧️ ⛈️ ⚡ ❄️ ⛄ ☔ 🌈 🌬️ 🌪️ 🌊 🔥 🌙 🌕 ⭐ 🌟 ✨ ☄️ 🌌 🌅 🌱 🌿 🍀 🍃 🍂 🍁 🌾 🌳 🌲 🌴 🌵 🌸 🌻 🌹 🌷 🌺 🪷 💐 🪨 ♻️"],
+            [qsTr("Animals"), "🐱 🐶 🐰 🐹 🐭 🐼 🐻 🐨 🦊 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦉 🦜 🦆 🐴 🦄 🐘 🦒 🐑 🐐 🐢 🐍 🦖 🐙 🐠 🐬 🐳 🦈 🦋 🐝 🐞 🐌 🐾"],
+            [qsTr("Art, music and games"), "🎨 🖌️ 🎭 🎬 🎞️ 🎥 📷 📸 📺 📻 🎵 🎶 🎼 🎧 🎤 🎸 🎹 🎻 🎺 🥁 🎷 🎮 🕹️ 🎲 🧩 ♟️ 🃏 🪁 🔮 🪄 🎉 🎊 🎈 🎀 🎄 🎆 🏮 🌃"],
+            [qsTr("Technology and tools"), "💻 🖥️ 📱 ⌨️ 🖱️ 💾 💿 🔋 📡 🛜 🤖 ⚙️ 🛠️ 🔧 🔨 🪚 🔩 🪜 🧱 🧰 🔒 🔓 🔐 🛡️ 🐛 💣 🧊 👾 🛸"],
+            [qsTr("Signs and colours"), "❌ ❓ ❗ ⚠️ 🚫 ⛔ ℹ️ 🆕 🆗 🆘 💯 ➕ ➖ 🔄 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 👑 🕊️ ☪️ ✝️ 🕉️ ☸️ ☯️ 📿"],
+            [qsTr("Faces"), "😀 😊 😍 😎 🤔 🥳 😴 😢 😡 😱 🤯 🤓 🤩 😇 👻 👽 💀 👀"]
+        ].map(g => ({name: g[0], all: g[1].split(" ")}))
+        property int group: 0
         property bool whole: false // all rows, for a page that scrolls itself
-        readonly property real room: whole ? width : width - 16
-        readonly property int across: Math.max(1, Math.floor(room / win.sp(48)))
-        implicitHeight: win.sp(48) * (whole ? Math.ceil(all.length / across) : 5)
-        interactive: !whole
-        cellWidth: room / across; cellHeight: win.sp(48)
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ThinBar {}
-        model: visible ? all : [] // no pictures loaded before they are asked for
-        delegate: AbstractButton {
-            id: emoji
-            required property string modelData
-            readonly property bool on: emojis.current === modelData
-            width: emojis.cellWidth; height: emojis.cellHeight
-            text: modelData || qsTr("Reset icon")
-            ToolTip.visible: hovered && !modelData
-            ToolTip.delay: win.tipDelay
-            ToolTip.text: text
-            onClicked: emojis.picked(modelData)
-            background: Rectangle { radius: 12; color: emoji.on ? win.m3.secondaryContainer : emoji.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: emoji.on || emoji.visualFocus ? 2 : 0; color: win.m3.primary } }
-            Marker { anchors.centerIn: parent; mark: emoji.modelData; size: win.sp(34) }
-            IconImage { anchors.centerIn: parent; visible: !emoji.modelData; source: "data/icons/close.svg"; sourceSize: Qt.size(win.sp(24), win.sp(24)); color: win.m3.surfaceVariantInk }
+        function find() { group = Math.max(0, groups.findIndex(g => g.all.includes(current))); grid.positionViewAtBeginning() }
+        onVisibleChanged: if (visible) find()
+        spacing: 8
+        Flow {
+            Layout.fillWidth: true
+            Layout.rightMargin: emojis.whole ? 0 : 16
+            spacing: 4
+            Repeater {
+                model: emojis.groups
+                delegate: AbstractButton {
+                    id: tab
+                    required property var modelData
+                    required property int index
+                    readonly property bool on: emojis.group === index
+                    implicitWidth: win.sp(40); implicitHeight: win.sp(40)
+                    text: modelData.name
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checkable: true
+                    Accessible.checked: on
+                    ToolTip.visible: hovered
+                    ToolTip.delay: win.tipDelay
+                    ToolTip.text: text
+                    onClicked: { emojis.group = index; grid.positionViewAtBeginning() }
+                    background: Rectangle { radius: height / 2; color: tab.on ? win.m3.secondaryContainer : tab.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: tab.visualFocus ? 2 : 0; color: win.m3.primary } }
+                    Marker { anchors.centerIn: parent; mark: tab.modelData.all[0]; size: win.sp(24) }
+                }
+            }
+        }
+        Label { text: emojis.groups[emojis.group].name; color: win.m3.primary; font.weight: Font.Medium }
+        GridView {
+            id: grid
+            readonly property var all: [""].concat(emojis.groups[emojis.group].all) // "" first: none
+            readonly property real room: emojis.whole ? width : width - 16
+            readonly property int across: Math.max(1, Math.floor(room / win.sp(48)))
+            Layout.fillWidth: true
+            Layout.fillHeight: !emojis.whole
+            implicitHeight: win.sp(48) * (emojis.whole ? Math.ceil(all.length / across) : 5)
+            interactive: !emojis.whole
+            cellWidth: room / across; cellHeight: win.sp(48)
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ThinBar {}
+            model: visible ? all : [] // no pictures loaded before they are asked for
+            delegate: AbstractButton {
+                id: emoji
+                required property string modelData
+                readonly property bool on: emojis.current === modelData
+                width: grid.cellWidth; height: grid.cellHeight
+                text: modelData || qsTr("Reset icon")
+                ToolTip.visible: hovered && !modelData
+                ToolTip.delay: win.tipDelay
+                ToolTip.text: text
+                onClicked: emojis.picked(modelData)
+                background: Rectangle { radius: 12; color: emoji.on ? win.m3.secondaryContainer : emoji.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: emoji.on || emoji.visualFocus ? 2 : 0; color: win.m3.primary } }
+                Marker { anchors.centerIn: parent; mark: emoji.modelData; size: win.sp(34) }
+                IconImage { anchors.centerIn: parent; visible: !emoji.modelData; source: "data/icons/close.svg"; sourceSize: Qt.size(win.sp(24), win.sp(24)); color: win.m3.surfaceVariantInk }
+            }
         }
     }
     // A note's ground: a tint and a pattern, "" for none.

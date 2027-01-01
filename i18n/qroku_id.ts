@@ -388,6 +388,62 @@
         <translation>Tujuan tautan ini tidak ada di sini</translation>
     </message>
     <message>
+        <source>Notes and books</source>
+        <translation>Catatan dan buku</translation>
+    </message>
+    <message>
+        <source>Study and science</source>
+        <translation>Belajar dan sains</translation>
+    </message>
+    <message>
+        <source>Work and plans</source>
+        <translation>Kerja dan rencana</translation>
+    </message>
+    <message>
+        <source>Money and shopping</source>
+        <translation>Keuangan dan belanja</translation>
+    </message>
+    <message>
+        <source>Home and family</source>
+        <translation>Rumah dan keluarga</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>Makanan dan minuman</translation>
+    </message>
+    <message>
+        <source>Health and sport</source>
+        <translation>Kesehatan dan olahraga</translation>
+    </message>
+    <message>
+        <source>Travel and places</source>
+        <translation>Perjalanan dan tempat</translation>
+    </message>
+    <message>
+        <source>Nature and weather</source>
+        <translation>Alam dan cuaca</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Hewan</translation>
+    </message>
+    <message>
+        <source>Art, music and games</source>
+        <translation>Seni, musik, dan permainan</translation>
+    </message>
+    <message>
+        <source>Technology and tools</source>
+        <translation>Teknologi dan perkakas</translation>
+    </message>
+    <message>
+        <source>Signs and colours</source>
+        <translation>Simbol dan warna</translation>
+    </message>
+    <message>
+        <source>Faces</source>
+        <translation>Ekspresi</translation>
+    </message>
+    <message>
         <source>Reset icon</source>
         <translation>Reset ikon</translation>
     </message>

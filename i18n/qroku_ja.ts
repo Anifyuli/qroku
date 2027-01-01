@@ -200,6 +200,62 @@
         <translation>Qroku ではこの種類のリンクを開けません：%1</translation>
     </message>
     <message>
+        <source>Notes and books</source>
+        <translation>ノートと本</translation>
+    </message>
+    <message>
+        <source>Study and science</source>
+        <translation>学習と科学</translation>
+    </message>
+    <message>
+        <source>Work and plans</source>
+        <translation>仕事と予定</translation>
+    </message>
+    <message>
+        <source>Money and shopping</source>
+        <translation>お金と買い物</translation>
+    </message>
+    <message>
+        <source>Home and family</source>
+        <translation>家と家族</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>食べ物と飲み物</translation>
+    </message>
+    <message>
+        <source>Health and sport</source>
+        <translation>健康とスポーツ</translation>
+    </message>
+    <message>
+        <source>Travel and places</source>
+        <translation>旅行と場所</translation>
+    </message>
+    <message>
+        <source>Nature and weather</source>
+        <translation>自然と天気</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>動物</translation>
+    </message>
+    <message>
+        <source>Art, music and games</source>
+        <translation>アート、音楽、ゲーム</translation>
+    </message>
+    <message>
+        <source>Technology and tools</source>
+        <translation>テクノロジーと道具</translation>
+    </message>
+    <message>
+        <source>Signs and colours</source>
+        <translation>記号と色</translation>
+    </message>
+    <message>
+        <source>Faces</source>
+        <translation>表情</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>なし</translation>
     </message>
