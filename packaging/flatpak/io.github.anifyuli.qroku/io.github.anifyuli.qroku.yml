@@ -40,8 +40,8 @@ modules:
         filename: qroku.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/Anifyuli/qroku/releases/download/v0.1.0/Qroku_Calmnote-0.1.0-x86_64.AppImage
-        sha256: 5f099d36e460d42b52fff85be4269452ddb8461b86f11ec03b83f614dbe908b8
+        url: https://github.com/Anifyuli/qroku/releases/download/v0.1.1/Qroku_Calmnote-0.1.1-x86_64.AppImage
+        sha256: 01cd7b0923a46d863cb7440438d3edf5247c4e84e62557c1e8dfc0cd03153fc5
         size: 55011832
       # END MANAGED EXTRA-DATA
       - type: file
