@@ -37,7 +37,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOPENSSL_ROOT_DIR=C:/Program Files/OpenSSL"
-          cmake --build build
+          cmake --build build -- -k 0 # all errors at once
 
       - name: Test
         run: |

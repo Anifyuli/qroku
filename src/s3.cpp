@@ -50,7 +50,7 @@ QByteArray signature(const QByteArray &method, const QUrl &url, Http::Headers he
     auto query = url.query(QUrl::FullyEncoded).toUtf8().split('&');
     std::sort(query.begin(), query.end());
     const QByteArray path = url.path(QUrl::FullyEncoded).toUtf8();
-    const QByteArray request = method + '\n' + (path.isEmpty() ? "/" : path) + '\n' + query.join('&') + '\n' + lines + '\n' + names + '\n' + bodyHash;
+    const QByteArray request = method + '\n' + (path.isEmpty() ? QByteArray("/") : path) + '\n' + query.join('&') + '\n' + lines + '\n' + names + '\n' + bodyHash;
     const QByteArray day = time.left(8), region = l.region.toUtf8(), scope = day + '/' + region + "/s3/aws4_request";
     const QByteArray text = "AWS4-HMAC-SHA256\n" + time + '\n' + scope + '\n' + QCryptographicHash::hash(request, QCryptographicHash::Sha256).toHex();
     const QByteArray key = hmac(hmac(hmac(hmac("AWS4" + l.secret.toUtf8(), day), region), "s3"), "aws4_request");
