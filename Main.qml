@@ -1118,9 +1118,10 @@ ApplicationWindow {
             [qsTr("Signs and colours"), "❌ ❓ ❗ ⚠️ 🚫 ⛔ ℹ️ 🆕 🆗 🆘 💯 ➕ ➖ 🔄 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 👑 🕊️ ☪️ ✝️ 🕉️ ☸️ ☯️ 📿"],
             [qsTr("Faces"), "😀 😊 😍 😎 🤔 🥳 😴 😢 😡 😱 🤯 🤓 🤩 😇 👻 👽 💀 👀"]
         ].map(g => ({name: g[0], all: g[1].split(" ")}))
-        property int group: 0
+        readonly property var shown: group < 0 ? [].concat(...groups.map(g => g.all)) : groups[group].all
+        property int group: -1 // -1: all of them
         property bool whole: false // all rows, for a page that scrolls itself
-        function find() { group = Math.max(0, groups.findIndex(g => g.all.includes(current))); grid.positionViewAtBeginning() }
+        function find() { group = -1; Qt.callLater(() => grid.positionViewAtIndex(Math.max(0, grid.all.indexOf(current)), GridView.Center)) }
         onVisibleChanged: if (visible) find()
         spacing: 8
         Flow {
@@ -1128,13 +1129,13 @@ ApplicationWindow {
             Layout.rightMargin: emojis.whole ? 0 : 16
             spacing: 4
             Repeater {
-                model: emojis.groups
+                model: [{name: qsTr("All")}].concat(emojis.groups)
                 delegate: AbstractButton {
                     id: tab
                     required property var modelData
                     required property int index
-                    readonly property bool on: emojis.group === index
-                    implicitWidth: win.sp(40); implicitHeight: win.sp(40)
+                    readonly property bool on: emojis.group === index - 1
+                    implicitWidth: index ? win.sp(40) : allName.implicitWidth + win.sp(28); implicitHeight: win.sp(40)
                     text: modelData.name
                     Accessible.role: Accessible.RadioButton
                     Accessible.checkable: true
@@ -1142,16 +1143,17 @@ ApplicationWindow {
                     ToolTip.visible: hovered
                     ToolTip.delay: win.tipDelay
                     ToolTip.text: text
-                    onClicked: { emojis.group = index; grid.positionViewAtBeginning() }
-                    background: Rectangle { radius: height / 2; color: tab.on ? win.m3.secondaryContainer : tab.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: tab.visualFocus ? 2 : 0; color: win.m3.primary } }
-                    Marker { anchors.centerIn: parent; mark: tab.modelData.all[0]; size: win.sp(24) }
+                    onClicked: { emojis.group = index - 1; grid.positionViewAtBeginning() }
+                    background: Rectangle { radius: height / 2; color: tab.on ? win.m3.secondaryContainer : tab.hovered ? win.alpha(win.m3.surfaceInk, 0.08) : "transparent"; border { width: tab.on || tab.visualFocus ? 2 : 1; color: tab.on || tab.visualFocus ? win.m3.primary : win.m3.outlineVariant } }
+                    Marker { anchors.centerIn: parent; mark: tab.modelData.all?.[0] ?? ""; size: win.sp(24) }
+                    Label { id: allName; anchors.centerIn: parent; visible: !tab.index; text: tab.text; font.weight: Font.Medium }
                 }
             }
         }
-        Label { text: emojis.groups[emojis.group].name; color: win.m3.primary; font.weight: Font.Medium }
+        Label { text: (emojis.group < 0 ? qsTr("All") : emojis.groups[emojis.group].name) + " · " + emojis.shown.length; color: win.m3.primary; font.weight: Font.Medium }
         GridView {
             id: grid
-            readonly property var all: [""].concat(emojis.groups[emojis.group].all) // "" first: none
+            readonly property var all: [""].concat(emojis.shown) // "" first: none
             readonly property real room: emojis.whole ? width : width - 16
             readonly property int across: Math.max(1, Math.floor(room / win.sp(48)))
             Layout.fillWidth: true
