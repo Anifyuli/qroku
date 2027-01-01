@@ -47,6 +47,17 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2027-01-01">
+      <description>
+        <ul>
+          <li>Several notes at once: move, tag, export or delete them together</li>
+          <li>532 3D icons for notes and notebooks, sorted by what they are about</li>
+          <li>Android: share text, links, pictures and files from other apps to Qroku</li>
+          <li>The tray icon follows the panel's colours on KDE</li>
+          <li>Pictures with brackets in their name show as pictures</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2027-01-01">
       <description><p>Alarms for to-dos: a notification at the time you choose, shared with Joplin. Long titles show their beginning.</p></description>
     </release>

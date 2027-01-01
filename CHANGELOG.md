@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 · 1 January 2027
 
 ### New
 - 532 3D icons for notes and notebooks instead of 149, sorted by what they are about: study, work, money, home, food, health, travel and more

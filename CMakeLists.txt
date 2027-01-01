@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(qroku-calmnote VERSION 0.2.0 LANGUAGES CXX)
+project(qroku-calmnote VERSION 0.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,7 +33,7 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
-        QT_ANDROID_VERSION_CODE 200) # raise with every release: 0.2.0 = 200, 0.2.1 = 201
+        QT_ANDROID_VERSION_CODE 201) # raise with every release: 0.2.0 = 200, 0.2.1 = 201
     # For the connections to the sync targets, and for encryption.
     set(OPENSSL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build/openssl/${CMAKE_ANDROID_ARCH_ABI})
     if(NOT EXISTS ${OPENSSL_DIR}/include)

@@ -1,3 +1,11 @@
+qroku (0.2.1-1) unstable; urgency=medium
+
+  * Several notes at once: move, tag, export or delete them
+  * 532 3D icons, sorted by subject
+  * The tray icon follows the panel's colours on KDE
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Fri, 01 Jan 2027 19:32:46 +0700
+
 qroku (0.2.0-1) unstable; urgency=medium
 
   * Alarms for to-dos

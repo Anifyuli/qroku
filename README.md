@@ -215,6 +215,8 @@ $ cmake -S . -B build -GNinja && ninja -C build && ctest --test-dir build
 $ ./build/qroku
 ```
 
+On Linux, `tests/robot/run.sh` also clicks and types through the whole app, in a hidden desktop of its own ([what it needs](tests/robot/run.sh)).
+
 **Android**, with Qt for Android in the same version as the desktop Qt, NDK 30 and JDK 21:
 
 ```console
