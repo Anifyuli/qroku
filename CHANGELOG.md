@@ -4,6 +4,7 @@
 
 ### New
 - Alarms for to-dos: a notification at the time you choose, on the desktop and on Android. Joplin shares them
+- Android: synchronises with Qroku closed too, every 30 minutes unless you choose otherwise, and only over Wi-Fi if you like
 
 ### Fixed
 - Android: everything was drawn almost half as large again as it should be

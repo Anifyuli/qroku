@@ -59,6 +59,9 @@ public:
     // came while Qroku was closed does so at the next start, or on Android at its time.
     Q_INVOKABLE void setAlarms(const QVariantList &alarms);
 
+    // Android: synchronises in the background, so many minutes apart; 0 for never. Elsewhere Qroku does so itself, from the tray.
+    Q_INVOKABLE void scheduleSync(int minutes, bool wifi);
+
 public slots:
     void openLink(const QUrl &url); // qroku:<a note's id>, from Android's notifications
     // From the desktop's notifications

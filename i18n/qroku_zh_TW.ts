@@ -576,6 +576,38 @@
         <translation>同步至</translation>
     </message>
     <message>
+        <source>With Qroku closed</source>
+        <translation>Qroku 關閉時</translation>
+    </message>
+    <message>
+        <source>Android chooses the moment, and waits longer to save the battery.</source>
+        <translation>確切時間由 Android 決定，為省電可能會延後。</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>永不</translation>
+    </message>
+    <message>
+        <source>Every 15 minutes</source>
+        <translation>每 15 分鐘</translation>
+    </message>
+    <message>
+        <source>Every 30 minutes</source>
+        <translation>每 30 分鐘</translation>
+    </message>
+    <message>
+        <source>Every hour</source>
+        <translation>每小時</translation>
+    </message>
+    <message>
+        <source>Every 3 hours</source>
+        <translation>每 3 小時</translation>
+    </message>
+    <message>
+        <source>Only over Wi-Fi with Qroku closed</source>
+        <translation>關閉時僅透過 Wi-Fi</translation>
+    </message>
+    <message>
         <source>End-to-end encryption</source>
         <translation>端對端加密</translation>
     </message>

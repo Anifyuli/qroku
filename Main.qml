@@ -186,6 +186,28 @@ ApplicationWindow {
         property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:", "joplin:" or "s3:" and an address
         property double last: 0 // ms since the epoch
         property bool encrypted: false // the target was, the last time
+        property int minutes: 30 // between two in the background, on Android; 0 for never
+        property bool wifi: false // only there
+        property string conflicts: qsTr("Conflicts") // for main.cpp, which has no translations then
+    }
+    function scheduleSync() { shell.scheduleSync(syncSet.folder ? syncSet.minutes : 0, syncSet.wifi) }
+    Connections {
+        target: syncSet
+        function onFolderChanged() { win.scheduleSync() }
+        function onMinutesChanged() { win.scheduleSync() }
+        function onWifiChanged() { win.scheduleSync() }
+    }
+    Connections { // back on the phone's screen: the background job may have changed something
+        target: Qt.application
+        enabled: win.phone
+        function onStateChanged() {
+            if (Qt.application.state !== Qt.ApplicationActive || !store.ready) return
+            syncSet.sync()
+            syncSet.last = Number(syncSet.value("last", syncSet.last))
+            if (!store.busy) win.pull()
+            win.reload()
+            win.setAlarms()
+        }
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
     Timer { interval: 300000; repeat: true; running: syncSet.folder !== ""; onTriggered: win.sync(false) }
@@ -352,7 +374,7 @@ ApplicationWindow {
             x = (Screen.desktopAvailableWidth - width) / 2
             y = 32 // below its title bar
         }
-        if (store.ready) { reload(); setAlarms(); sync(false) }
+        if (store.ready) { syncSet.conflicts = qsTr("Conflicts"); scheduleSync(); reload(); setAlarms(); sync(false) }
         else broken.open()
     }
 
@@ -1605,6 +1627,23 @@ ApplicationWindow {
                                     title: win.syncing ? qsTr("Synchronising…") : win.syncError ? qsTr("Not synchronised") : qsTr("Synchronised")
                                     subtitle: win.syncError || (syncSet.last ? qsTr("Last time: %1").arg(new Date(syncSet.last).toLocaleString(Qt.locale(), Locale.ShortFormat)) + ". " : "") + qsTr("Runs after every change and every 5 minutes.")
                                     ActionButton { text: qsTr("Synchronise"); enabled: store.ready && !store.busy; onClicked: win.sync(true) }
+                                }
+                                SettingRow {
+                                    visible: win.phone && syncSet.folder !== ""
+                                    title: qsTr("With Qroku closed")
+                                    subtitle: qsTr("Android chooses the moment, and waits longer to save the battery.")
+                                    ComboBox {
+                                        readonly property var every: [0, 15, 30, 60, 180]
+                                        model: [qsTr("Never"), qsTr("Every 15 minutes"), qsTr("Every 30 minutes"), qsTr("Every hour"), qsTr("Every 3 hours")]
+                                        width: Math.min(win.sp(220), options.room)
+                                        currentIndex: Math.max(0, every.indexOf(syncSet.minutes))
+                                        onActivated: (i) => syncSet.minutes = every[i]
+                                    }
+                                }
+                                SettingRow {
+                                    visible: win.phone && syncSet.folder !== "" && syncSet.minutes > 0
+                                    title: qsTr("Only over Wi-Fi with Qroku closed")
+                                    Switch { checked: syncSet.wifi; onToggled: syncSet.wifi = checked }
                                 }
                                 SettingRow {
                                     visible: syncSet.folder !== ""

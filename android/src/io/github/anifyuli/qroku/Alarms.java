@@ -27,7 +27,12 @@ public class Alarms extends BroadcastReceiver {
     }
 
     @Override
-    public void onReceive(Context c, Intent intent) { ring(c); }
+    public void onReceive(Context c, Intent intent) {
+        final String list = intent.getStringExtra("list"); // from SyncService
+        if (list != null) prefs(c).edit().putString("list", list).apply();
+        ring(c);
+        if (intent.hasExtra("synced")) SyncJob.done();
+    }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("alarms", Context.MODE_PRIVATE); }
 
@@ -65,7 +70,7 @@ public class Alarms extends BroadcastReceiver {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         m.notify(id, 1, new Notification.Builder(c, "alarms")
             .setSmallIcon(R.drawable.alarm)
-            .setContentTitle(title)
+            .setContentTitle(title.isEmpty() ? c.getApplicationInfo().loadLabel(c.getPackageManager()) : title)
             .setContentText(DateUtils.formatDateTime(c, due, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(PendingIntent.getActivity(c, 0, open, FLAGS))

@@ -584,6 +584,38 @@
         <translation>Joplin 及其他设备也使用的位置。两边的笔记会合并。</translation>
     </message>
     <message>
+        <source>With Qroku closed</source>
+        <translation>Qroku 关闭时</translation>
+    </message>
+    <message>
+        <source>Android chooses the moment, and waits longer to save the battery.</source>
+        <translation>具体时间由 Android 决定，为省电可能会推迟。</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>从不</translation>
+    </message>
+    <message>
+        <source>Every 15 minutes</source>
+        <translation>每 15 分钟</translation>
+    </message>
+    <message>
+        <source>Every 30 minutes</source>
+        <translation>每 30 分钟</translation>
+    </message>
+    <message>
+        <source>Every hour</source>
+        <translation>每小时</translation>
+    </message>
+    <message>
+        <source>Every 3 hours</source>
+        <translation>每 3 小时</translation>
+    </message>
+    <message>
+        <source>Only over Wi-Fi with Qroku closed</source>
+        <translation>关闭时仅通过 Wi-Fi</translation>
+    </message>
+    <message>
         <source>End-to-end encryption</source>
         <translation>端到端加密</translation>
     </message>

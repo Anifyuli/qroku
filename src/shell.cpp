@@ -257,12 +257,18 @@ void Shell::setAlarms(const QVariantList &alarms)
         if (r != QtAndroidPrivate::Authorized) emit alarmsRefused();
     });
 }
+void Shell::scheduleSync(int minutes, bool wifi)
+{
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    QJniObject::callStaticMethod<void>("io/github/anifyuli/qroku/SyncJob", "schedule", "(Landroid/content/Context;IZ)V", context.object(), jint(minutes), jboolean(wifi));
+}
 void Shell::ring() {}
 void Shell::notify(const QString &, const QString &, const QString &) {}
 void Shell::noticeClicked(uint, const QString &) {}
 void Shell::noticeToken(uint, const QString &) {}
 void Shell::portalClicked(const QString &, const QString &, const QVariantList &) {}
 #else
+void Shell::scheduleSync(int, bool) {}
 void Shell::setAlarms(const QVariantList &alarms)
 {
     m_alarms = alarms;

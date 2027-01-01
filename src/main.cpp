@@ -20,8 +20,50 @@ using App = QGuiApplication;
 using App = QApplication;
 #endif
 
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSettings>
+
+// SyncService.java runs this, with no window. Main.qml reads the settings anew when Qroku comes back.
+static int syncOnce(int argc, char *argv[])
+{
+    QCoreApplication app(argc, argv);
+    QSettings settings;
+    settings.beginGroup("sync");
+    Store store(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/qroku.sqlite");
+    const QString where = settings.value("folder").toString();
+    QJniObject alarms;
+    if (store.ready() && !where.isEmpty()) {
+        QObject::connect(&store, &Store::synced, &app, [&](const QVariantMap &r) {
+            const QString error = r["error"].toString();
+            qInfo("synchronised in the background: %d up, %d down %s", r["uploaded"].toInt() + r["removedThere"].toInt(), r["downloaded"].toInt() + r["removedHere"].toInt(), qPrintable(error));
+            if (error.isEmpty()) settings.setValue("last", double(QDateTime::currentMSecsSinceEpoch()));
+            QVariantList coming; // what the alarms' broadcast can carry
+            for (const QVariant &a : store.alarms()) if (coming.size() < 500 && a.toMap()["due"].toLongLong() > QDateTime::currentMSecsSinceEpoch()) coming << a;
+            alarms = QJniObject::fromString(QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(coming)).toJson(QJsonDocument::Compact)));
+            app.quit();
+        });
+        store.sync(where, settings.value("conflicts", "Conflicts").toString());
+        app.exec();
+    }
+    settings.sync();
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    QJniObject::callStaticMethod<void>("io/github/anifyuli/qroku/SyncService", "done", "(Landroid/content/Context;Ljava/lang/String;)V", context.object(), alarms.object<jstring>());
+    return 0;
+}
+#endif
+
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_ANDROID
+    if (argc > 1 && QByteArray(argv[1]) == "--sync") {
+        QCoreApplication::setOrganizationName("Qroku");
+        QCoreApplication::setApplicationName("Calmnote");
+        return syncOnce(argc, argv);
+    }
+#endif
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QCoreApplication::setOrganizationName("Qroku");
     QCoreApplication::setApplicationName("Calmnote");

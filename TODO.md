@@ -113,7 +113,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Monospace and a background for code in the preview
 - [x] All text syntax of [markdown.org](https://markdown.org/): highlight, sub- and superscript, footnotes, callouts, definition lists, abbreviations, heading ids, `[TOC]`, emoji codes, front matter, `<details>`, HTML inline tags
 - [x] To-do alarms (desktop and Android notifications), in Joplin's `todo_due`
-  - [ ] Background synchronisation on Android: until then an alarm set elsewhere is known to the phone once Qroku was opened
+  - [x] Alarms set on another device reach the phone with the background synchronisation
 - [ ] Select several notes: move, tag, delete or export them at once
 - [ ] Edit a note in another editor
 - [ ] Profiles: separate collections

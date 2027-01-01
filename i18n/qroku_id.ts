@@ -536,6 +536,38 @@
         <translation>Berjalan setelah setiap perubahan dan tiap 5 menit.</translation>
     </message>
     <message>
+        <source>With Qroku closed</source>
+        <translation>Saat Qroku ditutup</translation>
+    </message>
+    <message>
+        <source>Android chooses the moment, and waits longer to save the battery.</source>
+        <translation>Waktunya ditentukan Android, dan bisa lebih lama untuk menghemat baterai.</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Tidak pernah</translation>
+    </message>
+    <message>
+        <source>Every 15 minutes</source>
+        <translation>Tiap 15 menit</translation>
+    </message>
+    <message>
+        <source>Every 30 minutes</source>
+        <translation>Tiap 30 menit</translation>
+    </message>
+    <message>
+        <source>Every hour</source>
+        <translation>Tiap jam</translation>
+    </message>
+    <message>
+        <source>Every 3 hours</source>
+        <translation>Tiap 3 jam</translation>
+    </message>
+    <message>
+        <source>Only over Wi-Fi with Qroku closed</source>
+        <translation>Saat ditutup, hanya lewat Wi-Fi</translation>
+    </message>
+    <message>
         <source>End-to-end encryption</source>
         <translation>Enkripsi ujung ke ujung</translation>
     </message>

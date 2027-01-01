@@ -30,6 +30,7 @@
 #include <QSet>
 #include <QSqlError>
 #include <QStandardPaths>
+#include <QLockFile>
 #include <QThread>
 #include <QUuid>
 #ifdef Q_OS_ANDROID
@@ -393,6 +394,12 @@ void Store::sync(const QString &where, const QString &conflictFolder, const QStr
     inBackground("sync", [=, this, key = syncKey(where), signIns = signInFolder(), database = m_db.databaseName()]() -> QVariantMap {
         Joplin::SyncResult r;
         try {
+#ifdef Q_OS_ANDROID
+            // The app and its background job are two processes: one after the other. What a killed one left is void after a while.
+            QLockFile lock(QFileInfo(database).path() + "/sync.lock");
+            lock.setStaleLockTime(std::chrono::minutes(15));
+            if (!lock.tryLock(30000)) throw Joplin::Failure{"Qroku is synchronising in the background already"};
+#endif
             const auto target = targetAt(where, signIns);
             QElapsedTimer since;
             r = Joplin::sync(*target, key, database, QFileInfo(database).path() + "/resources", conflictFolder, [&](int done, int total) {

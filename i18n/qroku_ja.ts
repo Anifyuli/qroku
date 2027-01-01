@@ -576,6 +576,38 @@
         <translation>同期先</translation>
     </message>
     <message>
+        <source>With Qroku closed</source>
+        <translation>Qroku を閉じているとき</translation>
+    </message>
+    <message>
+        <source>Android chooses the moment, and waits longer to save the battery.</source>
+        <translation>時刻は Android が決めます。電池の節約のため遅れることがあります。</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>しない</translation>
+    </message>
+    <message>
+        <source>Every 15 minutes</source>
+        <translation>15 分ごと</translation>
+    </message>
+    <message>
+        <source>Every 30 minutes</source>
+        <translation>30 分ごと</translation>
+    </message>
+    <message>
+        <source>Every hour</source>
+        <translation>1 時間ごと</translation>
+    </message>
+    <message>
+        <source>Every 3 hours</source>
+        <translation>3 時間ごと</translation>
+    </message>
+    <message>
+        <source>Only over Wi-Fi with Qroku closed</source>
+        <translation>閉じているときは Wi-Fi のみ</translation>
+    </message>
+    <message>
         <source>End-to-end encryption</source>
         <translation>エンドツーエンド暗号化</translation>
     </message>
