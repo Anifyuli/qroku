@@ -146,7 +146,9 @@ int main(int argc, char *argv[])
     assert(OneDrive::signIn(file, open) == QStringList{"Aplikasi/Joplin"});
     browser.join();
     assert(OneDrive::account(file).name == "someone@example.com" && OneDrive::account(file).drive == "drive1");
+#ifndef Q_OS_WIN // there the user's own folder keeps others out
     assert(QFile::permissions(file) == (QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser));
+#endif
     const auto refuse = [&](const QUrl &page) {
         const quint16 port = QUrl(QUrlQuery(page).queryItemValue("redirect_uri", QUrl::FullyDecoded)).port();
         const QByteArray state = QUrlQuery(page).queryItemValue("state").toLatin1();

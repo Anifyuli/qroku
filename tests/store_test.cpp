@@ -417,6 +417,7 @@ static void testEncryption()
     const QByteArray original = was.readAll();
     was.close();
     put(path, swap.readAll().replace(other.toLatin1(), note.toLatin1()));
+    swap.close(); // Windows replaces no file that is open
     r = a.sync("pw");
     assert(r.error.isEmpty() && r.unreadable == 1 && a.sync("pw").unreadable == 1 && a.s.note(note)["body"] == "from b");
     put(path, original);
