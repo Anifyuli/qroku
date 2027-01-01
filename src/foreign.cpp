@@ -268,9 +268,8 @@ public:
         m_isFolder = info.isDir();
         if (m_isFolder) {
             m_root = info.canonicalFilePath();
-            QStringList files;
-            QDirIterator it(m_root, QDir::Files | QDir::Readable, QDirIterator::Subdirectories); // neither hidden ones nor links to folders
-            while (it.hasNext()) if (const QString f = it.next(); kind(f) != None) files << f;
+            QStringList files = filesBelow();
+            files.removeIf([](const QString &f) { return kind(f) == None; });
             files.sort();
             for (const QString &f : std::as_const(files)) if (kind(f) != Enex) m_notes.insert(f, newId());
             for (const QString &f : std::as_const(files)) read(f, kind(f));
@@ -298,6 +297,15 @@ private:
         const QString ext = name.section('/', -1).section('.', 1).section('.', -1).toLower();
         return ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mkd" ? Mark : ext == "txt" ? Text
              : ext == "html" || ext == "htm" ? Html_ : ext == "enex" ? Enex : None;
+    }
+
+    // Neither hidden ones nor links to folders. Windows and macOS do not hide .obsidian or .trash by their name.
+    QStringList filesBelow() const
+    {
+        QStringList out;
+        QDirIterator it(m_root, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
+        while (it.hasNext()) if (const QString f = it.next(); !f.mid(m_root.size()).contains("/.")) out << f;
+        return out;
     }
 
     QString add(int type, const QString &title, QHash<QString, QString> props, const QString &body = {}, const QString &id = newId())
@@ -368,8 +376,7 @@ private:
             for (const char *ext : {"", ".md"})
                 if (const QString id = idOf(base + '/' + name + ext); !id.isEmpty()) return id;
         if (m_names.isEmpty() && !m_root.isEmpty()) {
-            QDirIterator it(m_root, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
-            while (it.hasNext()) { const QString f = it.next(); m_names.insert(QFileInfo(f).fileName().toLower(), f); }
+            for (const QString &f : filesBelow()) m_names.insert(QFileInfo(f).fileName().toLower(), f);
         }
         const QString last = name.section('/', -1).toLower();
         for (const char *ext : {"", ".md"})
