@@ -48,7 +48,7 @@ Ground rules:
 - [x] Add photos: from a file, the clipboard, by dropping them, or with the camera on Android
 - [x] Attach other files; open a copy of them, or save them (a warning first for kinds that can start programs)
 - [ ] HEIC pictures, as some phones take them
-- [ ] Share to Qroku from other Android apps
+- [x] Share to Qroku from other Android apps: text, links, pictures and files become a new note
 
 ## Stage 4: synchronisation compatible with Joplin (0.4)
 **The main requirement of this project:** Qroku and the real Joplin can use the same sync target at the same time.
@@ -69,7 +69,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
   - [ ] Several requests at a time, for the first sync of a large collection; attachments over 250 MB
   - [x] Android: OpenSSL 3.5 LTS in the APK, built by `openssl-android.sh`; tested on an emulator against a server of our own
   - [ ] Android with the real OneDrive, on a real phone
-  - [ ] Android: synchronise while the app is not open
+  - [x] Android: synchronise while the app is not open
   - [x] The folder can be chosen, and Joplin's is looked for, as "Apps" may be translated
   - [ ] Try both personal and work/school accounts
 - [x] Nextcloud, and WebDAV in general; tested with Nextcloud 35 (also in turns with the Joplin CLI), Apache and wsgidav
@@ -114,7 +114,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] All text syntax of [markdown.org](https://markdown.org/): highlight, sub- and superscript, footnotes, callouts, definition lists, abbreviations, heading ids, `[TOC]`, emoji codes, front matter, `<details>`, HTML inline tags
 - [x] To-do alarms (desktop and Android notifications), in Joplin's `todo_due`
   - [x] Alarms set on another device reach the phone with the background synchronisation
-- [ ] Select several notes: move, tag, delete or export them at once
+- [x] Select several notes: move, tag, delete or export them at once
 - [ ] Edit a note in another editor
 - [ ] Profiles: separate collections
 - [x] Links between notes, and backlinks
@@ -129,7 +129,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] A signed APK
 - [x] Japanese and Chinese, like Suzune and Koemori
 - [x] Packages: AppImage, Copr, OBS (openSUSE, Debian, Ubuntu), Arch; AppStream metainfo
-- [ ] Flatpak: in review at FlatPark
+- [x] Flatpak, at FlatPark
 - [x] CI on GitHub Actions
 - [x] Windows and macOS: an installer and a disk image, unsigned
   - [ ] Used for real: typing, OneDrive, the tray, exporting

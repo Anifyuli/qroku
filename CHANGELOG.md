@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+### New
+- Several notes at once: Ctrl or Shift and a click, a right click, or a long press on a phone. Move, tag, export or delete them together
+- Android: share text, links, pictures and files from another app to Qroku. They become a new note
+
 ### Fixed
+- A picture whose name has brackets, such as `Photo [1].jpg`, shows as a picture
 - The tray icon follows the desktop's light or dark panel on KDE
 
 ## 0.2.0 · 1 January 2027

@@ -74,7 +74,7 @@ QString inlineMarkdown(const QTextBlock &b)
             const auto image = f.toImageFormat();
             const QString source = image.hasProperty(ImageSource) ? image.stringProperty(ImageSource) : image.name();
             const QString title = image.stringProperty(QTextFormat::ImageTitle);
-            const QString text = "![" + image.stringProperty(QTextFormat::ImageAltText).remove(QChar(0x2060)) + "](" + source + (title.isEmpty() ? "" : " \"" + title + '"') + ')';
+            const QString text = "![" + image.stringProperty(QTextFormat::ImageAltText).remove(QChar(0x2060)).replace(QChar(0xE05B), "\\[").replace(QChar(0xE05D), "\\]") + "](" + source + (title.isEmpty() ? "" : " \"" + title + '"') + ')';
             for (int n = part.length(); n > 0; --n) spans.append({text, {}, true});
             continue;
         }
@@ -201,7 +201,21 @@ bool beyondQt(const QString &source)
 }
 
 constexpr QChar NoText(0x2060); // Qt drops a picture without a description: this one shows as nothing
-QString hardBreaks(const QString &source) { return QString(source).replace('\n', "  \n").replace("![](", QString("![") + NoText + "]("); }
+// Qt also drops one with an escaped bracket in it, such as Joplin's "Photo \[1\].jpg": these stand in
+// for the brackets until markdown() writes them.
+constexpr QChar Open(0xE05B), Close(0xE05D);
+QString hardBreaks(const QString &source)
+{
+    static const Re alt(R"(!\[((?:\\.|[^\[\]\\\n])*\\[\[\]](?:\\.|[^\[\]\\\n])*)\]\()");
+    QString out = source;
+    for (qsizetype at = 0; (at = out.indexOf(alt, at)) >= 0;) {
+        const auto m = alt.match(out, at);
+        const QString text = m.captured(1).replace("\\[", Open).replace("\\]", Close);
+        out.replace(m.capturedStart(1), m.capturedLength(1), text);
+        at += 2 + text.size();
+    }
+    return out.replace('\n', "  \n").replace("![](", QString("![") + NoText + "](");
+}
 
 void read(QTextDocument &d, const QString &source)
 {

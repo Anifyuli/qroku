@@ -36,8 +36,9 @@ QString encoded(const QString &path) { return QString::fromLatin1(QUrl::toPercen
 
 class Publisher : Connection {
 public:
-    Publisher(const QString &database, const QString &resourceDir) : Connection(database), m_files(resourceDir)
+    Publisher(const QString &database, const QString &resourceDir, const QStringList &only = {}) : Connection(database), m_files(resourceDir)
     {
+        if (!only.isEmpty()) onlySee(only);
         if (!m_db.transaction()) throw Failure{m_db.lastError().text()}; // one state of the notes throughout
         for (auto q = exec("SELECT id, title, file_extension, mime FROM resources"); q.next();) {
             const QString id = q.value(0).toString(), ext = q.value(2).toString();
@@ -364,11 +365,11 @@ template <typename Work> ExportResult guarded(const Work &work)
 }
 }
 
-ExportResult exportNotes(const QString &target, Format format, const QString &database, const QString &resourceDir)
+ExportResult exportNotes(const QString &target, Format format, const QString &database, const QString &resourceDir, const QStringList &only)
 {
-    if (format == Format::Jex) return exportJex(target, database, resourceDir);
-    if (format == Format::Raw) return exportRaw(target, database, resourceDir);
-    return guarded([&] { return Publisher(database, resourceDir).all(target, format); });
+    if (format == Format::Jex) return exportJex(target, database, resourceDir, only);
+    if (format == Format::Raw) return exportRaw(target, database, resourceDir, only);
+    return guarded([&] { return Publisher(database, resourceDir, only).all(target, format); });
 }
 
 ExportResult exportNote(const QString &id, const QString &target, Format format, const QString &database, const QString &resourceDir)

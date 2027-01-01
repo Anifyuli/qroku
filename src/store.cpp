@@ -153,8 +153,12 @@ bool Store::write(const QString &sql, const QVariantList &args)
 // All of the work or none of it.
 bool Store::transaction(const std::function<bool()> &work)
 {
+    if (m_inside) return work();
     if (!write("BEGIN IMMEDIATE", {})) return false; // at once: a sync may be writing too
-    if (work()) {
+    m_inside = true;
+    const bool ok = work();
+    m_inside = false;
+    if (ok) {
         if (m_db.commit()) return true;
         emit failed(m_db.lastError().text());
     }
@@ -270,13 +274,14 @@ void Store::importNotes(const QUrl &file, const QString &orphanFolder)
     });
 }
 
-void Store::exportNotes(const QUrl &target, const QString &format, const QString &noteId)
+void Store::exportNotes(const QUrl &target, const QString &format, const QStringList &ids)
 {
     static const QHash<QString, Joplin::Format> formats{{"jex", Joplin::Format::Jex}, {"raw", Joplin::Format::Raw}, {"md", Joplin::Format::Markdown},
         {"frontmatter", Joplin::Format::FrontMatter}, {"html", Joplin::Format::Html}, {"pdf", Joplin::Format::Pdf}};
     inBackground("export", [=, target = path(target), database = m_db.databaseName(), kind = formats.value(format)]() -> QVariantMap {
         const QString files = QFileInfo(database).path() + "/resources";
-        const auto r = noteId.isEmpty() ? Joplin::exportNotes(target, kind, database, files) : Joplin::exportNote(noteId, target, kind, database, files);
+        const auto r = ids.size() == 1 && (format == "md" || format == "html" || format == "pdf") ? Joplin::exportNote(ids[0], target, kind, database, files)
+                                                                                                    : Joplin::exportNotes(target, kind, database, files, ids);
         return {{"error", r.error}, {"notes", r.notes}, {"folders", r.folders}, {"tags", r.tags}, {"resources", r.resources}, {"missing", r.missing}, {"where", r.where}};
     });
 }
@@ -917,6 +922,23 @@ QStringList Store::tagsOf(const QString &noteId)
     QStringList out;
     for (auto q = query("SELECT DISTINCT t.title FROM tags t JOIN note_tags nt ON nt.tag_id = t.id WHERE nt.note_id = ? ORDER BY t.title COLLATE NOCASE", {noteId}); q.next();) out << q.value(0).toString();
     return out;
+}
+
+bool Store::each(const QStringList &ids, const std::function<bool(const QString &)> &work)
+{
+    return transaction([&] { return std::all_of(ids.cbegin(), ids.cend(), work); });
+}
+bool Store::moveNotes(const QStringList &ids, const QString &folderId) { return each(ids, [&](const QString &id) { return moveNote(id, folderId); }); }
+bool Store::trashNotes(const QStringList &ids) { return each(ids, [&](const QString &id) { return trashNote(id); }); }
+bool Store::restoreNotes(const QStringList &ids) { return each(ids, [&](const QString &id) { return restoreNote(id); }); }
+bool Store::deleteNotes(const QStringList &ids) { return each(ids, [&](const QString &id) { return deleteNote(id); }); }
+bool Store::tagNotes(const QStringList &ids, const QStringList &add, const QStringList &remove)
+{
+    return each(ids, [&](const QString &id) {
+        QStringList tags = tagsOf(id);
+        for (const QString &t : remove) tags.removeAll(t);
+        return setTags(id, tags + add);
+    });
 }
 
 bool Store::setTags(const QString &noteId, const QStringList &titles)

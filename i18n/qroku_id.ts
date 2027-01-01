@@ -268,6 +268,18 @@
         <translation>Pratinjau</translation>
     </message>
     <message>
+        <source>Moved to the trash: %1</source>
+        <translation>Dipindahkan ke tempat sampah: %1</translation>
+    </message>
+    <message>
+        <source>Delete these notes?</source>
+        <translation>Hapus catatan-catatan ini?</translation>
+    </message>
+    <message>
+        <source>They are gone for good: %1.</source>
+        <translation>Terhapus selamanya: %1.</translation>
+    </message>
+    <message>
         <source>Conflicts</source>
         <translation>Konflik</translation>
     </message>
@@ -698,6 +710,22 @@
     <message>
         <source>License</source>
         <translation>Lisensi</translation>
+    </message>
+    <message>
+        <source>Choose none</source>
+        <translation>Batalkan pilihan</translation>
+    </message>
+    <message>
+        <source>Chosen: %1</source>
+        <translation>Dipilih: %1</translation>
+    </message>
+    <message>
+        <source>Choose all</source>
+        <translation>Pilih semua</translation>
+    </message>
+    <message>
+        <source>Export as %1…</source>
+        <translation>Ekspor sebagai %1…</translation>
     </message>
     <message>
         <source>Alarm: %1</source>

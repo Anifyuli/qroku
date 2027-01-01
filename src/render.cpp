@@ -333,6 +333,7 @@ private:
     QString inlines(const QString &s)
     {
         static const Re web("\\G<(?:https?|mailto|ftp):[^>\\s]*>|\\G<[^>\\s@]+@[^>\\s]+>", Ci), bare("\\Ghttps?://[^\\s<>]+", Ci), target("\\G\\]\\([^()\\s]*(?:\\([^()\\s]*\\)[^()\\s]*)*(?:\\s+(?:\"[^\"]*\"|'[^']*'))?\\)");
+        static const Re escaped(R"(\G!\[((?:\\.|[^\[\]\\\n])*\\[\[\]](?:\\.|[^\[\]\\\n])*)(?=\]\())");
         static const Re code("\\G:([\\w+-]+):"), foot("\\G\\[\\^([^\\]\\s]+)\\]"), tag("\\G<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:\\s[^<>]*)?)/?>"), word("\\G[\\p{L}\\p{N}_]+", Re::UseUnicodePropertiesOption);
         QString out;
         QStringList open; // HTML tags not closed yet
@@ -355,6 +356,7 @@ private:
                 if (const auto m = take(tag); m.hasMatch() && html(m, open, out)) { i = m.capturedEnd(); continue; }
             }
             if (c == '!' && s.mid(i, 4) == "![](") { out += "![\u2060"; i += 2; continue; } // Qt drops a picture without a description
+            if (c == '!') if (const auto m = take(escaped); m.hasMatch()) { out += "![" + m.captured(1).remove(Re("[\\[\\]\\\\]")); i = m.capturedEnd(1); continue; } // nor one with an escaped bracket in it
             if (c == ']') if (const auto m = take(target); m.hasMatch()) { out += m.captured(); i = m.capturedEnd(); continue; }
             if (c == 'h') if (const auto m = take(bare); m.hasMatch()) { // Qt would strike ~this~ out in it
                 const QString url = m.captured();

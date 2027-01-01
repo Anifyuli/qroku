@@ -52,6 +52,29 @@ ApplicationWindow {
                                       : view.startsWith("tag:") ? "#" + (tags.find(t => "tag:" + t.id === view)?.title ?? "")
                                       : folderTitle(view)
 
+    // ---- several notes at once
+    property var chosen: []      // ids
+    property string chosenLast: "" // where Shift goes on from
+    readonly property bool choosing: chosen.length > 0
+    readonly property bool inTrash: view === "trash" && !search.text.trim()
+    function choose(id) { chosen = chosen.includes(id) ? chosen.filter(c => c !== id) : chosen.concat(id); chosenLast = id }
+    function chooseTo(id) {
+        const ids = notes.map(n => n.id), a = ids.indexOf(chosenLast || note.id), b = ids.indexOf(id)
+        if (a < 0) { choose(id); return }
+        chosen = chosen.concat(ids.slice(Math.min(a, b), Math.max(a, b) + 1).filter(i => !chosen.includes(i)))
+    }
+    function trashChosen() {
+        const ids = chosen
+        if (ids.includes(note.id) && !leave() || !store.trashNotes(ids)) return
+        chosen = []
+        toast(qsTr("Moved to the trash: %1").arg(ids.length))
+    }
+    function deleteChosen() {
+        const ids = chosen
+        confirm.ask(qsTr("Delete these notes?"), qsTr("They are gone for good: %1.").arg(ids.length), qsTr("Delete"),
+                    () => { if ((!ids.includes(note.id) || leave()) && store.deleteNotes(ids)) chosen = [] })
+    }
+
     function folderTitle(id) { return folders.find(f => f.id === id)?.title ?? "" }
 
     function reload() {
@@ -60,6 +83,7 @@ ApplicationWindow {
         if (view !== "all" && view !== "trash" && !folders.some(f => f.id === view) && !tags.some(t => "tag:" + t.id === view)) view = "all"
         const y = noteList.contentY
         notes = store.notes(view, search.text, look.sort)
+        if (choosing) chosen = chosen.filter(id => notes.some(n => n.id === id))
         noteList.contentY = Math.max(0, Math.min(y, noteList.contentHeight - noteList.height))
     }
     function openSettings() {
@@ -70,6 +94,7 @@ ApplicationWindow {
     }
     function show(v) {
         settingsOpen = false
+        chosen = []
         search.clear()
         view = v
         drawer.close()
@@ -207,13 +232,15 @@ ApplicationWindow {
             if (!store.busy) win.pull()
             win.reload()
             win.setAlarms()
+            win.receive()
         }
     }
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
     Timer { interval: 300000; repeat: true; running: syncSet.folder !== ""; onTriggered: win.sync(false) }
     function refreshNote() { if (open) note = store.note(note.id) }
-    function create(todo) {
+    function create(todo, title = "", text = "") {
         if (!leave()) return
+        chosen = []
         settingsOpen = false
         let folder = folders.some(f => f.id === view) ? view : look.lastFolder
         if (!folders.some(f => f.id === folder)) folder = folders[0]?.id ?? store.newFolder(qsTr("My notes"))
@@ -222,11 +249,27 @@ ApplicationWindow {
         search.clear()
         if (view === "trash" || view.startsWith("tag:")) view = "all"
         const id = store.newNote(folder, todo)
-        if (!id) return
+        if (!id || ((title || text) && !store.saveNote(id, title, text))) return
         openNote(id)
         freshId = id
+        if (title || text) return
         if (look.mode === "view") setMode("edit")
         titleField.forceActiveFocus()
+    }
+    // What another Android app shares becomes a new note.
+    function receive() {
+        const s = shell.takeShared()
+        if (!s.text && !s.files) return
+        if (boardView.visible) boardView.leave()
+        const parts = s.text ? [s.text] : []
+        let named = ""
+        for (const url of s.files ?? []) {
+            const f = store.addFile(url)
+            if (!f.id) continue
+            named = named || f.title
+            parts.push((f.picture ? "!" : "") + linkTo(f.title, f.id))
+        }
+        if (parts.length) create(false, s.title || (s.text ? "" : named), parts.join("\n\n"))
     }
     function setAlarms() { shell.setAlarms(store.alarms().map(a => Object.assign(a, {title: a.title || qsTr("Untitled")}))) }
     function when(ms) { return new Date(ms).toLocaleString(Qt.locale(), Locale.ShortFormat) }
@@ -257,17 +300,17 @@ ApplicationWindow {
               filters: [[qsTr("Notes"), ["*.jex", "*.tar", "*.enex", "*.md", "*.markdown", "*.html", "*.htm", "*.txt"]], [qsTr("All files"), ["*"]]],
               then: (url) => store.importNotes(url, qsTr("Imported"))})
     }
-    function exportAll(format) {
+    function exportAll(format, ids = []) {
         if (!flush()) return
         pick({mode: format === "jex" ? "save" : "folder", title: format === "jex" ? qsTr("Export a JEX file") : qsTr("Export to a folder"),
               name: "qroku-" + new Date().toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd") + ".jex", suffix: "jex", filters: [[qsTr("Joplin archives"), ["*.jex"]]],
-              then: (url) => store.exportNotes(url, format)})
+              then: (url) => { store.exportNotes(url, format, ids); chosen = [] }})
     }
     function exportNote(format) {
         if (!flush()) return
         const id = note.id, name = (titleField.text.trim() || qsTr("Untitled")).replace(/[\x00-\x1f<>:"\/\\|?*]+/g, "_").replace(/^[. ]+|[. ]+$/g, "").slice(0, 60)
         pick({mode: "save", title: ({pdf: qsTr("Save as PDF"), html: qsTr("Save as HTML"), md: qsTr("Save as Markdown")})[format], name: (name || qsTr("Untitled")) + "." + format, suffix: format,
-              filters: [[format === "md" ? "Markdown" : format.toUpperCase(), ["*." + format]]], then: (url) => store.exportNotes(url, format, id)})
+              filters: [[format === "md" ? "Markdown" : format.toUpperCase(), ["*." + format]]], then: (url) => store.exportNotes(url, format, [id])})
     }
 
     function toast(msg) {
@@ -329,8 +372,8 @@ ApplicationWindow {
     // Android's Back: one step up. At the top it is off, and Qt puts the app in the background.
     Shortcut {
         sequences: ["Back"]
-        enabled: Qt.platform.os === "android" && (boardView.visible || drawer.visible || win.settingsOpen || (win.narrow && win.open) || search.text !== "")
-        onActivated: boardView.visible ? boardView.leave() : drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : win.narrow && win.open ? win.leave() : search.clear()
+        enabled: Qt.platform.os === "android" && (boardView.visible || drawer.visible || win.settingsOpen || win.choosing || (win.narrow && win.open) || search.text !== "")
+        onActivated: boardView.visible ? boardView.leave() : drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : win.narrow && win.open ? win.leave() : win.choosing ? win.chosen = [] : search.clear()
     }
     // Closing goes to the tray, where there is one.
     onClosing: (close) => {
@@ -374,7 +417,7 @@ ApplicationWindow {
             x = (Screen.desktopAvailableWidth - width) / 2
             y = 32 // below its title bar
         }
-        if (store.ready) { syncSet.conflicts = qsTr("Conflicts"); scheduleSync(); reload(); setAlarms(); sync(false) }
+        if (store.ready) { syncSet.conflicts = qsTr("Conflicts"); scheduleSync(); reload(); setAlarms(); receive(); sync(false) }
         else broken.open()
     }
 
@@ -1261,7 +1304,7 @@ ApplicationWindow {
                 mark: modelData.icon
                 count: modelData.count
                 onPressAndHold: folderMenu.show(modelData, this)
-                TapHandler { acceptedButtons: Qt.RightButton; onTapped: folderMenu.show(modelData, parent) }
+                TapHandler { acceptedButtons: Qt.RightButton; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onTapped: folderMenu.show(modelData, parent) }
                 Keys.onMenuPressed: folderMenu.show(modelData, this)
             }
         }
@@ -1790,6 +1833,47 @@ ApplicationWindow {
                 anchors.fill: parent
                 spacing: 0
                 RowLayout {
+                    visible: win.choosing
+                    Layout.margins: 8
+                    Layout.bottomMargin: 0
+                    spacing: 0
+                    IconButton { name: "close"; tip: qsTr("Choose none"); onClicked: win.chosen = [] }
+                    Label {
+                        text: win.chosen.length
+                        font.pixelSize: win.sp(20)
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: qsTr("Chosen: %1").arg(text)
+                    }
+                    IconButton { name: "select_all"; tip: qsTr("Choose all"); onClicked: win.chosen = win.notes.map(n => n.id) }
+                    IconButton { visible: !win.inTrash; name: "drive_file_move"; tip: qsTr("Move to a notebook…"); onClicked: if (win.flush()) moveDialog.show(null, win.chosen) }
+                    IconButton { visible: !win.inTrash; name: "delete"; tip: qsTr("Move to the trash"); onClicked: win.trashChosen() }
+                    IconButton { name: "more_vert"; tip: qsTr("More"); onClicked: chosenMenu.popup(this, width - chosenMenu.width, height) }
+                }
+                FitMenu {
+                    id: chosenMenu
+                    Action { visible: !win.inTrash; text: qsTr("Move to a notebook…"); name: "drive_file_move"; onTriggered: if (win.flush()) moveDialog.show(null, win.chosen) }
+                    Action { visible: !win.inTrash; text: qsTr("Tags…"); name: "sell"; onTriggered: tagDialog.show(win.chosen) }
+                    Group { visible: !win.inTrash }
+                    Repeater {
+                        model: win.phone ? [["jex", "JEX"]] : [["pdf", "PDF"], ["html", "HTML"], ["md", "Markdown"], ["jex", "JEX"]] // a phone gives files, not folders
+                        Action {
+                            required property var modelData
+                            visible: !win.inTrash
+                            enabled: !store.busy
+                            text: qsTr("Export as %1…").arg(modelData[1])
+                            name: "download"
+                            onTriggered: win.exportAll(modelData[0], win.chosen)
+                        }
+                    }
+                    Group { visible: !win.inTrash }
+                    Action { visible: !win.inTrash; text: qsTr("Move to the trash"); name: "delete"; onTriggered: win.trashChosen() }
+                    Action { visible: win.inTrash; text: qsTr("Restore"); name: "restore_from_trash"; onTriggered: if (store.restoreNotes(win.chosen)) { win.chosen = []; win.refreshNote() } }
+                    Action { visible: win.inTrash; text: qsTr("Delete for good…"); name: "delete_forever"; onTriggered: win.deleteChosen() }
+                }
+                RowLayout {
+                    visible: !win.choosing
                     Layout.margins: 8
                     Layout.bottomMargin: 0
                     spacing: 0
@@ -1877,26 +1961,53 @@ ApplicationWindow {
                         id: row
                         required property var modelData
                         readonly property bool current: modelData.id === win.note.id
+                        readonly property bool picked: win.chosen.includes(modelData.id)
                         width: ListView.view.width - Math.max(8, win.gutter(ListView.view))
                         height: win.sp(64)
-                        leftPadding: modelData.todo ? 4 : 16
+                        leftPadding: modelData.todo && !win.choosing ? 4 : 16
                         rightPadding: 16
                         topPadding: 0; bottomPadding: 0
                         focusPolicy: Qt.StrongFocus
                         Accessible.name: title.text
-                        onClicked: win.openNote(modelData.id)
+                        Accessible.checkable: win.choosing
+                        Accessible.checked: picked
+                        function menu() { if (!picked) { win.chosen = []; win.choose(modelData.id) } chosenMenu.popup() }
+                        onClicked: {
+                            const keys = shell.modifiers()
+                            if (keys & Qt.ShiftModifier) win.chooseTo(modelData.id)
+                            else if (win.choosing || keys & Qt.ControlModifier) win.choose(modelData.id)
+                            else win.openNote(modelData.id)
+                        }
+                        onPressAndHold: win.choose(modelData.id)
+                        TapHandler { acceptedButtons: Qt.RightButton; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onTapped: row.menu() }
+                        Keys.onMenuPressed: menu()
+                        Keys.onPressed: (e) => {
+                            if (e.matches(StandardKey.SelectAll)) win.chosen = win.notes.map(n => n.id)
+                            else if (win.choosing && e.key === Qt.Key_Escape) win.chosen = []
+                            else if (win.choosing && e.key === Qt.Key_Delete) { if (win.inTrash) win.deleteChosen(); else win.trashChosen() }
+                            else return
+                            e.accepted = true
+                        }
                         background: Rectangle {
                             radius: 16
                             readonly property string own: row.modelData.style.card ?? ""
-                            color: own ? win.tint(win.m3.surface, own, 0.42) : row.current ? win.m3.secondaryContainer : row.hovered ? win.alpha(win.m3.surfaceInk, 0.06) : "transparent"
+                            color: row.picked ? win.m3.primaryContainer : own ? win.tint(win.m3.surface, own, 0.42) : row.current ? win.m3.secondaryContainer : row.hovered ? win.alpha(win.m3.surfaceInk, 0.06) : "transparent"
                             border { width: own && row.current ? 2 : 0; color: win.m3.primary }
                             Rectangle { anchors.fill: parent; radius: 16; visible: parent.own && row.hovered; color: win.alpha(win.m3.surfaceInk, 0.06) }
                             FocusRing { control: row }
                         }
                         contentItem: RowLayout {
                             spacing: 4
+                            Rectangle {
+                                visible: win.choosing
+                                implicitWidth: win.sp(22); implicitHeight: implicitWidth; radius: width / 2
+                                color: row.picked ? win.m3.primary : "transparent"
+                                border { width: row.picked ? 0 : 2; color: win.m3.outline }
+                                Layout.rightMargin: 8
+                                IconImage { anchors.centerIn: parent; visible: row.picked; source: "data/icons/check.svg"; sourceSize: Qt.size(win.sp(16), win.sp(16)); color: win.m3.primaryInk }
+                            }
                             IconButton {
-                                visible: row.modelData.todo
+                                visible: row.modelData.todo && !win.choosing
                                 name: row.modelData.done ? "check_box" : "check_box_outline_blank"
                                 tip: row.modelData.done ? qsTr("Mark as not done") : qsTr("Mark as done")
                                 enabled: win.view !== "trash" || search.text
@@ -1951,7 +2062,7 @@ ApplicationWindow {
             RoundButton {
                 id: fab
                 anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
-                visible: win.view !== "trash" || search.text
+                visible: !win.choosing && (win.view !== "trash" || search.text)
                 implicitWidth: win.sp(56); implicitHeight: win.sp(56)
                 icon.source: "data/icons/add.svg"
                 icon.color: win.m3.primaryContainerInk
@@ -2427,10 +2538,14 @@ ApplicationWindow {
         id: moveDialog
         rightPadding: 8 // the scroll bar goes in the margin
         title: qsTr("Move to a notebook")
-        property var folder: null // the notebook to move, or null for the open note
+        property var folder: null // the notebook to move, or null for notes
+        property var ids: []
+        property string from: "" // where they are, if they are in one place
         property var places: []
-        function show(f) {
+        function show(f, notes = [win.note.id]) {
             folder = f
+            ids = notes
+            from = notes.map(id => store.note(id).folder ?? "").reduce((a, b) => a === b ? a : "")
             places = win.folders
             if (f) { // not into itself or what is in it
                 const at = win.folders.findIndex(x => x.id === f.id)
@@ -2452,10 +2567,10 @@ ApplicationWindow {
                 height: win.sp(48)
                 leftPadding: 16 + Math.min(modelData.depth, 6) * 16
                 text: modelData.title
-                highlighted: !moveDialog.folder && modelData.id === win.note.folder
+                highlighted: !moveDialog.folder && modelData.id === moveDialog.from
                 onClicked: {
                     if (moveDialog.folder) store.moveFolder(moveDialog.folder.id, modelData.id)
-                    else if (store.moveNote(win.note.id, modelData.id)) win.refreshNote()
+                    else if (store.moveNotes(moveDialog.ids, modelData.id)) { win.refreshNote(); win.chosen = [] }
                     moveDialog.close()
                 }
             }
@@ -3307,10 +3422,12 @@ ApplicationWindow {
     }
     ModalDialog {
         id: tagDialog
-        property var chosen: []
-        function show() { chosen = store.tagsOf(win.note.id); tagText.clear(); open() }
-        function set(titles) { if (store.setTags(win.note.id, titles)) chosen = store.tagsOf(win.note.id) }
-        function add(title) { Qt.inputMethod.commit(); set(chosen.concat(title.split(","))); tagText.clear() }
+        property var ids: []
+        property var chosen: [] // the tags that all of them have
+        function show(notes = [win.note.id]) { ids = notes; read(); tagText.clear(); open() }
+        function read() { chosen = ids.map(id => store.tagsOf(id)).reduce((a, b) => a.filter(t => b.includes(t))) }
+        function add(title) { Qt.inputMethod.commit(); if (store.tagNotes(ids, title.split(","), [])) read(); tagText.clear() }
+        function remove(title) { if (store.tagNotes(ids, [], [title])) read() }
         readonly property var others: win.tags.filter(t => !chosen.includes(t.title) && t.title.includes(tagText.text.trim().toLowerCase())).slice(0, 12)
         component Chip: AbstractButton {
             id: chip
@@ -3338,7 +3455,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 spacing: 8
                 visible: tagDialog.chosen.length > 0
-                Repeater { model: tagDialog.chosen; Chip { required property string modelData; on: true; text: modelData; Accessible.name: qsTr("Remove %1").arg(modelData); onClicked: tagDialog.set(tagDialog.chosen.filter(t => t !== modelData)) } }
+                Repeater { model: tagDialog.chosen; Chip { required property string modelData; on: true; text: modelData; Accessible.name: qsTr("Remove %1").arg(modelData); onClicked: tagDialog.remove(modelData) } }
             }
             Label { visible: tagDialog.others.length > 0; text: qsTr("Used before"); color: win.m3.primary; font.weight: Font.Medium }
             Flow {

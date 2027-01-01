@@ -76,6 +76,18 @@
         <translation>無題</translation>
     </message>
     <message>
+        <source>Moved to the trash: %1</source>
+        <translation>ごみ箱に移動しました: %1</translation>
+    </message>
+    <message>
+        <source>Delete these notes?</source>
+        <translation>これらのノートを削除しますか？</translation>
+    </message>
+    <message>
+        <source>They are gone for good: %1.</source>
+        <translation>完全に削除されます: %1。</translation>
+    </message>
+    <message>
         <source>Save as PDF</source>
         <translation>PDF として保存</translation>
     </message>
@@ -750,6 +762,22 @@
     <message>
         <source>License</source>
         <translation>ライセンス</translation>
+    </message>
+    <message>
+        <source>Choose none</source>
+        <translation>選択を解除</translation>
+    </message>
+    <message>
+        <source>Chosen: %1</source>
+        <translation>選択中: %1</translation>
+    </message>
+    <message>
+        <source>Choose all</source>
+        <translation>すべて選択</translation>
+    </message>
+    <message>
+        <source>Export as %1…</source>
+        <translation>%1 としてエクスポート…</translation>
     </message>
     <message>
         <source>Empty the trash</source>

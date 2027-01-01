@@ -22,6 +22,37 @@
 #include <QTextDocument>
 #include <cassert>
 
+static void testSeveral()
+{
+    QTemporaryDir dir;
+    const QString db = dir.filePath("t.sqlite"), files = dir.filePath("resources");
+    Store s(db);
+    const QString top = s.newFolder("Top"), sub = s.newFolder("Sub", top), other = s.newFolder("Other");
+    const QString a = s.newNote(sub, false), b = s.newNote(sub, true), c = s.newNote(other, false);
+    assert(s.saveNote(a, "A", "to [c](:/" + c + ")") && s.saveNote(b, "B", "") && s.saveNote(c, "C", "") && s.setTags(a, {"x", "y"}) && s.setTags(b, {"y"}));
+
+    assert(s.tagNotes({a, b}, {"New"}, {"y"}) && s.tagsOf(a) == QStringList({"new", "x"}) && s.tagsOf(b) == QStringList{"new"} && s.tagsOf(c).isEmpty());
+    auto r = Joplin::exportJex(dir.filePath("x.jex"), db, files, {a, b});
+    assert(r.error.isEmpty() && r.notes == 2 && r.folders == 2 && r.tags == 2);
+    r = Joplin::exportNotes(dir.path(), Joplin::Format::Markdown, db, files, {a, b});
+    QFile f(r.where + "/Top/Sub/A.md");
+    assert(r.error.isEmpty() && r.notes == 2 && f.open(QIODevice::ReadOnly) && f.readAll().contains("to c") && !QFile::exists(r.where + "/Other"));
+    assert(Joplin::exportJex(dir.filePath("all.jex"), db, files).notes == 3); // the next one sees everything again
+
+    assert(s.moveNotes({a, b}, other) && s.notes(other, "", "title").size() == 3);
+    assert(s.trashNotes({a, b}) && s.notes("trash", "", "title").size() == 2 && s.restoreNotes({b}) && s.notes("all", "", "title").size() == 2);
+    { // one that fails undoes the others
+        QSqlDatabase d = QSqlDatabase::addDatabase("QSQLITE", "several");
+        d.setDatabaseName(db);
+        assert(d.open() && QSqlQuery(d).exec("CREATE TRIGGER no BEFORE DELETE ON notes WHEN OLD.id = '" + c + "' BEGIN SELECT RAISE(ABORT, 'no'); END"));
+        assert(!s.deleteNotes({b, c}) && !s.note(b).isEmpty() && s.tagsOf(b) == QStringList{"new"});
+        assert(QSqlQuery(d).exec("DROP TRIGGER no"));
+        d.close();
+    }
+    QSqlDatabase::removeDatabase("several");
+    assert(s.deleteNotes({b, c}) && s.notes("all", "", "title").isEmpty() && s.note(b).isEmpty());
+}
+
 // tests/joplin.jex was exported by Joplin CLI 3.7.1.
 static void testImport()
 {
@@ -183,7 +214,7 @@ static void testRender()
 
     look.width = 100;
     look.file = [](const QString &) { return QString(TEST_DATA "/../data/emoji/1f680.png"); };
-    for (const char *md : {"![](:/0123456789abcdef0123456789abcdef)", "x ![alt](:/0123456789abcdef0123456789abcdef)", "<img src=\":/0123456789abcdef0123456789abcdef\" width=\"40\">"})
+    for (const char *md : {"![](:/0123456789abcdef0123456789abcdef)", "x ![alt](:/0123456789abcdef0123456789abcdef)", "![a \\[1\\].jpg](:/0123456789abcdef0123456789abcdef)", "<img src=\":/0123456789abcdef0123456789abcdef\" width=\"40\">"})
         CHECK(show(md)->toHtml().contains("1f680.png") && show(md)->toHtml().contains(QString(md).contains("40") ? "width=\"40\"" : "width=\"96\"") || (qWarning("%s", qPrintable(show(md)->toHtml().section("<body", 1))), false));
     look.width = 0;
     CHECK(Markdown::math("\\alpha \\leq \\frac{1}{2}") == "α ≤ 1⁄2" && Markdown::math("\\sqrt{a+b}") == "√(a+b)");
@@ -626,6 +657,7 @@ int main(int argc, char *argv[])
     testStyle();
     testHtml();
     testForeign();
+    testSeveral();
     testImport();
     testSync();
     testEncryption();

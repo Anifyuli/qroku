@@ -51,8 +51,8 @@ struct ExportResult {
     int missing = 0; // attachments whose file is gone
     QString where;   // the folder that was made, if one was
 };
-// Everything but the trash, and what only the trash uses. target: a path, or Android's content://…
-ExportResult exportJex(const QString &target, const QString &database, const QString &resourceDir);
+// Everything but the trash, and what only the trash uses; or only these notes. target: a path, or Android's content://…
+ExportResult exportJex(const QString &target, const QString &database, const QString &resourceDir, const QStringList &only = {});
 // The same items as files, in a new folder below target.
-ExportResult exportRaw(const QString &target, const QString &database, const QString &resourceDir);
+ExportResult exportRaw(const QString &target, const QString &database, const QString &resourceDir, const QStringList &only = {});
 }

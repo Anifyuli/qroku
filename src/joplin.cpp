@@ -431,7 +431,7 @@ ImportResult importNotes(const QString &source, const QString &database, const Q
 namespace {
 class Exporter : Connection {
 public:
-    Exporter(const QString &database, const QString &resourceDir) : Connection(database), m_files(resourceDir) {}
+    Exporter(const QString &database, const QString &resourceDir, const QStringList &only) : Connection(database), m_files(resourceDir) { if (!only.isEmpty()) onlySee(only); }
 
     ExportResult run(const QString &target, bool raw)
     {
@@ -550,16 +550,16 @@ private:
 };
 }
 
-static ExportResult exportItems(const QString &target, const QString &database, const QString &resourceDir, bool raw)
+static ExportResult exportItems(const QString &target, const QString &database, const QString &resourceDir, const QStringList &only, bool raw)
 {
     try {
-        return Exporter(database, resourceDir).run(target, raw);
+        return Exporter(database, resourceDir, only).run(target, raw);
     } catch (const Failure &f) {
         ExportResult r;
         r.error = f.message;
         return r;
     }
 }
-ExportResult exportJex(const QString &target, const QString &database, const QString &resourceDir) { return exportItems(target, database, resourceDir, false); }
-ExportResult exportRaw(const QString &target, const QString &database, const QString &resourceDir) { return exportItems(target, database, resourceDir, true); }
+ExportResult exportJex(const QString &target, const QString &database, const QString &resourceDir, const QStringList &only) { return exportItems(target, database, resourceDir, only, false); }
+ExportResult exportRaw(const QString &target, const QString &database, const QString &resourceDir, const QStringList &only) { return exportItems(target, database, resourceDir, only, true); }
 }

@@ -68,6 +68,18 @@
         <translation>无标题</translation>
     </message>
     <message>
+        <source>Moved to the trash: %1</source>
+        <translation>已移至回收站：%1</translation>
+    </message>
+    <message>
+        <source>Delete these notes?</source>
+        <translation>删除这些笔记？</translation>
+    </message>
+    <message>
+        <source>They are gone for good: %1.</source>
+        <translation>将被永久删除：%1。</translation>
+    </message>
+    <message>
         <source>Save as PDF</source>
         <translation>另存为 PDF</translation>
     </message>
@@ -758,6 +770,22 @@
     <message>
         <source>License</source>
         <translation>许可证</translation>
+    </message>
+    <message>
+        <source>Choose none</source>
+        <translation>取消选择</translation>
+    </message>
+    <message>
+        <source>Chosen: %1</source>
+        <translation>已选择：%1</translation>
+    </message>
+    <message>
+        <source>Choose all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>Export as %1…</source>
+        <translation>导出为 %1…</translation>
     </message>
     <message>
         <source>Empty the trash</source>

@@ -68,6 +68,12 @@ public:
     Q_INVOKABLE bool trashNote(const QString &id);
     Q_INVOKABLE bool restoreNote(const QString &id); // with the notebooks it sits in
     Q_INVOKABLE bool deleteNote(const QString &id);  // for good
+    // The same for several: all of them, or none if it fails.
+    Q_INVOKABLE bool moveNotes(const QStringList &ids, const QString &folderId);
+    Q_INVOKABLE bool trashNotes(const QStringList &ids);
+    Q_INVOKABLE bool restoreNotes(const QStringList &ids);
+    Q_INVOKABLE bool deleteNotes(const QStringList &ids);
+    Q_INVOKABLE bool tagNotes(const QStringList &ids, const QStringList &add, const QStringList &remove); // titles
     Q_INVOKABLE bool renameFolder(const QString &id, const QString &title);
     // Into another one, or to the top (""). Not into itself or what is in it.
     Q_INVOKABLE bool moveFolder(const QString &id, const QString &parentId);
@@ -94,8 +100,8 @@ public:
     // Reads a file or a folder of any known kind in the background; imported() tells how it went.
     Q_INVOKABLE void importNotes(const QUrl &file, const QString &orphanFolder);
     // Likewise, with exported(). format: "jex", "raw", "md", "frontmatter", "html" or "pdf"; target is a
-    // file for "jex" and a folder for the others. With a note's id, only that one as one "html" or "pdf" file.
-    Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QString &noteId = {});
+    // file for "jex" and a folder for the others. With ids only those notes; a single one as one "md", "html" or "pdf" file.
+    Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QStringList &ids = {});
 
     // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
     // where: the address of a local folder, "onedrive:" and a path there, or what setWebDav(), setS3() and signIn() gave.
@@ -133,7 +139,9 @@ signals:
 private:
     QSqlQuery query(const QString &sql, const QVariantList &args = {}, bool *ok = nullptr);
     bool write(const QString &sql, const QVariantList &args);
-    bool transaction(const std::function<bool()> &work);
+    bool transaction(const std::function<bool()> &work); // within another one it is part of that
+    bool each(const QStringList &ids, const std::function<bool(const QString &)> &work);
+    bool m_inside = false;
     QString attach(const QByteArray &data, const QString &title, const QString &mime, const QString &extension);
     QString files() const; // the attachments' folder
     QString fileOf(const QString &id, QString *title = nullptr); // "" if it is not here

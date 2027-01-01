@@ -240,6 +240,18 @@ void Shell::dropPhoto() {}
 
 // ---- the alarms of to-dos
 
+int Shell::modifiers() const { return QGuiApplication::keyboardModifiers(); }
+
+QVariantMap Shell::takeShared()
+{
+#ifdef Q_OS_ANDROID
+    const QString s = QJniObject::callStaticMethod<jstring>("io/github/anifyuli/qroku/Activity", "takeShared").toString();
+    return QJsonDocument::fromJson(s.toUtf8()).object().toVariantMap();
+#else
+    return {};
+#endif
+}
+
 void Shell::openLink(const QUrl &url) { emit noteRequested(url.path()); }
 
 #ifdef Q_OS_ANDROID

@@ -68,6 +68,18 @@ int main(int argc, char *argv[])
         QTextCursor(&d).insertText("x ");
         SAME(r.markdown(&d), "x ![](:/0123456789abcdef0123456789abcdef)");
     }
+    { // brackets in its description, as Joplin writes "Photo [1].jpg"
+        QTextDocument d;
+        RichText r;
+        const QString text = "![Photo \\[1\\].jpg](:/0123456789abcdef0123456789abcdef)";
+        r.load(&d, text);
+        if (!d.toHtml().contains("<img")) { fprintf(stderr, "picture lost: %s\n", qPrintable(d.toPlainText())); return 1; }
+        SAME(r.markdown(&d), "![Photo \\[1\\].jpg](:/0123456789abcdef0123456789abcdef)");
+        QTextCursor c(&d);
+        c.movePosition(QTextCursor::End);
+        c.insertText("x"); // written anew, not as it was read
+        SAME(r.markdown(&d), "![Photo \\[1\\].jpg](:/0123456789abcdef0123456789abcdef)x");
+    }
     const QString note = QStringLiteral(
         "\n# Head *x*\nright below\n\nsingle\nbreaks `code *x*`   \n\n\n* star\n* [ ] box\n    * nested\n\n3) three\n4) four\n\n"
         "> quote\n> more\n\n```js\nlet a = 1;\n\n  b\n```\nafter\n\n| a | b |\n|---|--:|\n| 1 | 2 |\n\n"
