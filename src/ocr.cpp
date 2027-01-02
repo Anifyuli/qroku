@@ -55,7 +55,7 @@ QList<Ocr::Language> Ocr::languages()
     for (const QString &id : ids) ++same[::language(id)];
     for (const QString &id : ids) {
         const auto l = ::language(id);
-        QString name = l == QLocale::AnyLanguage ? id : l == QLocale::English ? QStringLiteral("English") : QLocale(l).nativeLanguageName();
+        QString name = l == QLocale::AnyLanguage ? id : l == QLocale::English ? QStringLiteral("English") : l == QLocale::Chinese && (id.contains("Hant") || id.contains("tra")) ? QLocale("zh_Hant").nativeLanguageName() : QLocale(l).nativeLanguageName();
         if (name.isEmpty()) name = id;
         if (l != QLocale::AnyLanguage && same[l] > 1) name += " · " + id; // as in chi_sim and chi_tra
         name[0] = name[0].toUpper();

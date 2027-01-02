@@ -13,8 +13,8 @@
 using winrt::Windows::Media::Ocr::OcrEngine;
 using namespace winrt::Windows::Graphics::Imaging;
 namespace {
-QString text(const winrt::hstring &s) { return QString::fromWCharArray(s.c_str(), qsizetype(s.size())); }
-Joplin::Failure failure(const winrt::hresult_error &e) { return {text(e.message())}; }
+QString plain(const winrt::hstring &s) { return QString::fromWCharArray(s.c_str(), qsizetype(s.size())); }
+Joplin::Failure failure(const winrt::hresult_error &e) { return {plain(e.message())}; }
 
 class Reader : public Ocr::Engine {
 public:
@@ -39,7 +39,7 @@ public:
             QString best;
             for (const auto &engine : m_engines) {
                 QStringList lines;
-                for (const auto &line : engine.RecognizeAsync(bitmap).get().Lines()) lines << text(line.Text());
+                for (const auto &line : engine.RecognizeAsync(bitmap).get().Lines()) lines << plain(line.Text());
                 if (const QString all = lines.join('\n'); all.size() > best.size()) best = all;
             }
             return best;
@@ -54,7 +54,7 @@ QStringList Ocr::installed()
 {
     QStringList out;
     try {
-        for (const auto &l : OcrEngine::AvailableRecognizerLanguages()) out << text(l.LanguageTag());
+        for (const auto &l : OcrEngine::AvailableRecognizerLanguages()) out << plain(l.LanguageTag());
     } catch (const winrt::hresult_error &e) { qWarning("pictures: %s", qPrintable(failure(e).message)); }
     return out;
 }

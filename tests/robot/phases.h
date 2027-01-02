@@ -261,7 +261,7 @@ static void phase28(){ // Mermaid: in the preview, while it changes, and on pape
  done(); js("quit()"); }
 
 static void phase29(){ // the settings for text in pictures, and a picture that is found by it
- JS("readers.length>0 && !pictureSet.read && reading.length===0"); js("openSettings()"); QTest::qWait(300);
+ JS("readers.length===0 && !pictureSet.read && reading.length===0"); js("openSettings()"); JS("readers.length>0"); QTest::qWait(300);
  js("pictureSet.languages='eng'"); js("pictureSet.read=true"); JS("reading.length===1");
  js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-1500)"); QTest::qWait(300); shot("29-settings");
  js("readingDialog.open()"); QTest::qWait(400); shot("29-languages"); js("readingDialog.close()"); QTest::qWait(200);

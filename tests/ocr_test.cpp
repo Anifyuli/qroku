@@ -38,7 +38,11 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     QString english;
-    for (const auto &l : Ocr::languages()) {
+    QElapsedTimer t;
+    t.start();
+    const auto languages = Ocr::languages();
+    printf("languages: %lld ms\n", t.elapsed());
+    for (const auto &l : languages) {
         printf("%s (%s)\n", qPrintable(l.id), qPrintable(l.name));
         if (english.isEmpty() && l.id.startsWith("en")) english = l.id;
     }
@@ -55,7 +59,6 @@ int main(int argc, char *argv[])
 
     QEventLoop loop;
     QObject::connect(&s, &Store::changed, &loop, &QEventLoop::quit);
-    QElapsedTimer t;
     t.start();
     s.readPictures({english});
     loop.exec();

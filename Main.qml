@@ -745,7 +745,7 @@ ApplicationWindow {
         property bool read: false // look for text in them
         property string languages: "" // of Tesseract, with commas between them; empty for the system's
     }
-    readonly property var readers: phone ? [] : store.readerLanguages()
+    readonly property var readers: !phone && (pictureSet.read || settingsOpen) ? store.readerLanguages() : [] // not before somebody asks: loading the reader takes a moment
     readonly property var readingIn: {
         const there = readers.map(r => r.id), chosen = pictureSet.languages.split(",").filter(id => there.includes(id))
         if (chosen.length || !there.length) return chosen
