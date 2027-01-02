@@ -22,10 +22,10 @@ elseif(APPLE)
 else()
     list(APPEND SPELLING src/spelling_hunspell.cpp)
 endif()
-qt_add_executable(qroku src/main.cpp src/shell.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/clipper.cpp src/mcp.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/dropbox.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/richtext.cpp ${SPELLING} src/board.cpp)
+qt_add_executable(qroku src/main.cpp src/shell.cpp src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/clipper.cpp src/mcp.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/dropbox.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/richtext.cpp src/diagram.cpp ${SPELLING} src/board.cpp)
 file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS data/icons/*.svg data/emoji/*.png)
 qt_add_qml_module(qroku URI Qroku QML_FILES Main.qml
-    RESOURCES data/qroku.svg data/fonts/Roboto.ttf data/fonts/OFL.txt data/emoji/shortcodes.tsv ${ICONS})
+    RESOURCES data/qroku.svg data/fonts/Roboto.ttf data/fonts/OFL.txt data/emoji/shortcodes.tsv data/mermaid/mermaid.js ${ICONS})
 # UI translations, built into the binary (:/i18n/qroku_<lang>.qm).
 qt_add_translations(qroku TS_FILES i18n/qroku_id.ts i18n/qroku_ja.ts
     i18n/qroku_zh_Hans.ts i18n/qroku_zh_Hant.ts i18n/qroku_zh_TW.ts LUPDATE_OPTIONS -locations none -no-obsolete)
@@ -88,9 +88,9 @@ endif()
 
 enable_testing()
 # What the tests share, compiled once. The app compiles its own: its QML module and translations need the sources.
-add_library(core STATIC EXCLUDE_FROM_ALL src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/clipper.cpp src/mcp.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/dropbox.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp src/richtext.cpp ${SPELLING})
-target_link_libraries(core PUBLIC Qt6::Quick Qt6::Network Qt6::Sql OpenSSL::Crypto ${SPELLING_LIB})
-foreach(test store_test rich_test onedrive_test dropbox_test webdav_test joplinserver_test s3_test clipper_test mcp_test spelling_test)
+add_library(core STATIC EXCLUDE_FROM_ALL src/store.cpp src/diff.cpp src/joplin.cpp src/foreign.cpp src/clipper.cpp src/mcp.cpp src/publish.cpp src/sync.cpp src/crypt.cpp src/http.cpp src/onedrive.cpp src/dropbox.cpp src/webdav.cpp src/joplinserver.cpp src/s3.cpp src/markdown.cpp src/lists.cpp src/render.cpp src/board.cpp src/richtext.cpp src/diagram.cpp ${SPELLING})
+target_link_libraries(core PUBLIC Qt6::Quick Qt6::Svg Qt6::Network Qt6::Sql OpenSSL::Crypto ${SPELLING_LIB})
+foreach(test store_test rich_test onedrive_test dropbox_test webdav_test joplinserver_test s3_test clipper_test mcp_test spelling_test diagram_test)
     add_executable(${test} tests/${test}.cpp)
     target_link_libraries(${test} PRIVATE core)
     target_compile_definitions(${test} PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -98,4 +98,5 @@ foreach(test store_test rich_test onedrive_test dropbox_test webdav_test joplins
     add_test(NAME ${test} COMMAND ${test})
 endforeach()
 qt_add_resources(store_test emoji PREFIX /qt/qml/Qroku FILES data/emoji/shortcodes.tsv)
-set_tests_properties(store_test rich_test onedrive_test dropbox_test webdav_test joplinserver_test s3_test clipper_test mcp_test spelling_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
+qt_add_resources(diagram_test mermaid PREFIX /qt/qml/Qroku FILES data/mermaid/mermaid.js)
+set_tests_properties(store_test rich_test onedrive_test dropbox_test webdav_test joplinserver_test s3_test clipper_test mcp_test spelling_test diagram_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")

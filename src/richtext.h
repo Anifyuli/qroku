@@ -1,6 +1,7 @@
 // Markdown as formatted text, edited in place, and back. What was not touched keeps its source to the
 // letter; what Qt cannot show as formatted text (tables, HTML, maths, footnotes) shows as its source.
 #pragma once
+#include "diagram.h"
 #include "spelling.h"
 #include <QColor>
 #include <QObject>
@@ -11,6 +12,7 @@
 #include <QVariantList>
 
 class QQuickTextDocument;
+class QThread;
 class QTextDocument;
 
 class RichText {
@@ -62,6 +64,7 @@ class Editor : public QObject {
     Q_PROPERTY(bool colouring READ colouring) // the change of the text that is being told is none of its words or formats
 public:
     explicit Editor(const QString &resourceDir, QObject *parent = nullptr) : QObject(parent), m_resourceDir(resourceDir) {}
+    ~Editor() override;
     Q_INVOKABLE void load(QQuickTextDocument *doc, const QString &markdown);
     Q_INVOKABLE QString markdown(QQuickTextDocument *doc) const;
     Q_INVOKABLE void toggle(QQuickTextDocument *doc, int from, int to, const QString &what);
@@ -83,13 +86,19 @@ public:
     Q_INVOKABLE void replace(QQuickTextDocument *doc, int from, int length, const QString &text);
     bool colouring() const { return m_colouring; }
 
-    // Fills a read-only text with the finished note. colors: ink, dim, line, code, link.
-    Q_INVOKABLE void show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled);
+    // Fills a read-only text with the finished note. colors: ink, dim, line, code, link. paper: what is behind it.
+    Q_INVOKABLE void show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled, const QColor &paper = Qt::white);
     // Qt Quick draws no grounds behind paragraphs, so the page does: {y, height, color, bar} for code, quotes and callouts.
     Q_INVOKABLE QVariantList grounds(QQuickTextDocument *doc) const;
     Q_INVOKABLE int anchor(QQuickTextDocument *doc, const QString &name) const;
 
+signals:
+    void diagramsDrawn(); // show() again to see them
+
 private:
+    Diagram::Picture diagram(const QString &source, const QColor &ink, const QColor &paper, QStringList &shown);
+    QStringList m_diagrams, m_missing; // those shown last, from the last one up, and those to draw
+    QThread *m_drawer = nullptr;
     QString m_resourceDir;
     RichText m_rich;
     Highlighter *highlighter(QQuickTextDocument *doc) const;

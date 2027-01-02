@@ -3,6 +3,7 @@
 #pragma once
 #include <QColor>
 #include <QFont>
+#include "diagram.h"
 #include <QSet>
 #include <QString>
 #include <functional>
@@ -18,9 +19,12 @@ struct Look {
     QSet<int> toggled;                // lines of <details> that were folded or unfolded by hand
     qreal width = 0;                  // room for pictures; 0: leave them alone
     std::function<QString(const QString &)> file; // the file of attachment ":/id", "" if there is none
+    std::function<Diagram::Picture(const QString &)> diagram; // of a Mermaid source; none without an address
 };
 // On the blocks of quotes and callouts, for whoever draws a bar beside them.
-enum Property { BarColor = 0x100000 + 100, CalloutTitle };
+enum Property { BarColor = 0x100000 + 100, CalloutTitle, DiagramPicture };
+// The Mermaid sources in a note.
+QStringList diagrams(const QString &body);
 // Links it makes: "qroku-check:<line>", "qroku-fold:<line>", "qroku-abbr:<text>", "#anchor".
 void render(QTextDocument &doc, const QString &body, const Look &look);
 // Code on its own ground, lines around tables.

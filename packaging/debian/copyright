@@ -27,6 +27,11 @@ Copyright: Microsoft Corporation
 License: MIT
  See data/emoji/LICENSE.md.
 
+Files: data/mermaid/mermaid.js
+Copyright: 2026 Craft Docs; Kiel University and others
+License: MIT and GPL-3+
+ See data/mermaid/LICENSE.md.
+
 Files: data/fonts/*
 Copyright: 2011 The Roboto Project Authors
 License: OFL-1.1

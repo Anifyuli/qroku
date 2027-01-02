@@ -1976,6 +1976,7 @@ ApplicationWindow {
                                 SettingRow { title: qsTr("Inspired by"); subtitle: qsTr("Joplin, whose notes and synchronisation Qroku shares. Qroku is not part of the Joplin project.") }
                                 SettingRow { title: qsTr("Icons"); subtitle: qsTr("Material Symbols by Google — Apache License 2.0") }
                                 SettingRow { title: qsTr("3D emoji"); subtitle: qsTr("Fluent Emoji by Microsoft — MIT License") }
+                                SettingRow { title: qsTr("Diagrams"); subtitle: "beautiful-mermaid — MIT, elkjs — GPL-3.0-or-later" }
                                 SettingRow { title: qsTr("Font"); subtitle: qsTr("Roboto — SIL Open Font License 1.1") }
                                 SettingRow { title: qsTr("License"); subtitle: "GPL-3.0-or-later" }
                             }
@@ -2539,13 +2540,14 @@ ApplicationWindow {
                         readonly property var colors: [win.m3.surfaceInk, win.m3.surfaceVariantInk, win.m3.outlineVariant, win.m3.surfaceContainerHighest, win.m3.primary]
                         function draw() {
                             drawTimer.stop()
-                            if (visible) richText.show(rendered.textDocument, body.text, width - 2 * win.margin(width) - 2, win.dark, colors, win.folds)
+                            if (visible) richText.show(rendered.textDocument, body.text, width - 2 * win.margin(width) - 2, win.dark, colors, win.folds, ground.visible ? ground.color : win.m3.surface)
                             Qt.callLater(layGrounds)
                         }
                         property var grounds: []
                         function layGrounds() { grounds = visible ? richText.grounds(rendered.textDocument) : [] }
                         onVisibleChanged: draw()
                         onColorsChanged: drawTimer.restart()
+                        Connections { target: richText; function onDiagramsDrawn() { if (preview.visible) preview.draw() } }
                         onWidthChanged: if (visible) drawTimer.restart() // pictures fit the pane
                         Timer { id: drawTimer; interval: 60; onTriggered: preview.draw() } // a moment after typing
                         visible: win.mode === "split" || win.mode === "view"

@@ -126,7 +126,8 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] Profiles: separate collections
 - [x] Links between notes, and backlinks
 - [ ] Formulas set properly (now one line of text: Greek, fractions, roots, raised and lowered parts)
-- [ ] **Next release:** Mermaid diagrams, in the preview and in exports. Mermaid itself needs a browser; to try first: beautiful-mermaid (MIT, no browser, six kinds of diagram) in Qt's own JavaScript engine. Its colours are CSS variables, which Qt's SVG does not know. Other kinds stay as their source
+- [x] Mermaid diagrams in the preview, PDF and HTML: flowcharts, sequences, states, classes, entities, bar and line charts, with beautiful-mermaid in Qt's own JavaScript engine (`data/mermaid`)
+  - [ ] The other kinds (pie, gantt, mindmap, timeline, git…) stay as their source
 - [ ] Other diagrams: PlantUML, Graphviz, Vega-Lite (now shown as their source)
 - [x] Whiteboards, can be switched off: pen, highlighter, eraser, shapes, text, sticky notes; stored as SVG attachments, so Joplin shows them
 - [ ] Edit drawings made with Joplin's own drawing tool; pictures and several selected parts on a whiteboard

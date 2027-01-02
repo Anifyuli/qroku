@@ -218,7 +218,14 @@ private:
             if (m_kind[i] == Gone) continue;
             const QString &l = m_in[i];
             const bool deep = l.startsWith("    ") || l.startsWith('\t');
-            if (fence.inside(QString(l).remove(0, quoted.match(l).capturedLength() * l.trimmed().startsWith('>')))) { m_kind[i] = Code; blank = indented = false; continue; }
+            const bool was = fence.open();
+            if (fence.inside(QString(l).remove(0, quoted.match(l).capturedLength() * l.trimmed().startsWith('>')))) {
+                static const Re mermaid("^([ >]*(?:`{3,}|~{3,}) *mermaid)(?=\\s*$)", Re::CaseInsensitiveOption);
+                if (!was) m_in[i].replace(mermaid, "\\1-" + QString::number(i)); // or two of them in a row would look like one
+                m_kind[i] = Code;
+                blank = indented = false;
+                continue;
+            }
             if (l.trimmed().isEmpty()) { blank = true; continue; }
             if (deep && !list && (blank || indented)) { m_kind[i] = Code; indented = true; blank = false; continue; }
             indented = false;
@@ -570,6 +577,50 @@ void apply(QTextDocument &doc, QTextBlock b, const QList<QTextCharFormat> &forma
     }
 }
 
+// Fenced blocks of Mermaid as what Qt makes of them: paragraphs with that language, one a line.
+struct Run { int from, to; QString source; };
+QList<Run> mermaid(const QTextDocument &doc)
+{
+    QList<Run> out;
+    QString before;
+    for (QTextBlock b = doc.begin(); b.isValid(); b = b.next()) {
+        const QString language = b.blockFormat().stringProperty(QTextFormat::BlockCodeLanguage).toLower();
+        const bool is = language == "mermaid" || language.startsWith("mermaid-");
+        if (is && language == before) { out.last().source += '\n' + b.text(); out.last().to = b.position() + b.length() - 1; }
+        else if (is) out << Run{b.position(), b.position() + b.length() - 1, b.text()};
+        before = language;
+    }
+    return out;
+}
+
+void drawings(QTextDocument &doc, const Markdown::Look &look)
+{
+    const auto runs = mermaid(doc);
+    for (auto it = runs.crbegin(); it != runs.crend(); ++it) {
+        const auto p = look.diagram(it->source);
+        if (p.url.isEmpty()) continue;
+        QSizeF size = p.size;
+        const qreal width = look.width > 0 ? look.width : 624; // or that of a page
+        if (size.width() > width) size *= width / size.width();
+        if (look.width <= 0 && size.height() > 900) size *= 900 / size.height();
+        QTextImageFormat f;
+        f.setName(p.url);
+        f.setWidth(qRound(size.width()));
+        f.setHeight(qRound(size.height()));
+        f.setProperty(QTextFormat::ImageAltText, "Diagram");
+        f.setProperty(Markdown::DiagramPicture, true);
+        QTextCursor c(&doc);
+        c.setPosition(it->from);
+        c.setPosition(it->to, QTextCursor::KeepAnchor);
+        c.removeSelectedText();
+        QTextBlockFormat b = c.blockFormat();
+        for (const int code : {QTextFormat::BlockCodeFence, QTextFormat::BlockCodeLanguage}) b.clearProperty(code);
+        b.setNonBreakableLines(false);
+        c.setBlockFormat(b);
+        c.insertImage(f);
+    }
+}
+
 void pictures(QTextDocument &doc, const Markdown::Look &look)
 {
     struct Place { int at; QTextImageFormat format; };
@@ -615,7 +666,19 @@ void Markdown::render(QTextDocument &doc, const QString &body, const Look &look)
     Lists::dress(&doc);
     for (QTextBlock b = doc.begin(); b.isValid(); b = b.next()) apply(doc, b, source.formats, look);
     if (look.width > 0) pictures(doc, look);
+    if (look.diagram) drawings(doc, look);
     edit.endEditBlock();
+}
+
+QStringList Markdown::diagrams(const QString &body)
+{
+    static const Re any("^[ >]*(?:```+|~~~+) *mermaid", Re::CaseInsensitiveOption | Re::MultilineOption);
+    if (!any.match(body).hasMatch()) return {};
+    QTextDocument doc;
+    render(doc, body, {}); // the same lines as there
+    QStringList out;
+    for (const auto &run : mermaid(doc)) out << run.source;
+    return out;
 }
 
 int Markdown::anchor(const QTextDocument &doc, const QString &name)

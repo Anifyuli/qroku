@@ -251,3 +251,11 @@ static void phase27(){ // spelling, with the dictionaries of tests/dict
  js("look.spelling=false"); QTest::qWait(200); JS("!richDirty && !dirty"); js("look.spelling=true"); QTest::qWait(200); js("setMode('edit')");
  js("openSettings()"); js("spellingDialog.open()"); QTest::qWait(500); shot("27-languages"); js("spellingDialog.close()");
  done(); js("quit()"); }
+
+static void phase28(){ // Mermaid: in the preview, while it changes, and on paper
+ js("(()=>{const f=store.newFolder('Home','');const id=store.newNote(f,false);store.saveNote(id,'Diagram','Before\\n\\n```mermaid\\ngraph LR\\n  A[Mulai] --> B{Hujan?}\\n  B -->|Ya| C[Payung]\\n  B -->|Tidak| D[Jalan]\\n```\\n\\nbetween\\n\\n> ```mermaid\\n> sequenceDiagram\\n>   Ani->>Budi: Halo\\n> ```\\n\\n```mermaid\\npie title Pets\\n  \"Dogs\" : 3\\n```\\nAfter');openNote(id)})()"); QTest::qWait(500);
+ js("setMode('view')"); UNTIL("rendered.getText(0,rendered.length).split('\\ufffc').length===3"); JS("rendered.getText(0,rendered.length).includes('pie title') && !rendered.getText(0,rendered.length).includes('graph LR')"); QTest::qWait(300); shot("28-view");
+ js("look.theme='dark'"); QTest::qWait(600); shot("28-dark");
+ W->resize(1500,900); js("setMode('split')"); QTest::qWait(300); js("body.text=body.text.replace('Jalan','Jalan kaki')"); QTest::qWait(150); JS("rendered.getText(0,rendered.length).split('\\ufffc').length===3"); QTest::qWait(1500); JS("!rendered.getText(0,rendered.length).includes('graph LR')"); shot("28-split");
+ js("flush()"); js("store.exportNotes('file://"+env("OUT")+"/d.pdf','pdf',[note.id])"); UNTIL("store.busy===''"); js("store.exportNotes('file://"+env("OUT")+"/d.html','html',[note.id])"); UNTIL("store.busy===''"); JS("!dirty");
+ done(); js("quit()"); }

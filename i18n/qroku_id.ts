@@ -875,6 +875,10 @@
         <translation>Fluent Emoji dari Microsoft — Lisensi MIT</translation>
     </message>
     <message>
+        <source>Diagrams</source>
+        <translation>Diagram</translation>
+    </message>
+    <message>
         <source>Roboto — SIL Open Font License 1.1</source>
         <translation>Roboto — SIL Open Font License 1.1</translation>
     </message>

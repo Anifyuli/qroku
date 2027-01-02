@@ -935,6 +935,10 @@
         <translation>Microsoft 的 Fluent Emoji — MIT License</translation>
     </message>
     <message>
+        <source>Diagrams</source>
+        <translation>圖表</translation>
+    </message>
+    <message>
         <source>Roboto — SIL Open Font License 1.1</source>
         <translation>Roboto — SIL Open Font License 1.1</translation>
     </message>

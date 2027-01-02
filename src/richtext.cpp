@@ -15,6 +15,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
+#include <QThread>
 #include <QTextList>
 #include <functional>
 #include <QSet>
@@ -838,7 +839,7 @@ QVariantMap Editor::listEdit(const QString &markdown, int from, int to, const QS
 }
 bool Editor::autoformat(QQuickTextDocument *doc, int position, int added) { return m_rich.autoformat(doc->textDocument(), position, added); }
 
-void Editor::show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled)
+void Editor::show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled, const QColor &paper)
 {
     Markdown::Look look;
     look.screen = true;
@@ -852,8 +853,32 @@ void Editor::show(QQuickTextDocument *doc, const QString &markdown, qreal width,
         const auto files = dir.entryList({id + ".*", id}, QDir::Files);
         return files.isEmpty() ? QString() : dir.filePath(files[0]);
     };
+    QStringList shown;
+    look.diagram = [&](const QString &source) { return diagram(source, look.ink, paper, shown); };
     Markdown::render(*doc->textDocument(), markdown, look);
+    m_diagrams = shown;
+    if (!m_missing.isEmpty() && !m_drawer) {
+        m_drawer = QThread::create([todo = std::exchange(m_missing, {})] { Diagram::draw(todo); });
+        connect(m_drawer, &QThread::finished, this, [this] { m_drawer->deleteLater(); m_drawer = nullptr; emit diagramsDrawn(); });
+        m_drawer->start(QThread::LowPriority);
+    }
     Markdown::dress(*doc->textDocument(), look);
+}
+Editor::~Editor() { if (m_drawer) { m_drawer->disconnect(this); m_drawer->wait(); delete m_drawer; } }
+// While a diagram is being written, the one before stays until the new one is drawn.
+Diagram::Picture Editor::diagram(const QString &source, const QColor &ink, const QColor &paper, QStringList &shown)
+{
+    const QString before = m_diagrams.value(shown.size());
+    shown << source;
+    if (Diagram::drawn(source)) return Diagram::file(source, ink, paper, 2);
+    if (!m_missing.contains(source)) m_missing << source;
+    const qsizetype least = qMin(before.size(), source.size());
+    qsizetype same = 0, tail = 0;
+    while (same < least && before[same] == source[same]) ++same;
+    while (tail < least - same && before[before.size() - 1 - tail] == source[source.size() - 1 - tail]) ++tail;
+    if ((same + tail) * 10 < qMax(before.size(), source.size()) * 8) return {};
+    shown.last() = before;
+    return Diagram::file(before, ink, paper, 2);
 }
 QVariantList Editor::grounds(QQuickTextDocument *quick) const
 {

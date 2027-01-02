@@ -45,6 +45,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 
 - ✍️ **Four ways to edit**: Markdown with highlighting, rich text, side by side, or only reading
 - 🧾 **The whole Markdown text syntax**: tables, checklists, callouts, footnotes, highlights, fold-outs, tables of contents and more
+- 📊 **Mermaid diagrams**: flowcharts, sequences, states, classes, entities and charts, in your theme's colours. New
 - 🧰 **A full toolbar**, so nobody has to know Markdown
 - 🔢 **Lists as in a word processor**: Enter goes on, Tab nests (1, a, i), and numbering can start anew
 - 📷 **Photos** from a file, the clipboard, by dropping them, or with the phone's camera
@@ -121,7 +122,7 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 
 ## 🚧 Not there yet
 
-- Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
+- Properly set formulas (shown as one line of text), and some kinds of Mermaid diagram: pie, gantt, mindmap (shown as their source)
 - An iOS version ([status](#iphone-and-ipad))
 
 The whole plan is in [TODO.md](TODO.md).
@@ -314,4 +315,5 @@ Notes are kept in `~/.local/share/Qroku/Calmnote/`, on Android in the app's priv
 ## 📄 License
 
 [GPL-3.0-or-later](LICENSE). Icons: Material Symbols, Apache-2.0 ([details](data/icons/LICENSE.md)).
-3D emoji: Fluent Emoji by Microsoft, MIT ([details](data/emoji/LICENSE.md)). Roboto: [OFL](data/fonts/OFL.txt).
+3D emoji: Fluent Emoji by Microsoft, MIT ([details](data/emoji/LICENSE.md)).
+Diagrams: beautiful-mermaid, MIT, and elkjs, used under the GPL-3.0-or-later ([details](data/mermaid/LICENSE.md)). Roboto: [OFL](data/fonts/OFL.txt).

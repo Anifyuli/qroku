@@ -2,7 +2,7 @@ Name:           qroku
 Version:        0.3.0
 Release:        1%{?snap}%{?dist}
 Summary:        Markdown notes, to-dos and whiteboards
-# Code GPL-3.0-or-later; bundled Material icons Apache-2.0; Fluent Emoji and the GitHub mark MIT; Roboto OFL-1.1
+# Code GPL-3.0-or-later; bundled Material icons Apache-2.0; Fluent Emoji, beautiful-mermaid and the GitHub mark MIT; elkjs GPL-3.0-or-later; Roboto OFL-1.1
 License:        GPL-3.0-or-later AND Apache-2.0 AND MIT AND OFL-1.1
 URL:            https://github.com/Anifyuli/qroku
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz

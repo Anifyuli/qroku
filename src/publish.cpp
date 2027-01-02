@@ -193,8 +193,13 @@ private:
         QFont font("Roboto");
         font.setPointSizeF(10.5);
         doc.setDefaultFont(font);
-        const Markdown::Look look; // black on white
-        Markdown::render(doc, relink(body, own), look);
+        Markdown::Look look; // black on white
+        const QString text = relink(body, own);
+        if (const QStringList sources = Markdown::diagrams(text); !sources.isEmpty()) {
+            Diagram::draw(sources);
+            look.diagram = [&](const QString &source) { return format == Format::Pdf ? Diagram::file(source, look.ink, Qt::white, 3) : Diagram::data(source, look.ink, Qt::white); };
+        }
+        Markdown::render(doc, text, look);
         if (!name.isEmpty()) heading(doc, name);
         if (format == Format::Html) { write(path, html(doc, title, alone).toUtf8()); return; }
 
@@ -242,7 +247,7 @@ private:
         QList<Place> places;
         for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
             for (auto it = b.begin(); !it.atEnd(); ++it)
-                if (const auto f = it.fragment().charFormat(); f.isImageFormat())
+                if (const auto f = it.fragment().charFormat(); f.isImageFormat() && !f.hasProperty(Markdown::DiagramPicture)) // those are ready
                     for (int i = 0; i < it.fragment().length(); ++i) places << Place{it.fragment().position() + i, f.toImageFormat()};
         for (const Place &p : std::as_const(places)) {
             const auto a = m_resources.constFind(p.format.name().mid(2).toLower());
