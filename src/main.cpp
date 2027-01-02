@@ -12,6 +12,7 @@
 #include <QIcon>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -120,7 +121,7 @@ static int serveAi(int argc, char *argv[])
 }
 #endif
 
-int main(int argc, char *argv[])
+static int run(int argc, char *argv[])
 {
 #ifdef Q_OS_ANDROID
     if (argc > 1 && QByteArray(argv[1]) == "--sync") {
@@ -193,4 +194,13 @@ int main(int argc, char *argv[])
     });
 #endif
     return app.exec();
+}
+
+int main(int argc, char *argv[])
+{
+    const int code = run(argc, argv);
+#if QT_CONFIG(process)
+    if (code == Shell::Restart) return QProcess::startDetached(Shell::program(), {}) ? 0 : 1; // only now: the notes are closed, and so is the single-instance socket
+#endif
+    return code;
 }

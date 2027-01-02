@@ -325,3 +325,11 @@ static void phase34(){ // the pills of the sidebar keep apart
  auto*i=find("Belajar"); QTest::mouseMove(W,i->mapToScene(QPointF(i->width()/2,i->height()/2)).toPoint()); QTest::qWait(400); shot("34-sidebar");
  auto all=[]{auto*l=find("More to insert");return l&&l->mapToScene(QPointF(l->width(),0)).x()<=W->width()&&l->mapToScene(QPointF(0,l->height())).y()<=W->height()+1;}; // the formatting bar of a wide window never scrolls
  js("body.text='1. **Money (crypto)**  \n   - one\n'; setMode('split')"); for(int w:{1536,1180,900,700}){W->resize(w,800);QTest::qWait(400);CHECK(all());JS("!toolBar.interactive && toolBar.contentWidth<=toolBar.width");shot(qPrintable(QString("34-%1").arg(w)));} done(); js("quit()"); }
+
+static void phase35(){ // replaced by an update while it waits in the tray; the notification's click starts it anew
+ const QString mark=env("OUT")+"/again", exe=QCoreApplication::applicationFilePath();
+ if(QFile::exists(mark)){ JS("!shell.updated"); CHECK(js("store.notes('all','','updated')[0].title").toString()=="Kept"); shot("35-again"); done(); js("quit()"); return; }
+ js("create(false); titleField.text='Kept'"); js("body.text='x'"); QTest::qWait(300); JS("!shell.updated");
+ CHECK(QFile::copy(exe,exe+".new")); {QFile f(exe+".new");CHECK(f.open(QIODevice::ReadWrite));f.setFileTime(QDateTime::currentDateTime().addSecs(5),QFileDevice::FileModificationTime);}
+ QFile m(mark); CHECK(m.open(QIODevice::WriteOnly)); m.close(); CHECK(::rename((exe+".new").toLocal8Bit().constData(),exe.toLocal8Bit().constData())==0);
+ js("hideWindow()"); CHECK(until("shell.updated",9000)); JS("!win.visible"); js("present()"); QTest::qWait(200); shot("35-updated"); js("hideWindow()"); done(); }

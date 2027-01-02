@@ -135,6 +135,8 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 
 ## Stage 7: release
 - [x] System tray icon on the desktop
+- [x] Updated while it runs: a notification offers to restart. Linux and macOS; Windows replaces no running program
+  - [ ] Flatpak: only says so, tried on no real one yet
 - [x] Adaptive Android icon
 - [x] A signed APK
 - [x] Japanese and Chinese, like Suzune and Koemori

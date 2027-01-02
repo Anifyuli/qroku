@@ -399,6 +399,10 @@ ApplicationWindow {
         if (flushOrGiveUp()) { leave(); Qt.exit(0) }
         else present()
     }
+    function restart() { // for the update
+        if (flushOrGiveUp()) { leave(); Qt.exit(shell.restarts ? 77 : 0) } // Shell::Restart
+        else present()
+    }
     function present() {
         if (visibility === Window.Minimized) showNormal()
         else visible = true
@@ -411,9 +415,10 @@ ApplicationWindow {
         function onToggleRequested() { if (win.visible && win.active) win.hideWindow(); else win.present() }
         function onPhotoTaken(file) { win.addPhoto(store.addPicture(file)); shell.dropPhoto() }
         function onCreateRequested(todo) { win.present(); win.create(todo) }
-        function onNoteRequested(id) { win.present(); if (store.note(id).id) win.goTo(id) }
+        function onNoteRequested(id) { if (id === "update" && shell.restarts) { win.restart(); return } win.present(); if (store.note(id).id) win.goTo(id) }
         function onAlarmsRefused() { win.toast(qsTr("No alarms: allow Qroku's notifications in the system's settings")) }
         function onQuitRequested() { win.quit() }
+        function onRestartRequested() { win.restart() }
     }
     Component.onCompleted: {
         // Linux and macOS fit a window that is too large to the screen; Windows hides its end behind the taskbar.
@@ -1470,6 +1475,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             onClicked: win.sync(true)
         }
+        NavItem { visible: shell.updated; text: shell.restarts ? qsTr("Restart for the update") : qsTr("Quit for the update"); name: "restart_alt"; Layout.fillWidth: true; onClicked: win.restart() }
         NavItem { text: qsTr("Settings"); name: win.settingsOpen ? "settings_fill" : "settings"; current: win.settingsOpen; Layout.fillWidth: true; onClicked: win.openSettings() }
     }
 

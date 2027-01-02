@@ -367,6 +367,14 @@
         <translation>正在比較…</translation>
     </message>
     <message>
+        <source>Restart for the update</source>
+        <translation>重新啟動以更新</translation>
+    </message>
+    <message>
+        <source>Quit for the update</source>
+        <translation>結束以更新</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -2317,6 +2325,18 @@
 <context>
     <name>Shell</name>
     <message>
+        <source>Qroku was updated</source>
+        <translation>Qroku 已更新</translation>
+    </message>
+    <message>
+        <source>Restart it to use the new version.</source>
+        <translation>重新啟動即可使用新版本。</translation>
+    </message>
+    <message>
+        <source>Quit it and start it again to use the new version.</source>
+        <translation>結束後重新開啟即可使用新版本。</translation>
+    </message>
+    <message>
         <source>Show Qroku Calmnote</source>
         <translation>顯示 Qroku Calmnote</translation>
     </message>
@@ -2329,6 +2349,10 @@
         <translation>新增待辦事項</translation>
     </message>
     <message>
+        <source>Restart for the update</source>
+        <translation>重新啟動以更新</translation>
+    </message>
+    <message>
         <source>Quit</source>
         <translation>結束</translation>
     </message>
@@ -2339,6 +2363,10 @@
     <message>
         <source>Open</source>
         <translation>開啟</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>重新啟動</translation>
     </message>
 </context>
 <context>

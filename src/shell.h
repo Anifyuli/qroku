@@ -3,6 +3,8 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QColor>
+#include <QDateTime>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QTimer>
 #include <QTranslator>
@@ -25,7 +27,13 @@ class Shell : public QObject {
     Q_PROPERTY(QVariantList techStack READ techStack CONSTANT)
     Q_PROPERTY(QString notesFolder READ notesFolder CONSTANT)
     Q_PROPERTY(QStringList aiCommand READ aiCommand CONSTANT) // what an AI app has to start
+    Q_PROPERTY(bool updated READ updated NOTIFY updatedChanged) // a newer Qroku is installed than the one that runs
+    Q_PROPERTY(bool restarts READ restarts CONSTANT) // false in Flatpak: only the system can start the new one there
 public:
+    static constexpr int Restart = 77; // main() ends with it: then Qroku starts anew
+    static QString program(); // what to start for that
+    bool updated() const { return m_updated; }
+    static bool restarts();
     explicit Shell(QObject *parent = nullptr);
     ~Shell() override;
     static QStringList languages() { return {"system", "en", "id", "ja", "zh_CN", "zh_HK", "zh_TW"}; }
@@ -83,6 +91,8 @@ signals:
     void toggleRequested(); // a click on the tray icon
     void createRequested(bool todo);
     void quitRequested();
+    void restartRequested();
+    void updatedChanged();
 
 protected:
     bool eventFilter(QObject *o, QEvent *e) override;
@@ -91,6 +101,12 @@ private:
     void updateTray();
     void ring();
     void notify(const QString &id, const QString &title, const QString &when);
+    void watchProgram();
+    bool m_updated = false;
+    QFileSystemWatcher m_watcher;
+    QTimer m_settled; // the package manager has done its work
+    QDateTime m_built;
+    qint64 m_size = 0;
     struct Tray;
     std::unique_ptr<Tray> m_tray;
     QTranslator m_translator;

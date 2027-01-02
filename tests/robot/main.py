@@ -11,14 +11,14 @@ def put(old, new):
     assert s.count(old) == 1, old
     s = s.replace(old, new)
 
-put('int main(', headers + f'''#include "dropbox.h"
+put('static int run(', headers + f'''#include "dropbox.h"
 #include "onedrive.h"
 #include "{here}/driver.h"
 #include "{here}/phases.h"
 class Browser : public QObject {{ Q_OBJECT // signs in to the test's own OneDrive
 public slots: void visit(const QUrl &u) {{ if (qEnvironmentVariableIsSet("NOBROWSER")) return; auto *r = net.get(QNetworkRequest(u)); connect(r, &QNetworkReply::finished, r, &QObject::deleteLater); }}
 private: QNetworkAccessManager net; }};
-int main(''')
+static int run(''')
 put('    Shell shell;\n', '''    Browser browser;
     if (const QString f = qEnvironmentVariable("FAKE"); !f.isEmpty()) { OneDrive::endpoints = {f + "/login", f + "/v1.0"}; Dropbox::endpoints = {f + "/authorize", f, f, 0}; for (const char *x : {"http", "https"}) QDesktopServices::setUrlHandler(x, &browser, "visit"); }
     Shell shell;

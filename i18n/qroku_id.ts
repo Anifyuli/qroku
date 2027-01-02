@@ -615,6 +615,14 @@
         <translation>Vi di Qroku tidak mengenal :%1</translation>
     </message>
     <message>
+        <source>Restart for the update</source>
+        <translation>Mulai ulang untuk pembaruan</translation>
+    </message>
+    <message>
+        <source>Quit for the update</source>
+        <translation>Tutup untuk pembaruan</translation>
+    </message>
+    <message>
         <source>Line numbers</source>
         <translation>Nomor baris</translation>
     </message>
@@ -2317,6 +2325,18 @@
 <context>
     <name>Shell</name>
     <message>
+        <source>Qroku was updated</source>
+        <translation>Qroku telah diperbarui</translation>
+    </message>
+    <message>
+        <source>Restart it to use the new version.</source>
+        <translation>Mulai ulang untuk memakai versi baru.</translation>
+    </message>
+    <message>
+        <source>Quit it and start it again to use the new version.</source>
+        <translation>Tutup lalu buka lagi untuk memakai versi baru.</translation>
+    </message>
+    <message>
         <source>Show Qroku Calmnote</source>
         <translation>Tampilkan Qroku Calmnote</translation>
     </message>
@@ -2329,6 +2349,10 @@
         <translation>Tugas baru</translation>
     </message>
     <message>
+        <source>Restart for the update</source>
+        <translation>Mulai ulang untuk pembaruan</translation>
+    </message>
+    <message>
         <source>Quit</source>
         <translation>Keluar</translation>
     </message>
@@ -2339,6 +2363,10 @@
     <message>
         <source>Open</source>
         <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Mulai ulang</translation>
     </message>
 </context>
 <context>

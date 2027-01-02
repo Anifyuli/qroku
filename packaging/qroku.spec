@@ -72,6 +72,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/qroku.desktop
 
 %changelog
 * Sat Jan 02 2027 Anifyuli - 0.5.1-1
+- When Qroku is updated while it runs, in the tray too, a notification offers to restart it
 - In a wide window the formatting bar shows all of its buttons and no longer scrolls
 - Preview: bold text that ends in a bracket or colon at the end of a line shows without its asterisks
 - Notebooks, tags and notes in the lists no longer touch each other

@@ -2,6 +2,9 @@
 
 ## 0.5.1 · 2 January 2027
 
+### New
+- When Qroku is updated while it runs, in the tray too, a notification says so and restarts it on a click. Also in the tray's menu and the sidebar
+
 ### Fixed
 - In a wide window the formatting bar shows all of its buttons, in a second row if need be, and no longer scrolls
 - Preview: bold, italic and struck text that ends in a bracket, colon or full stop at the end of a line no longer shows its `**`

@@ -50,6 +50,7 @@
     <release version="0.5.1" date="2027-01-02">
       <description>
         <ul>
+          <li>When Qroku is updated while it runs, in the tray too, a notification offers to restart it</li>
           <li>In a wide window the formatting bar shows all of its buttons and no longer scrolls</li>
           <li>Preview: bold text that ends in a bracket or colon at the end of a line shows without its asterisks</li>
           <li>Notebooks, tags and notes in the lists no longer touch each other</li>

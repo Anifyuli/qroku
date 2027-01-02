@@ -45,7 +45,56 @@ Shell::Shell(QObject *parent) : QObject(parent)
     m_alarmTimer.setSingleShot(true);
     connect(&m_alarmTimer, &QTimer::timeout, this, &Shell::ring);
     QDesktopServices::setUrlHandler("qroku", this, "openLink");
+    watchProgram();
 }
+
+// ------------------------------------------------------------------ updated while it runs
+
+bool Shell::restarts() { return !qEnvironmentVariableIsSet("FLATPAK_ID"); }
+
+QString Shell::program()
+{
+    static const QString path = [] { // first asked at the start: on Linux the running file loses its name when it is replaced
+        const QString own = QCoreApplication::applicationFilePath(), dir = qEnvironmentVariable("APPDIR"), image = qEnvironmentVariable("APPIMAGE");
+        return !image.isEmpty() && !dir.isEmpty() && own.startsWith(dir) ? image : own; // not another AppImage that started Qroku
+    }();
+    return path;
+}
+
+// Windows does not let an installer replace a running program, and Android ends it.
+void Shell::watchProgram()
+{
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_WIN)
+    const QString path = program();
+    if (!restarts()) { // Flatpak puts this file into the old version
+        m_watcher.addPath("/app");
+    } else {
+        const QFileInfo f(path);
+        m_built = f.lastModified();
+        m_size = f.size();
+        m_watcher.addPath(path);
+    }
+    m_settled.setSingleShot(true);
+    m_settled.setInterval(5000);
+    connect(&m_watcher, &QFileSystemWatcher::fileChanged, &m_settled, qOverload<>(&QTimer::start));
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_settled, qOverload<>(&QTimer::start));
+    connect(&m_settled, &QTimer::timeout, this, [this, path, tries = 0]() mutable {
+        if (m_updated) return;
+        if (restarts()) {
+            const QFileInfo f(path);
+            if (!f.exists()) { if (++tries < 24) m_settled.start(); return; } // removed, or not there again yet
+            tries = 0;
+            if (!m_watcher.files().contains(path)) m_watcher.addPath(path);
+            if (f.lastModified() == m_built && f.size() == m_size) return;
+        } else if (!QFile::exists("/app/.updated")) return;
+        m_updated = true;
+        updateTray();
+        emit updatedChanged();
+        notify("update", tr("Qroku was updated"), restarts() ? tr("Restart it to use the new version.") : tr("Quit it and start it again to use the new version."));
+    });
+#endif
+}
+
 Shell::~Shell() = default;
 
 bool Shell::eventFilter(QObject *o, QEvent *e)
@@ -214,6 +263,7 @@ void Shell::updateTray()
     menu.addAction(QIcon::fromTheme("document-new"), tr("New note"), this, [this] { emit createRequested(false); });
     menu.addAction(QIcon::fromTheme("view-task-add", QIcon::fromTheme("task-new")), tr("New to-do"), this, [this] { emit createRequested(true); });
     menu.addSeparator();
+    if (m_updated && restarts()) menu.addAction(QIcon::fromTheme("system-reboot"), tr("Restart for the update"), this, &Shell::restartRequested);
     menu.addAction(QIcon::fromTheme("application-exit"), tr("Quit"), this, &Shell::quitRequested);
     m_tray->icon.show();
 }
@@ -338,13 +388,13 @@ void Shell::notify(const QString &id, const QString &title, const QString &when)
                                   && bus.connect(service, path, service, "ActivationToken", this, SLOT(noticeToken(uint, QString)));
     Q_UNUSED(listening)
     auto m = QDBusMessage::createMethodCall(service, path, service, "Notify");
-    m << "Qroku Calmnote" << 0u << "qroku" << title << when << QStringList{"default", tr("Open")}
-      << QVariantMap{{"desktop-entry", "qroku"}, {"category", "x-qroku.alarm"}} << 0; // stays until it is seen
+    m << "Qroku Calmnote" << 0u << "qroku" << title << when << QStringList{"default", id == "update" && restarts() ? tr("Restart") : tr("Open")}
+      << QVariantMap{{"desktop-entry", "qroku"}, {"category", id == "update" ? "x-qroku.update" : "x-qroku.alarm"}} << 0; // stays until it is seen
     auto *reply = new QDBusPendingCallWatcher(bus.asyncCall(m), this);
     connect(reply, &QDBusPendingCallWatcher::finished, this, [this, reply, id] {
         const QDBusPendingReply<uint> r = *reply;
         if (r.isValid()) m_notices.insert(r.value(), id);
-        else emit alarmsRefused();
+        else if (id != "update") emit alarmsRefused();
         reply->deleteLater();
     });
 #else
