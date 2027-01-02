@@ -1427,8 +1427,8 @@
         <translation>Lanjutkan di peramban. Di sana Microsoft menanyakan apakah Qroku boleh memakai berkasmu.</translation>
     </message>
     <message>
-        <source>Folder on OneDrive</source>
-        <translation>Folder di OneDrive</translation>
+        <source>Folder on %1</source>
+        <translation>Folder di %1</translation>
     </message>
     <message>
         <source>Folder</source>

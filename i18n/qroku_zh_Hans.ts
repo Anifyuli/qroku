@@ -1603,8 +1603,8 @@
         <translation>请在浏览器中继续。Microsoft 会询问是否允许 Qroku 使用你的文件。</translation>
     </message>
     <message>
-        <source>Folder on OneDrive</source>
-        <translation>OneDrive 上的文件夹</translation>
+        <source>Folder on %1</source>
+        <translation>%1 上的文件夹</translation>
     </message>
     <message>
         <source>Other account…</source>

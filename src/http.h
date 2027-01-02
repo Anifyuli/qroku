@@ -4,6 +4,7 @@
 #include "connection.h"
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <functional>
 
 namespace Http {
 struct Answer {
@@ -22,6 +23,12 @@ private:
 };
 
 void mayGoOn(); // throws if the thread has been asked to stop
+using Fields = QList<QPair<QString, QString>>;
+QByteArray form(const Fields &fields); // as a web page sends one
+// Lets the user sign in at a page with their browser, with OAuth 2 and PKCE: open is called with its address, and waits
+// for the browser to come back to one on this computer. port: 0 for any.
+struct Login { QString code, back, verifier; };
+Login browse(const QString &who, const QString &page, Fields fields, const std::function<void(const QUrl &)> &open, quint16 port = 0);
 QString encoded(const QString &path); // each part, without a slash at either end
 // An ETag as it goes into If-Match. Some come without quotation marks, some weak: Apache's for a second only, which is no change.
 QString tagged(QString etag);

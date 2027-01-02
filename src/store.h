@@ -15,6 +15,7 @@ class Store : public QObject {
     Q_PROPERTY(bool ready READ ready CONSTANT)
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export", "sync", "signin" or ""
     Q_PROPERTY(QString oneDrive READ oneDrive NOTIFY oneDriveChanged) // who is signed in, or ""
+    Q_PROPERTY(QString dropbox READ dropbox NOTIFY oneDriveChanged)
     Q_PROPERTY(bool canSignIn READ canSignIn CONSTANT)
     Q_PROPERTY(int done READ done NOTIFY progressed)   // of a sync; total is 0 while it compares
     Q_PROPERTY(int total READ total NOTIFY progressed)
@@ -24,6 +25,7 @@ public:
     bool ready() const { return m_ready; }
     QString busy() const { return m_busy; }
     QString oneDrive() const;
+    QString dropbox() const;
     bool canSignIn() const;
     int done() const { return m_done; }
     int total() const { return m_total; }
@@ -107,11 +109,11 @@ public:
     Q_INVOKABLE void exportNotes(const QUrl &target, const QString &format, const QStringList &ids = {});
 
     // Synchronises with a folder that Joplin can use as well; synced() tells how it went.
-    // where: the address of a local folder, "onedrive:" and a path there, or what setWebDav(), setS3() and signIn() gave.
+    // where: the address of a local folder, "onedrive:" or "dropbox:" and a path there, or what setWebDav(), setS3() and signIn() gave.
     // encryption: "on" or "off" switches it for the target, with the password that setMasterPassword() kept.
     Q_INVOKABLE void sync(const QString &where, const QString &conflictFolder, const QString &encryption = {});
     Q_INVOKABLE bool setMasterPassword(const QString &password);
-    Q_INVOKABLE void signIn(const QString &server = {}); // in the browser; to OneDrive, a Joplin Server at this address, or "cloud". signedIn() tells how it went
+    Q_INVOKABLE void signIn(const QString &server = {}); // in the browser; to OneDrive, "dropbox", a Joplin Server at this address, or "cloud". signedIn() tells how it went
     Q_INVOKABLE void signOut(); // of every target: forgets the sign-ins and passwords
     // Keeps the sign-in for a WebDAV folder and returns what sync() calls it, or "" if the address is none.
     // An empty password stands for the one that is kept already, if the address and user are the same.
@@ -134,7 +136,7 @@ signals:
     void failed(const QString &message);
     void busyChanged();
     void oneDriveChanged();
-    void signedIn(const QVariantMap &result); // {error, stopped, folders: those on OneDrive that Joplin seems to use, where: what sync() calls the server}
+    void signedIn(const QVariantMap &result); // {error, stopped, folders: those on OneDrive or Dropbox that Joplin seems to use, dropbox: whether it is that, where: what sync() calls the server}
     void progressed();
     void imported(const QVariantMap &result); // Joplin::ImportResult's fields
     void exported(const QVariantMap &result); // Joplin::ExportResult's

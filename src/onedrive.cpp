@@ -1,36 +1,21 @@
 #include "onedrive.h"
 #include "http.h"
 #include <QBuffer>
-#include <QCryptographicHash>
-#include <QDeadlineTimer>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QRandomGenerator>
 #include <QSet>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QThread>
-#include <QUrlQuery>
 
 namespace OneDrive {
 using Joplin::Failure;
 using Http::encoded;
-using Http::mayGoOn;
 Endpoints endpoints;
 
 namespace {
 // Qroku's own registration at Microsoft: a public client, so there is no secret to keep.
 const QString kClient = "20e0d178-9592-423d-b03b-f4bb47881726";
 const QString kScope = "Files.ReadWrite offline_access";
-
-QByteArray form(const QList<QPair<QString, QString>> &fields)
-{
-    QByteArray out; // by hand: QUrlQuery leaves a "+" as it is, which a form reads as a space
-    for (const auto &[key, value] : fields) out += (out.isEmpty() ? "" : "&") + key.toUtf8() + '=' + QUrl::toPercentEncoding(value);
-    return out;
-}
 
 struct Answer : Http::Answer {
     QJsonObject json() const { return QJsonDocument::fromJson(body).object(); }
@@ -49,11 +34,11 @@ public:
     }
     const QJsonObject &saved() const { return m_saved; }
 
-    void token(QList<QPair<QString, QString>> fields)
+    void token(Http::Fields fields)
     {
         fields << qMakePair(QString("client_id"), kClient) << qMakePair(QString("scope"), kScope);
         QBuffer body;
-        body.setData(form(fields));
+        body.setData(Http::form(fields));
         body.open(QIODevice::ReadOnly);
         const Answer a = exchange("POST", QUrl(endpoints.login + "/token"), {{"Content-Type", "application/x-www-form-urlencoded"}}, &body);
         const auto json = a.json();
@@ -196,39 +181,6 @@ private:
     QString m_folder;
     QSet<QString> m_made;
 };
-
-QString randomText() // 256 bits
-{
-    QByteArray bytes(32, 0);
-    QRandomGenerator::system()->generate(reinterpret_cast<quint32 *>(bytes.data()), reinterpret_cast<quint32 *>(bytes.data() + bytes.size()));
-    return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
-}
-
-// The browser comes back to this address with the code.
-QString waitForCode(QTcpServer &server, const QString &state)
-{
-    for (QDeadlineTimer until(10 * 60 * 1000); !until.hasExpired();) {
-        mayGoOn();
-        if (!server.waitForNewConnection(200)) continue;
-        const std::unique_ptr<QTcpSocket> socket(server.nextPendingConnection());
-        QByteArray request;
-        while (!request.contains("\r\n") && request.size() < 16384 && socket->waitForReadyRead(2000)) request += socket->readAll();
-        const QUrlQuery query(QUrl::fromEncoded(request.split(' ').value(1)));
-        const auto field = [&](const char *key) { return query.queryItemValue(key, QUrl::FullyDecoded); };
-        const bool ours = field("state") == state; // anything else is not an answer to us
-        const QString code = ours ? field("code") : QString(), error = ours ? field("error") : QString();
-        const QByteArray text = !code.isEmpty() ? "Almost done. You can close this page and go back to Qroku." : !error.isEmpty() ? "Not signed in. You can close this page and go back to Qroku." : "Nothing here.";
-        const QByteArray page = "<!DOCTYPE html><meta name=viewport content='width=device-width'><title>Qroku</title><p style='font:18px sans-serif;margin:3em'>" + text;
-        socket->write((code.isEmpty() && error.isEmpty() ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK") + QByteArray("\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: ")
-                      + QByteArray::number(page.size()) + "\r\n\r\n" + page);
-        socket->disconnectFromHost();
-        if (socket->state() != QAbstractSocket::UnconnectedState) socket->waitForDisconnected(2000);
-        if (!code.isEmpty()) return code;
-        if (error == "access_denied") throw Failure{"the sign-in was cancelled"};
-        if (!error.isEmpty()) throw Failure{"Microsoft refused the sign-in: " + field("error_description").replace('+', ' ').section("\r\n", 0, 0)};
-    }
-    throw Failure{"nobody signed in"};
-}
 }
 
 Account account(const QString &file)
@@ -239,19 +191,10 @@ Account account(const QString &file)
 
 QStringList signIn(const QString &file, const std::function<void(const QUrl &)> &open)
 {
-    QTcpServer server;
-    if (!server.listen(QHostAddress::LocalHost)) throw Failure{server.errorString()};
-    const QString back = "http://localhost:" + QString::number(server.serverPort()); // Microsoft allows any port here
-    const QString state = randomText(), verifier = randomText();
-    const QString challenge = QString::fromLatin1(QCryptographicHash::hash(verifier.toLatin1(), QCryptographicHash::Sha256).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
-    open(QUrl::fromEncoded(endpoints.login.toUtf8() + "/authorize?" + form({{"client_id", kClient}, {"response_type", "code"}, {"redirect_uri", back}, {"scope", kScope},
-        {"state", state}, {"code_challenge", challenge}, {"code_challenge_method", "S256"}, {"prompt", "select_account"}})));
-    const QString code = waitForCode(server, state);
-    server.close();
-
+    const auto login = Http::browse("Microsoft", endpoints.login + "/authorize", {{"client_id", kClient}, {"scope", kScope}, {"prompt", "select_account"}}, open); // any port is fine there
     QFile::remove(file + ".new");
     Session session(file + ".new"); // the old sign-in stays until this one works
-    session.token({{"grant_type", "authorization_code"}, {"code", code}, {"redirect_uri", back}, {"code_verifier", verifier}});
+    session.token({{"grant_type", "authorization_code"}, {"code", login.code}, {"redirect_uri", login.back}, {"code_verifier", login.verifier}});
     const Answer drive = session.call("GET", "/me/drive");
     if (drive.status != 200) drive.fail();
     const auto owner = drive.json()["owner"].toObject()["user"].toObject();

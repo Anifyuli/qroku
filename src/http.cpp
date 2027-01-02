@@ -1,12 +1,17 @@
 #include "http.h"
+#include <QCryptographicHash>
 #include <QDeadlineTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QJsonDocument>
 #include <QNetworkReply>
+#include <QRandomGenerator>
 #include <QSaveFile>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QThread>
 #include <QTimer>
+#include <QUrlQuery>
 
 namespace Http {
 using Joplin::Failure;
@@ -87,5 +92,60 @@ Answer Client::exchange(const QByteArray &method, const QUrl &url, const Headers
         }
         return {code, reply->readAll(), reply->rawHeader("Location"), reply->rawHeader("ETag")};
     }
+}
+
+QByteArray form(const Fields &fields)
+{
+    QByteArray out; // by hand: QUrlQuery leaves a "+" as it is, which a form reads as a space
+    for (const auto &[key, value] : fields) out += (out.isEmpty() ? "" : "&") + key.toUtf8() + '=' + QUrl::toPercentEncoding(value);
+    return out;
+}
+
+namespace {
+QString randomText() // 256 bits
+{
+    QByteArray bytes(32, 0);
+    QRandomGenerator::system()->generate(reinterpret_cast<quint32 *>(bytes.data()), reinterpret_cast<quint32 *>(bytes.data() + bytes.size()));
+    return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+}
+
+// The browser comes back to this address with the code.
+QString waitForCode(const QString &who, QTcpServer &server, const QString &state)
+{
+    for (QDeadlineTimer until(10 * 60 * 1000); !until.hasExpired();) {
+        mayGoOn();
+        if (!server.waitForNewConnection(200)) continue;
+        const std::unique_ptr<QTcpSocket> socket(server.nextPendingConnection());
+        QByteArray request;
+        while (!request.contains("\r\n") && request.size() < 16384 && socket->waitForReadyRead(2000)) request += socket->readAll();
+        const QUrlQuery query(QUrl::fromEncoded(request.split(' ').value(1)));
+        const auto field = [&](const char *key) { return query.queryItemValue(key, QUrl::FullyDecoded); };
+        const bool ours = field("state") == state; // anything else is not an answer to us
+        const QString code = ours ? field("code") : QString(), error = ours ? field("error") : QString();
+        const QByteArray text = !code.isEmpty() ? "Almost done. You can close this page and go back to Qroku." : !error.isEmpty() ? "Not signed in. You can close this page and go back to Qroku." : "Nothing here.";
+        const QByteArray page = "<!DOCTYPE html><meta name=viewport content='width=device-width'><title>Qroku</title><p style='font:18px sans-serif;margin:3em'>" + text;
+        socket->write((code.isEmpty() && error.isEmpty() ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK") + QByteArray("\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: ")
+                      + QByteArray::number(page.size()) + "\r\n\r\n" + page);
+        socket->disconnectFromHost();
+        if (socket->state() != QAbstractSocket::UnconnectedState) socket->waitForDisconnected(2000);
+        if (!code.isEmpty()) return code;
+        if (error == "access_denied") throw Failure{"the sign-in was cancelled"};
+        if (!error.isEmpty()) throw Failure{who + " refused the sign-in: " + field("error_description").replace('+', ' ').section("\r\n", 0, 0)};
+    }
+    throw Failure{"nobody signed in"};
+}
+}
+
+Login browse(const QString &who, const QString &page, Fields fields, const std::function<void(const QUrl &)> &open, quint16 port)
+{
+    QTcpServer server;
+    if (!server.listen(QHostAddress::LocalHost, port)) throw Failure{server.errorString()};
+    Login out{{}, "http://localhost:" + QString::number(server.serverPort()), randomText()};
+    const QString state = randomText();
+    const QString challenge = QString::fromLatin1(QCryptographicHash::hash(out.verifier.toLatin1(), QCryptographicHash::Sha256).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+    fields << Fields{{"response_type", "code"}, {"redirect_uri", out.back}, {"state", state}, {"code_challenge", challenge}, {"code_challenge_method", "S256"}};
+    open(QUrl::fromEncoded(page.toUtf8() + '?' + form(fields)));
+    out.code = waitForCode(who, server, state);
+    return out;
 }
 }

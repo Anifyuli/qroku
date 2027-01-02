@@ -184,13 +184,16 @@ ApplicationWindow {
         sync(true)
     }
     readonly property bool onOneDrive: syncSet.folder.startsWith("onedrive:")
+    readonly property bool onDropbox: syncSet.folder.startsWith("dropbox:")
+    readonly property string driveFolder: syncSet.folder.replace(/^(onedrive|dropbox):/, "")
     readonly property bool onWebDav: syncSet.folder.startsWith("webdav:")
     readonly property bool onServer: syncSet.folder.startsWith("joplin:")
     readonly property bool onS3: syncSet.folder.startsWith("s3:")
     property string signInTo // whose page is open in the browser
-    function signIn(server) { signInTo = server === "cloud" ? "Joplin Cloud" : server ? "Joplin Server" : "OneDrive"; store.signIn(server) }
-    readonly property string syncName: onOneDrive ? "OneDrive" : onS3 ? "S3" : onServer ? (syncSet.folder.endsWith("//api.joplincloud.com") ? "Joplin Cloud" : "Joplin Server") : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
+    function signIn(server) { signInTo = server === "cloud" ? "Joplin Cloud" : server === "dropbox" ? "Dropbox" : server ? "Joplin Server" : "OneDrive"; store.signIn(server) }
+    readonly property string syncName: onOneDrive ? "OneDrive" : onDropbox ? "Dropbox" : onS3 ? "S3" : onServer ? (syncSet.folder.endsWith("//api.joplincloud.com") ? "Joplin Cloud" : "Joplin Server") : !onWebDav ? qsTr("Sync folder") : syncSet.folder.includes("/remote.php/") ? "Nextcloud" : "WebDAV"
     function chooseOneDrive() { if (store.oneDrive) oneDriveDialog.show([]); else signIn("") }
+    function chooseDropbox() { if (store.dropbox) oneDriveDialog.show([], true); else signIn("dropbox") }
     function stopSync() {
         store.signOut()
         syncSet.folder = ""
@@ -209,7 +212,7 @@ ApplicationWindow {
     Settings {
         id: syncSet
         category: "sync"
-        property string folder: "" // an address of a folder here, "onedrive:" and a path there, or "webdav:", "joplin:" or "s3:" and an address
+        property string folder: "" // an address of a folder here, "onedrive:" or "dropbox:" and a path there, or "webdav:", "joplin:" or "s3:" and an address
         property double last: 0 // ms since the epoch
         property bool encrypted: false // the target was, the last time
         property int minutes: 30 // between two in the background, on Android; 0 for never
@@ -339,7 +342,7 @@ ApplicationWindow {
         function onSignedIn(r) {
             win.raise()
             if (!r.error && r.where) win.syncWith(r.where)
-            else if (!r.error) oneDriveDialog.show(r.folders)
+            else if (!r.error) oneDriveDialog.show(r.folders, r.dropbox ?? false)
             else if (!r.stopped) report.show(qsTr("Not signed in"), r.error)
         }
         function onImported(r) {
@@ -1710,7 +1713,7 @@ ApplicationWindow {
                                 spacing: 20
                                 SettingRow {
                                     title: syncSet.folder ? win.syncName : qsTr("Synchronise with")
-                                    subtitle: win.onOneDrive ? syncSet.folder.slice(9) + (store.oneDrive ? "\n" + store.oneDrive : "")
+                                    subtitle: win.onOneDrive || win.onDropbox ? win.driveFolder + "\n" + (win.onDropbox ? store.dropbox : store.oneDrive)
                                             : win.onServer ? (win.syncName === "Joplin Cloud" ? "" : decodeURI(syncSet.folder.slice(7)) + "\n") + store.serverUser()
                                             : win.onS3 ? decodeURI(syncSet.folder.slice(3))
                                             : win.onWebDav ? decodeURI(syncSet.folder.slice(7)) + "\n" + store.webDavUser()
@@ -1727,6 +1730,7 @@ ApplicationWindow {
                                             FitMenu {
                                                 id: targetMenu
                                                 Action { text: "OneDrive…"; visible: store.canSignIn; onTriggered: win.chooseOneDrive() }
+                                                Action { text: "Dropbox…"; visible: store.canSignIn; onTriggered: win.chooseDropbox() }
                                                 Action { text: "Nextcloud…"; onTriggered: webDavDialog.show(true) }
                                                 Action { text: "WebDAV…"; onTriggered: webDavDialog.show(false) }
                                                 Action { text: "S3…"; onTriggered: s3Dialog.show() }
@@ -3306,9 +3310,11 @@ ApplicationWindow {
     ModalDialog {
         id: oneDriveDialog
         property string found
-        function show(folders) {
+        property bool dropbox // or OneDrive
+        function show(folders, onDropbox = false) {
+            dropbox = onDropbox
             found = folders[0] ?? ""
-            oneDriveFolder.text = found || (win.onOneDrive ? syncSet.folder.slice(9) : "Apps/Joplin")
+            oneDriveFolder.text = found || ((dropbox ? win.onDropbox : win.onOneDrive) ? win.driveFolder : "Apps/Joplin")
             open()
         }
         readonly property string folder: oneDriveFolder.text.split("/").map(s => s.trim()).filter(s => s).join("/")
@@ -3316,22 +3322,22 @@ ApplicationWindow {
             Qt.inputMethod.commit()
             if (!folder || !oneDriveFolder.acceptableInput) return
             close()
-            win.syncWith("onedrive:" + folder)
+            win.syncWith((dropbox ? "dropbox:" : "onedrive:") + folder)
         }
-        title: qsTr("Folder on OneDrive")
+        title: qsTr("Folder on %1").arg(dropbox ? "Dropbox" : "OneDrive")
         onOpened: oneDriveFolder.forceActiveFocus()
         contentItem: ColumnLayout {
             spacing: 12
             RowLayout {
                 spacing: 8
-                Label { text: store.oneDrive; color: win.m3.surfaceVariantInk; elide: Text.ElideRight; Layout.fillWidth: true }
-                ActionButton { kind: "outline"; text: qsTr("Other account…"); onClicked: { oneDriveDialog.close(); win.signIn("") } }
+                Label { text: oneDriveDialog.dropbox ? store.dropbox : store.oneDrive; color: win.m3.surfaceVariantInk; elide: Text.ElideRight; Layout.fillWidth: true }
+                ActionButton { kind: "outline"; text: qsTr("Other account…"); onClicked: { oneDriveDialog.close(); win.signIn(oneDriveDialog.dropbox ? "dropbox" : "") } }
             }
             TextField {
                 id: oneDriveFolder
                 Layout.fillWidth: true
                 placeholderText: qsTr("Folder")
-                validator: RegularExpressionValidator { regularExpression: /[^"*:<>?|\\]+/ } // what OneDrive allows
+                validator: RegularExpressionValidator { regularExpression: /[^"*:<>?|\\]+/ } // what they allow
                 onAccepted: oneDriveDialog.done()
             }
             Label {

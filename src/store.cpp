@@ -4,6 +4,7 @@
 #include "joplin.h"
 #include "markdown.h"
 #include "publish.h"
+#include "dropbox.h"
 #include "onedrive.h"
 #include "sync.h"
 #include "webdav.h"
@@ -286,7 +287,7 @@ void Store::exportNotes(const QUrl &target, const QString &format, const QString
     });
 }
 
-static const QString kOneDrive = "onedrive:", kWebDav = "webdav:", kServer = "joplin:", kS3 = "s3:";
+static const QString kOneDrive = "onedrive:", kDropbox = "dropbox:", kWebDav = "webdav:", kServer = "joplin:", kS3 = "s3:";
 static QString inFolder(const QString &folder, const QString &name) { return folder + '/' + name + ".json"; }
 QString Store::signInFile(const QString &name) const { return inFolder(signInFolder(), name); }
 QString Store::signInFolder() const
@@ -300,12 +301,14 @@ QString Store::signInFolder() const
 #endif
 }
 QString Store::oneDrive() const { return OneDrive::account(signInFile()).name; }
+QString Store::dropbox() const { return Dropbox::account(signInFile("dropbox")).name; }
 bool Store::canSignIn() const { return QSslSocket::supportsSsl(); }
 void Store::stop() { if (m_worker) m_worker->requestInterruption(); }
 void Store::signOut()
 {
     if (m_busy == "sync" || m_busy == "signin") return;
     QFile::remove(signInFile());
+    QFile::remove(signInFile("dropbox"));
     QFile::remove(signInFile("webdav"));
     QFile::remove(signInFile("s3"));
     QFile::remove(signInFile("e2ee"));
@@ -314,14 +317,16 @@ void Store::signOut()
 }
 void Store::signIn(const QString &server)
 {
-    inBackground("signin", [this, server, file = signInFile(server.isEmpty() ? "onedrive" : "joplinserver")]() -> QVariantMap {
+    inBackground("signin", [this, server, file = signInFile(server.isEmpty() ? "onedrive" : server == "dropbox" ? server : "joplinserver")]() -> QVariantMap {
+        const auto open = [this](const QUrl &page) { QMetaObject::invokeMethod(this, [page] { QDesktopServices::openUrl(page); }); };
         try {
+            if (server == "dropbox") return {{"error", ""}, {"folders", Dropbox::signIn(file, open)}, {"dropbox", true}};
             if (!server.isEmpty()) {
                 const QString url = server == "cloud" ? JoplinServer::kCloud : JoplinServer::address(server);
-                JoplinServer::signIn(file, url, [this](const QUrl &page) { QMetaObject::invokeMethod(this, [page] { QDesktopServices::openUrl(page); }); });
+                JoplinServer::signIn(file, url, open);
                 return {{"error", ""}, {"where", kServer + url}};
             }
-            return {{"error", ""}, {"folders", OneDrive::signIn(file, [this](const QUrl &page) { QMetaObject::invokeMethod(this, [page] { QDesktopServices::openUrl(page); }); })}};
+            return {{"error", ""}, {"folders", OneDrive::signIn(file, open)}};
         } catch (const Joplin::Failure &f) {
             return {{"error", f.message}, {"stopped", QThread::currentThread()->isInterruptionRequested()}};
         }
@@ -333,6 +338,7 @@ QString Store::syncKey(const QString &where) const
     if (where.startsWith(kWebDav)) return kWebDav + webDavUser() + '@' + where.mid(kWebDav.size());
     if (where.startsWith(kS3)) return where;
     if (where.startsWith(kServer)) return kServer + JoplinServer::account(signInFile("joplinserver")).id + '@' + where.mid(kServer.size());
+    if (where.startsWith(kDropbox)) return kDropbox + Dropbox::account(signInFile("dropbox")).id + ':' + where.mid(kDropbox.size());
     if (!where.startsWith(kOneDrive)) return "folder:" + path(QUrl(where));
     return kOneDrive + OneDrive::account(signInFile()).drive + ':' + where.mid(kOneDrive.size());
 }
@@ -375,6 +381,7 @@ static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QStr
         return JoplinServer::target(server);
     }
     if (where.startsWith(kOneDrive)) return OneDrive::target(inFolder(signIns, "onedrive"), where.mid(kOneDrive.size()));
+    if (where.startsWith(kDropbox)) return Dropbox::target(inFolder(signIns, "dropbox"), where.mid(kDropbox.size()));
     if (where.startsWith(kS3)) {
         const auto login = S3::login(inFolder(signIns, "s3"));
         if (login.url + '/' + login.bucket != where.mid(kS3.size())) throw Joplin::Failure{"the keys for this bucket are gone. Set it up again"};

@@ -231,3 +231,11 @@ static void phase25(){ // an AI app, over qroku --mcp
  QFile st("/proc/"+QString::number(ai.processId())+"/status"); CHECK(st.open(QIODevice::ReadOnly)); fprintf(stderr,"the AI's process: %s\n",qPrintable(QString::fromUtf8(st.readAll()).section("VmRSS:",1).simplified().section(' ',0,1)));
  js("aiSet.on=false"); for(int i=0;i<120&&ai.state()!=QProcess::NotRunning;++i)QTest::qWait(50); CHECK(ai.state()==QProcess::NotRunning); fprintf(stderr,"Qroku itself: %d kB before, %d kB after\n",before,rss());
  QProcess no; no.start(QCoreApplication::applicationFilePath(),{"--mcp"}); CHECK(no.waitForFinished(5000)&&no.exitCode()==1); done(); js("quit()"); }
+
+static void phase26(){ // Dropbox, against the server of tests/dropbox_test.cpp
+ js("(()=>{const f=store.newFolder('Home','');for(let i=0;i<5;++i)store.saveNote(store.newNote(f,false),'n'+i,'x')})()"); js("openSettings()"); QTest::qWait(400);
+ js("chooseDropbox()"); UNTIL("oneDriveDialog.opened"); JS("store.dropbox==='someone@example.com' && store.oneDrive==='' && oneDriveDialog.title.includes('Dropbox') && oneDriveFolder.text==='Aplikasi/Joplin'"); QTest::qWait(300); shot("26-folder");
+ js("oneDriveDialog.done()"); UNTIL("!syncing && syncSaid.includes('6 sent')"); JS("!syncError && syncSet.folder==='dropbox:Aplikasi/Joplin' && syncName==='Dropbox'"); js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-980)"); QTest::qWait(300); shot("26-on");
+ js("store.saveNote(store.notes('all','','title')[0].id,'n0','changed')"); QTest::qWait(4000); UNTIL("!syncing && syncMoved && syncMoved[0]===1");
+ js("oneDriveDialog.show([], true)"); JS("oneDriveFolder.text==='Aplikasi/Joplin'"); js("oneDriveDialog.close()"); js("oneDriveDialog.show([])"); JS("oneDriveFolder.text==='Apps/Joplin'"); js("oneDriveDialog.close()");
+ js("stopSync()"); JS("store.dropbox==='' && syncSet.folder===''"); done(); js("quit()"); }

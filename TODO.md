@@ -80,7 +80,10 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
   - [ ] New notes in a notebook that someone shares (`share_id`)
 - [x] S3: Signature Version 4, conditional writes where the service knows them. Tested with SeaweedFS (also in turns with the Joplin CLI) and Versity
   - [ ] With a real account at Amazon or another provider
-- [ ] Dropbox. Plain HTTP as with OneDrive, no library needed: `files/list_folder`, `upload`, `download`, `delete_v2`; OAuth with PKCE, no secret. Needs an app of our own there with access to the whole Dropbox: Joplin's folder `Apps/Joplin` belongs to Joplin's app
+- [x] Dropbox, through its HTTP API and an app of our own there with access to the whole Dropbox: Joplin's folder `Apps/Joplin` belongs to Joplin's app. Tested against a server of our own
+  - [ ] With the real Dropbox, also in turns with Joplin
+  - [ ] Production status at Dropbox: to apply for within two weeks once 50 people use it; 500 at most before that
+  - [ ] Attachments over 150 MB
 - [x] Attachments (`.resource/`)
 - [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
 - [x] Unknown items stay untouched on the target

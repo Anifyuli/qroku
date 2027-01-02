@@ -1611,8 +1611,8 @@
         <translation>ブラウザーで続けてください。Qroku にファイルの使用を許可するか、Microsoft が確認します。</translation>
     </message>
     <message>
-        <source>Folder on OneDrive</source>
-        <translation>OneDrive のフォルダー</translation>
+        <source>Folder on %1</source>
+        <translation>%1 のフォルダー</translation>
     </message>
     <message>
         <source>Folder</source>

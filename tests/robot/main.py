@@ -11,7 +11,8 @@ def put(old, new):
     assert s.count(old) == 1, old
     s = s.replace(old, new)
 
-put('int main(', headers + f'''#include "onedrive.h"
+put('int main(', headers + f'''#include "dropbox.h"
+#include "onedrive.h"
 #include "{here}/driver.h"
 #include "{here}/phases.h"
 class Browser : public QObject {{ Q_OBJECT // signs in to the test's own OneDrive
@@ -19,7 +20,7 @@ public slots: void visit(const QUrl &u) {{ if (qEnvironmentVariableIsSet("NOBROW
 private: QNetworkAccessManager net; }};
 int main(''')
 put('    Shell shell;\n', '''    Browser browser;
-    if (const QString f = qEnvironmentVariable("FAKE"); !f.isEmpty()) { OneDrive::endpoints = {f + "/login", f + "/v1.0"}; for (const char *x : {"http", "https"}) QDesktopServices::setUrlHandler(x, &browser, "visit"); }
+    if (const QString f = qEnvironmentVariable("FAKE"); !f.isEmpty()) { OneDrive::endpoints = {f + "/login", f + "/v1.0"}; Dropbox::endpoints = {f + "/authorize", f, f, 0}; for (const char *x : {"http", "https"}) QDesktopServices::setUrlHandler(x, &browser, "visit"); }
     Shell shell;
 ''')
 put('    return app.exec();', '    G = &engine; W = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));\n    QTimer::singleShot(700, &app, [] { const QString p = env("PHASE"); '
