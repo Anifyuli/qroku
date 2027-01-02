@@ -44,6 +44,7 @@ jobs:
         run: |
           $env:PATH += ";C:\Program Files\OpenSSL\bin"
           ctest --test-dir build --output-on-failure --timeout 120 -j 2
+          ctest --test-dir build -R ocr_test -V # which languages the runner has
 
       - name: Package
         run: |
@@ -118,7 +119,9 @@ jobs:
           cmake --build out
 
       - name: Test
-        run: ctest --test-dir out --output-on-failure --timeout 120 -j 3
+        run: |
+          ctest --test-dir out --output-on-failure --timeout 120 -j 3
+          ctest --test-dir out -R ocr_test -V # which languages the runner has
 
       - name: Package
         run: |

@@ -575,6 +575,14 @@
         <translation>Mengetik satu menambahkan pasangannya. Di mode Markdown.</translation>
     </message>
     <message>
+        <source>Needs a language with text recognition, from the language settings of Windows.</source>
+        <translation>Perlu bahasa dengan pengenalan teks, dari setelan bahasa Windows.</translation>
+    </message>
+    <message>
+        <source>Needs Tesseract and its data for your language, from your system&apos;s packages.</source>
+        <translation>Perlu Tesseract dan datanya untuk bahasa Anda, dari paket sistem.</translation>
+    </message>
+    <message>
         <source>Whiteboards</source>
         <translation>Papan tulis</translation>
     </message>
@@ -613,10 +621,6 @@
     <message>
         <source>Find text in pictures</source>
         <translation>Cari teks dalam gambar</translation>
-    </message>
-    <message>
-        <source>Needs Tesseract and its data for your language, from your system&apos;s packages. So far only on Linux.</source>
-        <translation>Perlu Tesseract dan datanya untuk bahasa Anda, dari paket sistem. Sejauh ini hanya di Linux.</translation>
     </message>
     <message>
         <source>Reading: %1 to go</source>

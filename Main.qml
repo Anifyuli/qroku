@@ -1744,7 +1744,7 @@ ApplicationWindow {
                             SettingRow {
                                 width: parent.width
                                 title: qsTr("Find text in pictures")
-                                subtitle: !win.readers.length ? qsTr("Needs Tesseract and its data for your language, from your system's packages. So far only on Linux.")
+                                subtitle: !win.readers.length ? (Qt.platform.os === "windows" ? qsTr("Needs a language with text recognition, from the language settings of Windows.") : qsTr("Needs Tesseract and its data for your language, from your system's packages."))
                                         : store.unread ? qsTr("Reading: %1 to go").arg(store.unread)
                                         : qsTr("The search finds what is written in photos, screenshots and whiteboards. They are read on this device, in the background.")
                                 Row {

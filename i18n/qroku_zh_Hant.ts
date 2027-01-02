@@ -511,6 +511,14 @@
         <translation>此桌面找不到系統托盤。</translation>
     </message>
     <message>
+        <source>Needs a language with text recognition, from the language settings of Windows.</source>
+        <translation>需要在 Windows 語言設定中加入支援文字辨識的語言。</translation>
+    </message>
+    <message>
+        <source>Needs Tesseract and its data for your language, from your system&apos;s packages.</source>
+        <translation>需要從系統套件安裝 Tesseract 及所用語言的資料。</translation>
+    </message>
+    <message>
         <source>Whiteboards</source>
         <translation>白板</translation>
     </message>
@@ -677,10 +685,6 @@
     <message>
         <source>Find text in pictures</source>
         <translation>尋找圖片中的文字</translation>
-    </message>
-    <message>
-        <source>Needs Tesseract and its data for your language, from your system&apos;s packages. So far only on Linux.</source>
-        <translation>需要從系統套件安裝 Tesseract 及所用語言的資料。目前僅支援 Linux。</translation>
     </message>
     <message>
         <source>Reading: %1 to go</source>

@@ -547,10 +547,6 @@
         <translation>画像の中の文字を探す</translation>
     </message>
     <message>
-        <source>Needs Tesseract and its data for your language, from your system&apos;s packages. So far only on Linux.</source>
-        <translation>システムのパッケージから、Tesseract と使う言語のデータが必要です。今のところ Linux だけです。</translation>
-    </message>
-    <message>
         <source>Reading: %1 to go</source>
         <translation>読み取り中: 残り %1</translation>
     </message>
@@ -685,6 +681,14 @@
     <message>
         <source>Typing one adds its other half. In Markdown.</source>
         <translation>片方を入力すると対になる記号が入ります(Markdown のみ)。</translation>
+    </message>
+    <message>
+        <source>Needs a language with text recognition, from the language settings of Windows.</source>
+        <translation>Windows の言語設定で、文字認識のある言語を追加する必要があります。</translation>
+    </message>
+    <message>
+        <source>Needs Tesseract and its data for your language, from your system&apos;s packages.</source>
+        <translation>システムのパッケージから、Tesseract と使う言語のデータが必要です。</translation>
     </message>
     <message>
         <source>Synchronise with</source>

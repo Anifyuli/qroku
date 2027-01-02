@@ -37,9 +37,12 @@ struct Db : Joplin::Connection {
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QStringList ids;
-    for (const auto &l : Ocr::languages()) ids << l.id;
-    if (!ids.contains("eng")) { puts("no Tesseract with English here: skipped"); return 0; }
+    QString english;
+    for (const auto &l : Ocr::languages()) {
+        printf("%s (%s)\n", qPrintable(l.id), qPrintable(l.name));
+        if (english.isEmpty() && l.id.startsWith("en")) english = l.id;
+    }
+    if (english.isEmpty()) { puts("nothing here that reads English: skipped"); return 0; }
 
     QTemporaryDir dir;
     Store s(dir.filePath("t.sqlite"));
@@ -54,7 +57,7 @@ int main(int argc, char *argv[])
     QObject::connect(&s, &Store::changed, &loop, &QEventLoop::quit);
     QElapsedTimer t;
     t.start();
-    s.readPictures({"eng"});
+    s.readPictures({english});
     loop.exec();
     printf("3 pictures: %lld ms\n", t.elapsed());
     const auto found = [&](const QString &what) { QStringList out; for (const auto &n : s.notes("all", what, "title")) out << n.toMap()["title"].toString(); return out.join(' '); };
@@ -63,9 +66,9 @@ int main(int argc, char *argv[])
     Db db(dir.filePath("t.sqlite"));
     assert(db.get("SELECT group_concat(json_extract(extra, '$.ocr_status') || typeof(json_extract(extra, '$.ocr_status'))) FROM resources") == "2text,2text,2text");
     assert(db.get("SELECT json_extract(extra, '$.ocr_text') FROM resources WHERE id = '" + empty + "'").isEmpty());
-    assert(Ocr::readAll(dir.filePath("t.sqlite"), dir.filePath("resources"), {"eng"}) == 0); // once is enough
+    assert(Ocr::readAll(dir.filePath("t.sqlite"), dir.filePath("resources"), {english}) == 0); // once is enough
     bool failed = false;
-    try { Ocr::Reader r({"none"}); } catch (const Joplin::Failure &) { failed = true; }
+    try { Ocr::engine({"none"}); } catch (const Joplin::Failure &) { failed = true; }
     assert(failed);
     puts("ok");
 }

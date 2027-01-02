@@ -149,10 +149,10 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 Plugins, AI chat, sharing and publishing. To be looked at again after stage 6.
 
 ## OCR
-- [x] Find notes by the text in their pictures: Tesseract with the languages of the system (Linux), in the background, off until switched on
+- [x] Find notes by the text in their pictures: Tesseract on Linux, the own readers of Windows and macOS, in the background, off until switched on
 - [x] The text is kept in the resource as Joplin does (`ocr_text`, `ocr_status`), so that one of the two apps is enough
 - [ ] Read the pictures again after choosing other languages
-- [ ] PDFs; Windows, macOS and Android
+- [ ] PDFs; Android
 
 ## AI apps
 - [x] MCP server (`qroku --mcp`): notebooks, search, read; create, edit and trash if allowed; can be switched off

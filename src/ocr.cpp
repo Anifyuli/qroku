@@ -4,52 +4,15 @@
 #include <QDir>
 #include <QHash>
 #include <QImageReader>
-#include <QLibrary>
 #include <QLocale>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QSet>
 #include <QThread>
 #include <algorithm>
 
-// Loaded while running, as Hunspell is. This is its C interface, tesseract/capi.h.
 namespace {
-struct Tesseract {
-    void *(*create)();
-    void (*destroy)(void *);
-    int (*init)(void *, const char *data, const char *languages);
-    void (*image)(void *, const uchar *, int width, int height, int bytesPerPixel, int bytesPerLine);
-    void (*resolution)(void *, int);
-    char *(*text)(void *);
-    void (*free)(const char *);
-    int (*confidence)(void *);
-    bool there = false;
-
-    Tesseract()
-    {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-        if (!qEnvironmentVariableIsSet("OMP_THREAD_LIMIT")) qputenv("OMP_THREAD_LIMIT", "1"); // it is no hurry: leave the other cores alone
-        QLibrary lib;
-        for (const char *version : {"5", "5.5", "5.6", "5.7", "5.4", "5.3"}) { // each distro has its own idea
-            lib.setFileNameAndVersion("tesseract", version);
-            if (lib.load()) break;
-        }
-        if (!lib.isLoaded()) return;
-        const auto get = [&](auto &f, const char *name) { f = reinterpret_cast<std::decay_t<decltype(f)>>(lib.resolve(name)); return f != nullptr; };
-        there = get(create, "TessBaseAPICreate") && get(destroy, "TessBaseAPIDelete") && get(init, "TessBaseAPIInit3") && get(image, "TessBaseAPISetImage")
-             && get(resolution, "TessBaseAPISetSourceResolution") && get(text, "TessBaseAPIGetUTF8Text") && get(free, "TessDeleteText") && get(confidence, "TessBaseAPIMeanTextConf");
-#endif
-    }
-};
-const Tesseract &api() { static const Tesseract t; return t; }
-
-QString folder()
-{
-    const QString own = qEnvironmentVariable("TESSDATA_PREFIX");
-    for (const QString &f : {own, own + "/tessdata", QStringLiteral("/usr/share/tesseract/tessdata"), QStringLiteral("/usr/share/tessdata"), QStringLiteral("/usr/share/tesseract-ocr/5/tessdata"), QStringLiteral("/app/share/tessdata")})
-        if (!f.isEmpty() && !QDir(f).entryList({"*.traineddata"}, QDir::Files).isEmpty()) return f;
-    return {};
-}
-QLocale::Language language(const QString &id) { return QLocale::codeToLanguage(id.section('_', 0, 0)); }
+QLocale::Language language(const QString &id) { return QLocale::codeToLanguage(id.left(id.indexOf(QRegularExpression("[-_]")))); }
 
 class Pictures : Joplin::Connection {
 public:
@@ -65,17 +28,18 @@ public:
             if (QFile::exists(file)) todo << Picture{q.value(0).toString(), file, q.value(2).toLongLong()}; // or it is still to come
         }
         if (todo.isEmpty()) return 0;
-        Ocr::Reader reader(languages);
+        const auto engine = Ocr::engine(languages);
         int done = 0;
         for (qsizetype i = 0; i < todo.size() && !QThread::currentThread()->isInterruptionRequested(); ++i) {
             if (left) left(int(todo.size() - i));
             QImageReader in(todo[i].file);
             in.setAutoTransform(true);
             const QImage image = in.read();
-            const QString text = image.isNull() ? QString() : reader.text(image);
+            QString text, error = image.isNull() ? in.errorString() : QString();
+            if (!image.isNull()) try { text = Ocr::text(*engine, image); } catch (const Joplin::Failure &f) { error = f.message; }
             // Only if nothing else has changed it meanwhile; else the next time.
             auto q = exec("UPDATE resources SET extra = json_set(extra, '$.ocr_text', ?, '$.ocr_status', ?, '$.ocr_error', ?, '$.ocr_driver_id', '1'), updated_time = max(?, updated_time + 1) WHERE id = ? AND updated_time = ?",
-                          {text.isNull() ? "" : text, image.isNull() ? "3" : "2", image.isNull() ? in.errorString() : "", QDateTime::currentMSecsSinceEpoch(), todo[i].id, todo[i].updated});
+                          {text.isNull() ? "" : text, error.isEmpty() ? "2" : "3", error.isEmpty() ? "" : error, QDateTime::currentMSecsSinceEpoch(), todo[i].id, todo[i].updated});
             done += q.numRowsAffected();
         }
         return done;
@@ -86,13 +50,10 @@ public:
 QList<Ocr::Language> Ocr::languages()
 {
     QList<Language> out;
-    if (!api().there || folder().isEmpty()) return out;
-    const QStringList files = QDir(folder()).entryList({"*.traineddata"}, QDir::Files);
+    const QStringList ids = installed();
     QHash<int, int> same;
-    for (const QString &f : files) ++same[::language(f.chopped(12))];
-    for (const QString &f : files) {
-        const QString id = f.chopped(12);
-        if (id == "osd" || id == "equ") continue; // no languages
+    for (const QString &id : ids) ++same[::language(id)];
+    for (const QString &id : ids) {
         const auto l = ::language(id);
         QString name = l == QLocale::AnyLanguage ? id : l == QLocale::English ? QStringLiteral("English") : QLocale(l).nativeLanguageName();
         if (name.isEmpty()) name = id;
@@ -113,18 +74,9 @@ QStringList Ocr::usual()
     return out;
 }
 
-Ocr::Reader::Reader(const QStringList &languages)
+QString Ocr::text(Engine &engine, const QImage &picture)
 {
-    if (!api().there) throw Joplin::Failure{"Tesseract is not installed"};
-    m_handle = api().create();
-    if (api().init(m_handle, QFile::encodeName(folder()).constData(), languages.join('+').toLatin1().constData()) == 0) return;
-    api().destroy(m_handle);
-    throw Joplin::Failure{"Tesseract cannot read its data for " + languages.join(", ")};
-}
-Ocr::Reader::~Reader() { api().destroy(m_handle); }
-
-QString Ocr::Reader::text(const QImage &picture)
-{
+    static const QRegularExpression gaps("(?<=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}]) +(?=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}])");
     // Letters of some 30 dots are read best: a screenshot has half of that, a phone's photo too many.
     QSize size = picture.size();
     const int most = qMax(size.width(), size.height());
@@ -137,13 +89,7 @@ QString Ocr::Reader::text(const QImage &picture)
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     p.drawImage(QRect({}, size), picture);
     p.end();
-    const QImage grey = paper.convertToFormat(QImage::Format_Grayscale8);
-    api().image(m_handle, grey.constBits(), grey.width(), grey.height(), 1, int(grey.bytesPerLine()));
-    api().resolution(m_handle, 300);
-    char *read = api().text(m_handle);
-    const QString out = QString::fromUtf8(read).trimmed();
-    if (read) api().free(read);
-    return api().confidence(m_handle) < 40 ? QString() : out; // leaves and faces, taken for letters
+    return engine.read(paper).trimmed().remove(gaps); // between Chinese and Japanese letters, where nobody would search for them
 }
 
 int Ocr::readAll(const QString &database, const QString &files, const QStringList &languages, const std::function<void(int)> &left) { return Pictures(database).read(QDir(files), languages, left); }
