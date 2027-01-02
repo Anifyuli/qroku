@@ -469,6 +469,16 @@ ApplicationWindow {
     }
     function edited() { if (!loading) { dirty = true; saveTimer.restart(); boardsTimer.restart() } }
     Timer { id: boardsTimer; interval: 400; onTriggered: win.boards = store.boards(body.text) }
+    // ------------------------------------------------------------ spelling
+    readonly property var dictionaries: phone ? [] : richText.spellingLanguages() // a phone's keyboard checks by itself
+    readonly property var spellingIn: {
+        const there = dictionaries.map(d => d.id), chosen = look.spellingIn.split(",").filter(id => there.includes(id))
+        return chosen.length ? chosen : there.length ? richText.usualSpelling() : []
+    }
+    readonly property var spellingWords: look.spellingWords.split("\n").filter(w => w)
+    readonly property var spelling: [look.spelling ? spellingIn : [], spellingWords, m3.error]
+    onSpellingChanged: Qt.callLater(spell)
+    function spell() { richText.spell(body.textDocument, rich.textDocument, spelling[0], spelling[1], spelling[2]) }
     // The format bar: marks in the source, or formats in the rich text.
     readonly property var marks: ({bold: ["**"], italic: ["*"], strike: ["~~"], code: ["`"], mark: ["=="], underline: ["<u>", "</u>"],
                                    sub: ["~"], sup: ["^"], link: ["[", "](https://)"]})
@@ -753,6 +763,9 @@ ApplicationWindow {
         property bool editorMono: false // Markdown in a monospace font
         property int editorWidth: 0 // the text's greatest width, 0 for all there is
         property bool autoPair: true
+        property bool spelling: true
+        property string spellingIn: "" // the dictionaries, with commas between them; empty for those of the system's languages
+        property string spellingWords: "" // the user's own, one a line
         property string fileChooser: "system" // the desktop's dialog, or "qroku" for its own
     }
     SystemPalette { id: sysPalette; colorGroup: SystemPalette.Active }
@@ -1695,6 +1708,18 @@ ApplicationWindow {
                                     subtitle: qsTr("Typing one adds its other half. In Markdown.")
                                     Switch { checked: look.autoPair; onToggled: look.autoPair = checked }
                                 }
+                                SettingRow {
+                                    visible: !win.phone
+                                    title: qsTr("Check the spelling")
+                                    subtitle: !win.dictionaries.length ? qsTr("No dictionaries found. On Linux they come with Hunspell, in your system's packages.")
+                                            : !win.spellingIn.length ? qsTr("Choose the languages you write in.")
+                                            : win.dictionaries.filter(d => win.spellingIn.includes(d.id)).map(d => d.name).join(", ")
+                                    Row {
+                                        spacing: 8
+                                        ActionButton { text: qsTr("Languages…"); kind: "outline"; visible: look.spelling && win.dictionaries.length > 0; onClicked: spellingDialog.open() }
+                                        Switch { enabled: win.dictionaries.length > 0; checked: look.spelling && enabled; onToggled: look.spelling = checked; Accessible.name: qsTr("Check the spelling") }
+                                    }
+                                }
                             }
                         }
                         SectionLabel { name: "draw"; text: qsTr("Whiteboard") }
@@ -2434,8 +2459,11 @@ ApplicationWindow {
                             leftPadding: win.margin(width); rightPadding: leftPadding; topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, formatted")
+                            ContextMenu.menu: win.phone ? null : textMenu
+                            ContextMenu.onRequested: (at) => textMenu.ready(this, at)
+                            onCursorPositionChanged: if (!win.loading) richText.cursorAt(textDocument, cursorPosition)
                             onTextChanged: {
-                                if (win.loading) return
+                                if (win.loading || richText.colouring) return
                                 win.richDirty = true
                                 win.edited()
                                 Qt.callLater(autoformat)
@@ -2482,6 +2510,9 @@ ApplicationWindow {
                             leftPadding: win.margin(width); rightPadding: leftPadding; topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, in Markdown")
+                            ContextMenu.menu: win.phone ? null : textMenu
+                            ContextMenu.onRequested: (at) => textMenu.ready(this, at)
+                            onCursorPositionChanged: if (!win.loading) richText.cursorAt(textDocument, cursorPosition)
                             Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto(); else if (win.pair(e)) e.accepted = true }
                             Keys.onReturnPressed: (e) => e.accepted = !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
                             Keys.onEnterPressed: (e) => e.accepted = !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
@@ -2634,6 +2665,67 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------ menus and dialogs
+    FitMenu { // of a right click in the note's text
+        id: textMenu
+        property Item area: body
+        property var wrong: ({})
+        function ready(a, at) {
+            area = a
+            const i = a.positionAt(at.x, at.y)
+            wrong = richText.misspelt(a.textDocument, i)
+            if (i < a.selectionStart || i > a.selectionEnd || a.selectionStart === a.selectionEnd) a.cursorPosition = i
+        }
+        Repeater {
+            model: 6 // as many as there can be: entries that come later would go to the end
+            Action {
+                required property int index
+                readonly property string word: textMenu.wrong.suggestions?.[index] ?? ""
+                visible: word !== ""
+                text: word
+                font.weight: Font.DemiBold
+                onTriggered: richText.replace(textMenu.area.textDocument, textMenu.wrong.from, textMenu.wrong.length, word)
+            }
+        }
+        Action { visible: textMenu.wrong.suggestions?.length === 0; enabled: false; text: qsTr("No suggestions") }
+        Action { visible: !!textMenu.wrong.word; text: qsTr("Add “%1” to the dictionary").arg(textMenu.wrong.word ?? ""); onTriggered: look.spellingWords = win.spellingWords.concat(textMenu.wrong.word).join("\n") }
+        Group { visible: !!textMenu.wrong.word }
+        Action { text: qsTr("Undo"); enabled: textMenu.area.canUndo; onTriggered: textMenu.area.undo() }
+        Action { text: qsTr("Redo"); enabled: textMenu.area.canRedo; onTriggered: textMenu.area.redo() }
+        Group {}
+        Action { text: qsTr("Cut"); enabled: textMenu.area.selectedText !== ""; onTriggered: textMenu.area.cut() }
+        Action { text: qsTr("Copy"); enabled: textMenu.area.selectedText !== ""; onTriggered: textMenu.area.copy() }
+        Action { text: qsTr("Paste"); onTriggered: if (!win.pastePhoto()) textMenu.area.paste() }
+        Action { text: qsTr("Select all"); enabled: textMenu.area.length > 0; onTriggered: textMenu.area.selectAll() }
+    }
+    ModalDialog {
+        id: spellingDialog
+        title: qsTr("Languages you write in")
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label { text: qsTr("A word is right if one of them knows it."); color: win.m3.surfaceVariantInk; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            ListView {
+                id: spellingList
+                Layout.fillWidth: true
+                implicitHeight: Math.min(contentHeight, win.height - win.sp(260))
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: win.dictionaries
+                ScrollBar.vertical: ThinBar {}
+                delegate: CheckDelegate {
+                    required property var modelData
+                    width: ListView.view.width - win.gutter(ListView.view)
+                    text: modelData.name.replace(/&/g, "&&")
+                    checked: win.spellingIn.includes(modelData.id)
+                    onToggled: {
+                        const now = checked ? win.spellingIn.concat(modelData.id) : win.spellingIn.filter(id => id !== modelData.id)
+                        if (now.length) look.spellingIn = now.join(",")
+                        checked = Qt.binding(() => win.spellingIn.includes(modelData.id))
+                    }
+                }
+            }
+        }
+        footer: Options { ActionButton { kind: "filled"; text: qsTr("Close"); onClicked: spellingDialog.close() } }
+    }
     FitMenu {
         id: folderMenu
         property var folder: ({})

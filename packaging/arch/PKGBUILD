@@ -8,6 +8,7 @@ arch=('x86_64')
 url="https://github.com/Anifyuli/qroku"
 license=('GPL-3.0-or-later AND Apache-2.0 AND MIT AND OFL-1.1')
 depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'openssl' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'sqlite')
+optdepends=('hunspell: spell checking, with a dictionary such as hunspell-en_us')
 makedepends=('cmake' 'qt6-tools')
 options=('!debug')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgname-$pkgver.tar.gz")

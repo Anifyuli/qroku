@@ -595,6 +595,22 @@
         <translation>Alarm tidak bisa muncul: izinkan notifikasi Qroku di setelan sistem</translation>
     </message>
     <message>
+        <source>Check the spelling</source>
+        <translation>Periksa ejaan</translation>
+    </message>
+    <message>
+        <source>No dictionaries found. On Linux they come with Hunspell, in your system&apos;s packages.</source>
+        <translation>Kamus tidak ditemukan. Di Linux kamusnya ikut Hunspell, dalam paket sistem Anda.</translation>
+    </message>
+    <message>
+        <source>Choose the languages you write in.</source>
+        <translation>Pilih bahasa yang Anda pakai menulis.</translation>
+    </message>
+    <message>
+        <source>Languages…</source>
+        <translation>Bahasa…</translation>
+    </message>
+    <message>
         <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
         <translation>Tempat yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
     </message>
@@ -1721,6 +1737,34 @@
     <message>
         <source>Lowered text</source>
         <translation>Teks turun</translation>
+    </message>
+    <message>
+        <source>No suggestions</source>
+        <translation>Tidak ada saran</translation>
+    </message>
+    <message>
+        <source>Add “%1” to the dictionary</source>
+        <translation>Tambahkan “%1” ke kamus</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Potong</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Tempel</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Pilih semua</translation>
+    </message>
+    <message>
+        <source>Languages you write in</source>
+        <translation>Bahasa yang Anda pakai menulis</translation>
+    </message>
+    <message>
+        <source>A word is right if one of them knows it.</source>
+        <translation>Sebuah kata dianggap benar jika salah satunya mengenalnya.</translation>
     </message>
     <message>
         <source>Icon…</source>

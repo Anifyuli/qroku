@@ -659,6 +659,22 @@
         <translation>输入一个即补上另一半。仅限 Markdown。</translation>
     </message>
     <message>
+        <source>Check the spelling</source>
+        <translation>拼写检查</translation>
+    </message>
+    <message>
+        <source>No dictionaries found. On Linux they come with Hunspell, in your system&apos;s packages.</source>
+        <translation>未找到词典。在 Linux 上，词典随 Hunspell 由系统软件包提供。</translation>
+    </message>
+    <message>
+        <source>Choose the languages you write in.</source>
+        <translation>选择您书写所用的语言。</translation>
+    </message>
+    <message>
+        <source>Languages…</source>
+        <translation>语言…</translation>
+    </message>
+    <message>
         <source>Synchronise with</source>
         <translation>同步到</translation>
     </message>
@@ -1337,6 +1353,34 @@
     <message>
         <source>Lowered text</source>
         <translation>下标</translation>
+    </message>
+    <message>
+        <source>No suggestions</source>
+        <translation>没有建议</translation>
+    </message>
+    <message>
+        <source>Add “%1” to the dictionary</source>
+        <translation>将“%1”添加到词典</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>剪切</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>Languages you write in</source>
+        <translation>您书写所用的语言</translation>
+    </message>
+    <message>
+        <source>A word is right if one of them knows it.</source>
+        <translation>只要其中一种语言有这个词，就视为正确。</translation>
     </message>
     <message>
         <source>Icon…</source>

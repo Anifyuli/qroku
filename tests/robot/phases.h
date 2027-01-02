@@ -239,3 +239,15 @@ static void phase26(){ // Dropbox, against the server of tests/dropbox_test.cpp
  js("store.saveNote(store.notes('all','','title')[0].id,'n0','changed')"); QTest::qWait(4000); UNTIL("!syncing && syncMoved && syncMoved[0]===1");
  js("oneDriveDialog.show([], true)"); JS("oneDriveFolder.text==='Aplikasi/Joplin'"); js("oneDriveDialog.close()"); js("oneDriveDialog.show([])"); JS("oneDriveFolder.text==='Apps/Joplin'"); js("oneDriveDialog.close()");
  js("stopSync()"); JS("store.dropbox==='' && syncSet.folder===''"); done(); js("quit()"); }
+
+static void phase27(){ // spelling, with the dictionaries of tests/dict
+ js("(()=>{const f=store.newFolder('Home','');const id=store.newNote(f,false);store.saveNote(id,'Spelling','Hello wrld, a **buku** and catatann\\n\\n`codde` stays');openNote(id)})()"); QTest::qWait(600);
+ js("look.spellingIn='en_QK,id_QK'"); QTest::qWait(300); JS("spellingIn.length===2 && !dirty"); shot("27-source");
+ JS("(()=>{const p=body.positionToRectangle(8);textMenu.ready(body,Qt.point(p.x+2,p.y+6));return textMenu.wrong.word==='wrld' && textMenu.wrong.suggestions.includes('world')})()");
+ js("textMenu.wrong={}"); QTest::mouseClick(W, Qt::RightButton, {}, QPoint(650, 84)); QTest::qWait(500); JS("textMenu.opened && textMenu.wrong.word==='wrld'"); shot("27-menu"); js("textMenu.close()"); QTest::qWait(300);
+ js("richText.replace(body.textDocument,textMenu.wrong.from,textMenu.wrong.length,'world')"); JS("body.text.startsWith('Hello world,') && dirty"); js("body.undo()"); JS("body.text.startsWith('Hello wrld,')"); js("flush()"); JS("!dirty");
+ js("setMode('rich')"); QTest::qWait(500); JS("!richDirty && !dirty"); shot("27-rich");
+ js("rich.cursorPosition=3"); QTest::qWait(100); js("look.spellingWords='catatann'"); QTest::qWait(200); JS("!richDirty && !dirty"); // colours are no change
+ js("look.spelling=false"); QTest::qWait(200); JS("!richDirty && !dirty"); js("look.spelling=true"); QTest::qWait(200); js("setMode('edit')");
+ js("openSettings()"); js("spellingDialog.open()"); QTest::qWait(500); shot("27-languages"); js("spellingDialog.close()");
+ done(); js("quit()"); }

@@ -81,7 +81,8 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] S3: Signature Version 4, conditional writes where the service knows them. Tested with SeaweedFS (also in turns with the Joplin CLI) and Versity
   - [ ] With a real account at Amazon or another provider
 - [x] Dropbox, through its HTTP API and an app of our own there with access to the whole Dropbox: Joplin's folder `Apps/Joplin` belongs to Joplin's app. Tested against a server of our own
-  - [ ] With the real Dropbox, also in turns with Joplin
+  - [x] With the real Dropbox
+  - [ ] In turns with Joplin there
   - [ ] Production status at Dropbox: to apply for within two weeks once 50 people use it; 500 at most before that
   - [ ] Attachments over 150 MB
 - [x] Attachments (`.resource/`)
@@ -104,7 +105,10 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] Editor options: a font family of its own
 - [x] Auto-pair braces, parentheses and quotation marks (Markdown mode)
 - [ ] Rich text: switch for auto-formatting typed Markdown; keep or drop colours when pasting
-- [ ] **Next release:** spell checking while writing. Hunspell with the dictionaries of the system (Linux); which to ship for Windows, macOS and Android is open
+- [x] Spell checking while writing, in Markdown and formatted text, in several languages at once: Hunspell with the system's dictionaries on Linux, and the checkers of Windows and macOS
+  - [ ] Try it on a real Windows and Mac: there only the tests have run it
+  - [ ] iOS: `UITextChecker`, once the branch `ios` is merged. Android leaves it to the keyboard
+  - [ ] In titles and on whiteboards
 - [ ] Markdown editor: show markup rendered on lines without the cursor; edit tables in place
 - [x] Search filters: `tag:`, `notebook:`, `type:`, `iscompleted:`, `title:`, `body:`, `created:`, `updated:`, `any:`
 - [ ] The rest of Joplin's filters: `due:`, `resource:`, `sourceurl:`, `latitude:`…; saying in the app which there are

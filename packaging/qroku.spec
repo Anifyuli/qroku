@@ -36,6 +36,8 @@ Requires:       qt6-qtdeclarative
 Requires:       qt6-qtsvg
 Requires:       hicolor-icon-theme
 %endif
+# Spell checking: loaded while running, if it is there
+Recommends:     hunspell
 
 %description
 Qroku Calmnote keeps your notes in notebooks on your own device: Markdown or

@@ -10,9 +10,11 @@
 #include <QPalette>
 #include <QQuickTextDocument>
 #include <QRegularExpression>
+#include <QScopedValueRollback>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextLayout>
 #include <QTextList>
 #include <functional>
 #include <QSet>
@@ -686,7 +688,49 @@ bool RichText::autoformat(QTextDocument *doc, int position, int added)
 
 // ------------------------------------------------------------------ source colours
 
+Highlighter::Highlighter(QTextDocument *doc, Spelling *spelling, bool source) : QSyntaxHighlighter(static_cast<QObject *>(doc)), m_spelling(spelling), m_source(source)
+{
+    // Before the base class hears of it and colours the block.
+    connect(doc, &QTextDocument::contentsChange, this, [this](int at, int, int added) { m_typed = added < 30 ? at + added : -1; });
+    setDocument(doc);
+    QMetaObject::invokeMethod(this, "_q_delayedRehighlight"); // now, and not as a change out of the blue later
+}
+
+void Highlighter::cursorAt(int position)
+{
+    if (m_typed < 0 || position == m_typed) return;
+    const QTextBlock b = document()->findBlock(qMin(m_typed, document()->characterCount() - 1));
+    m_typed = -1;
+    rehighlightBlock(b);
+}
+
 void Highlighter::highlightBlock(const QString &text)
+{
+    QString rest = text;
+    if (m_source) colour(text, rest);
+    if (!m_spelling->on() || rest.trimmed().isEmpty()) return;
+    const QTextBlock block = currentBlock();
+    if (m_source) {
+        static const Re other("<[^<>]+>|:[\\w+-]+:|\\$[^$]+\\$|\\[[\\^!][^\\]]*\\]|^ {0,3}\\[[^\\]]+\\]:.*"); // HTML, emoji, maths, footnotes and callouts, and the addresses of links
+        for (auto it = other.globalMatch(rest); it.hasNext();) { const auto m = it.next(); for (qsizetype i = m.capturedStart(); i < m.capturedEnd(); ++i) rest[i] = ' '; }
+    } else if (isCode(block) || isRaw(block)) return;
+    for (const auto &[from, length] : m_spelling->unknown(rest)) {
+        if (block.position() + from + length == m_typed) continue;
+        if (!m_source) {
+            QTextCursor c(block);
+            c.setPosition(block.position() + from + 1); // the format of the letter before
+            if (const auto f = c.charFormat(); f.fontFixedPitch() || f.isAnchor() || f.hasProperty(Raw)) continue;
+        }
+        for (int i = from; i < from + length; ++i) {
+            QTextCharFormat f = format(i);
+            f.setUnderlineStyle(QTextCharFormat::SpellCheckUnderline);
+            f.setUnderlineColor(wrong);
+            setFormat(i, 1, f);
+        }
+    }
+}
+
+void Highlighter::colour(const QString &text, QString &rest)
 {
     QTextCharFormat faint, codeFormat = mono();
     faint.setForeground(dim);
@@ -700,11 +744,13 @@ void Highlighter::highlightBlock(const QString &text)
     setCurrentBlockState(open);
     if (open) {
         const bool closes = mark && (mark > 0) == (open > 0) && qAbs(mark) >= qAbs(open) && f.captured(2).trimmed().isEmpty();
+        rest.clear();
         setFormat(0, int(text.size()), codeFormat);
         if (closes) { setCurrentBlockState(0); setFormat(0, int(text.size()), faint); }
         return;
     }
     if (mark && !(mark > 0 && f.captured(2).contains('`'))) {
+        rest.clear();
         setCurrentBlockState(mark);
         setFormat(0, int(text.size()), faint);
         return;
@@ -732,7 +778,7 @@ void Highlighter::highlightBlock(const QString &text)
         setFormat(0, int(l.capturedLength()), base);
     }
 
-    QString rest = text; // what is inside code or an address is no mark
+    // What is inside code or an address is no mark.
     static const Re codeSpan("(`+)(?!`).+?(?<!`)\\1(?!`)");
     for (auto it = codeSpan.globalMatch(text); it.hasNext();) {
         const auto m = it.next();
@@ -832,9 +878,68 @@ int Editor::anchor(QQuickTextDocument *doc, const QString &name) const { return 
 
 void Editor::highlight(QQuickTextDocument *doc, const QColor &accent, const QColor &dim, const QColor &code)
 {
-    if (!m_highlighter) m_highlighter = new Highlighter(doc->textDocument());
+    if (!m_highlighter) m_highlighter = new Highlighter(doc->textDocument(), &m_spelling, true);
     m_highlighter->accent = accent;
     m_highlighter->dim = dim;
     m_highlighter->code = code;
     m_highlighter->rehighlight();
+}
+
+QVariantList Editor::spellingLanguages() const
+{
+    QVariantList out;
+    for (const auto &l : Spelling::available()) out << QVariantMap{{"id", l.id}, {"name", l.name}};
+    return out;
+}
+void Editor::spell(QQuickTextDocument *source, QQuickTextDocument *rich, const QStringList &languages, const QStringList &words, const QColor &wrong)
+{
+    const bool was = m_spelling.on();
+    m_spelling.use(languages, words);
+    if (!was && !m_spelling.on()) return;
+    const QScopedValueRollback quiet(m_colouring, true);
+    if (!m_highlighter) m_highlighter = new Highlighter(source->textDocument(), &m_spelling, true);
+    if (m_spelling.on() && !m_richHighlighter) m_richHighlighter = new Highlighter(rich->textDocument(), &m_spelling, false);
+    else if (!m_spelling.on()) delete m_richHighlighter;
+    for (Highlighter *h : {m_highlighter.get(), m_richHighlighter.get()}) if (h) { h->wrong = wrong; h->rehighlight(); }
+}
+Highlighter *Editor::highlighter(QQuickTextDocument *doc) const
+{
+    for (Highlighter *h : {m_highlighter.get(), m_richHighlighter.get()}) if (h && h->document() == doc->textDocument()) return h;
+    return nullptr;
+}
+void Editor::cursorAt(QQuickTextDocument *doc, int position)
+{
+    if (!m_spelling.on()) return;
+    const QScopedValueRollback quiet(m_colouring, true);
+    if (Highlighter *h = highlighter(doc)) h->cursorAt(position);
+}
+QVariantMap Editor::misspelt(QQuickTextDocument *doc, int position)
+{
+    if (!m_spelling.on()) return {};
+    cursorAt(doc, -1); // the word that was being typed counts now
+    const QTextBlock b = doc->textDocument()->findBlock(position);
+    if (!b.isValid()) return {};
+    for (const auto &r : b.layout()->formats()) { // what is underlined, so that the two never differ
+        const int at = position - b.position();
+        if (r.format.underlineStyle() != QTextCharFormat::SpellCheckUnderline || at < r.start || at > r.start + r.length) continue;
+        int from = r.start, to = r.start + r.length;
+        for (bool more = true; more;) { // a word may have several formats
+            more = false;
+            for (const auto &o : b.layout()->formats()) {
+                if (o.format.underlineStyle() != QTextCharFormat::SpellCheckUnderline) continue;
+                if (o.start + o.length == from) { from = o.start; more = true; }
+                if (o.start == to) { to = o.start + o.length; more = true; }
+            }
+        }
+        const QString word = b.text().mid(from, to - from).replace(QChar(0x2019), '\'');
+        return {{"from", b.position() + from}, {"length", to - from}, {"word", word}, {"suggestions", m_spelling.suggest(word)}};
+    }
+    return {};
+}
+void Editor::replace(QQuickTextDocument *doc, int from, int length, const QString &text)
+{
+    QTextCursor c(doc->textDocument());
+    c.setPosition(from + length);
+    c.setPosition(from, QTextCursor::KeepAnchor);
+    c.insertText(text);
 }

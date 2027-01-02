@@ -527,6 +527,22 @@
         <translation>このデスクトップにはシステムトレイがありません。</translation>
     </message>
     <message>
+        <source>Check the spelling</source>
+        <translation>スペルチェック</translation>
+    </message>
+    <message>
+        <source>No dictionaries found. On Linux they come with Hunspell, in your system&apos;s packages.</source>
+        <translation>辞書が見つかりません。Linux では Hunspell 用の辞書をシステムのパッケージから入れられます。</translation>
+    </message>
+    <message>
+        <source>Choose the languages you write in.</source>
+        <translation>書くときに使う言語を選んでください。</translation>
+    </message>
+    <message>
+        <source>Languages…</source>
+        <translation>言語…</translation>
+    </message>
+    <message>
         <source>Whiteboards</source>
         <translation>ホワイトボード</translation>
     </message>
@@ -1477,6 +1493,34 @@
     <message>
         <source>Card colour</source>
         <translation>カードの色</translation>
+    </message>
+    <message>
+        <source>No suggestions</source>
+        <translation>候補なし</translation>
+    </message>
+    <message>
+        <source>Add “%1” to the dictionary</source>
+        <translation>「%1」を辞書に追加</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>切り取り</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼り付け</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>すべて選択</translation>
+    </message>
+    <message>
+        <source>Languages you write in</source>
+        <translation>書くときに使う言語</translation>
+    </message>
+    <message>
+        <source>A word is right if one of them knows it.</source>
+        <translation>どれか一つの辞書にあれば、正しい単語とみなします。</translation>
     </message>
     <message>
         <source>Background</source>

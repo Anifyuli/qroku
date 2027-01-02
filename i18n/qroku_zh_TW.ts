@@ -527,6 +527,22 @@
         <translation>此桌面找不到系統匣。</translation>
     </message>
     <message>
+        <source>Check the spelling</source>
+        <translation>拼字檢查</translation>
+    </message>
+    <message>
+        <source>No dictionaries found. On Linux they come with Hunspell, in your system&apos;s packages.</source>
+        <translation>找不到字典。在 Linux 上，字典隨 Hunspell 由系統套件提供。</translation>
+    </message>
+    <message>
+        <source>Choose the languages you write in.</source>
+        <translation>選擇您書寫所用的語言。</translation>
+    </message>
+    <message>
+        <source>Languages…</source>
+        <translation>語言…</translation>
+    </message>
+    <message>
         <source>Whiteboards</source>
         <translation>白板</translation>
     </message>
@@ -1477,6 +1493,34 @@
     <message>
         <source>Card colour</source>
         <translation>卡片顏色</translation>
+    </message>
+    <message>
+        <source>No suggestions</source>
+        <translation>沒有建議</translation>
+    </message>
+    <message>
+        <source>Add “%1” to the dictionary</source>
+        <translation>將「%1」加入字典</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>剪下</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼上</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全選</translation>
+    </message>
+    <message>
+        <source>Languages you write in</source>
+        <translation>您書寫所用的語言</translation>
+    </message>
+    <message>
+        <source>A word is right if one of them knows it.</source>
+        <translation>只要其中一種語言有這個詞，就視為正確。</translation>
     </message>
     <message>
         <source>Background</source>

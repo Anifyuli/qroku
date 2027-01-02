@@ -6,7 +6,7 @@
 # Round 24 only when asked for: it needs Chrome and node, or Firefox, and EXTENSION=<Joplin's web clipper, unpacked; for Firefox the .xpi> PAGES="<button>|<address> …".
 set -u
 R=$(cd "$(dirname "$0")" && pwd); P=$(cd "$R/../.." && pwd); B=$P/build/robot; T=$B/tree
-rounds=("$@"); [ $# = 0 ] && rounds=(1 6 7 10 11 12 14 15 16 20 21 23 25 26)
+rounds=("$@"); [ $# = 0 ] && rounds=(1 6 7 10 11 12 14 15 16 20 21 23 25 26 27)
 mkdir -p "$T"
 rsync -a --delete --exclude /build --exclude /out --exclude .git --exclude /src/main.cpp --exclude /CMakeLists.txt "$P/" "$T/"
 { sed 's/REQUIRED COMPONENTS Quick QuickControls2/REQUIRED COMPONENTS Test Quick QuickControls2/; s/target_link_libraries(qroku PRIVATE Qt6::Widgets/target_link_libraries(qroku PRIVATE Qt6::Test Qt6::Widgets/' "$P/CMakeLists.txt"; cat "$R/device.cmake"; } > "$B/new.txt"
@@ -18,7 +18,7 @@ play() { # play <round>
     local i=$1 D=$B/$1 run; run=$(mktemp -d)
     rm -rf "$D"; mkdir -p "$D/data" "$D/shared"; echo "XDG_DOCUMENTS_DIR=\"$D\"" > "$D/data/user-dirs.dirs"
     export PHASE=$i OUT=$D SHARED=$D/shared SRC=$R/in PICS=$R/files MD=$R/rich.md JEX=$P/tests/joplin.jex TOOL=$T/build/device HERE=$R \
-        LC_ALL=C.UTF-8 XDG_DATA_HOME=$D/data XDG_CONFIG_HOME=$D/data XDG_RUNTIME_DIR=$run QT_FORCE_STDERR_LOGGING=1
+        LC_ALL=C.UTF-8 DICPATH="$P/tests/dict" XDG_DATA_HOME=$D/data XDG_CONFIG_HOME=$D/data XDG_RUNTIME_DIR=$run QT_FORCE_STDERR_LOGGING=1
     case $i in
     1) # three days with the same notes
         for PHASE in 1 2 3; do QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 60 "$T/build/qroku"; done ;;

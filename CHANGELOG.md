@@ -4,6 +4,7 @@
 
 ### New
 - Synchronising with Dropbox, in the folder that Joplin uses too
+- Spell checking while you write, in several languages at once, with suggestions and your own words on a right click
 
 ## 0.3.0 · 2 January 2027
 
