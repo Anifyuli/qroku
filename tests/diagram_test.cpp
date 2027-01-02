@@ -40,6 +40,13 @@ int main(int argc, char *argv[])
     t.restart();
     Diagram::draw(sources);
     assert(t.elapsed() < 50); // remembered
+
+    // Arrows without spaces, of any length; and what cannot be read stays as it is written, rather than lose a part.
+    const QStringList right{"graph TD\nA-->B", "graph TD\nA-.->|yes|B[Two]", "graph TD;A--yes-->B;B ----> C;", "graph TD\nus-east:::big-->eu-west --o C", "graph TD\nあ-->い"},
+                      wrong{"graph TD\nA ~~what~~ B", "classDiagram\nA<|--B"};
+    Diagram::draw(right + wrong);
+    for (const QString &d : right) assert(!Diagram::file(d, Qt::black, Qt::white, 1).url.isEmpty());
+    for (const QString &d : wrong) assert(Diagram::drawn(d) && Diagram::file(d, Qt::black, Qt::white, 1).url.isEmpty());
     // The sources in a note, each for itself.
     assert(Markdown::diagrams("a\n```mermaid\ngraph LR\n  A-->B\n```\n```mermaid\npie\n```\n> ~~~ Mermaid\n> x\n>\n> y\n> ~~~\n````\n```mermaid\nno\n```\n````\n```js\nno\n```") == (QStringList{"graph LR\n  A-->B", "pie", "x\n\ny"}));
     puts("ok");

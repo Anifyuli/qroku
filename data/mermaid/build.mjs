@@ -16,11 +16,27 @@ const qt = {
             put('/\\p{Emoji_Presentation}|\\p{Extended_Pictographic}/u', '/[\\u2600-\\u27bf\\u2b00-\\u2bff]|[\\ud83c-\\ud83e][\\udc00-\\udfff]/')
             put('\\p{L}', letters)
             put('/(?<!\\*)\\*([^\\s*](?:[^*]*[^\\s*])?)\\*(?!\\*)/g, "<i>$1</i>"', '/(^|[^*])\\*([^\\s*](?:[^*]*[^\\s*])?)\\*(?!\\*)/g, "$1<i>$2</i>"')
+            // A-->B: the arrow is no part of the name. Names may have any letters, arrows any length, and ends with o and x.
+            const word = '[\\w' + letters + ']'
+            put('[\\w-]+', word + '+(?:-' + word + '+)*')
+            put('[\\w][\\w-]*', word + '+(?:-' + word + '+)*')
+            put('/^(<)?(-->|-.->|==>|---|-\\.-|===)', '/^([<ox])?(--+(?:[->]|[ox](?=\\s))|-\\.+-(?:>|[ox](?=\\s))?|==+(?:[=>]|[ox](?=\\s)))')
+            put('/^(<)?(--|-\\.|==)\\s+(.+?)\\s+(-->|---|\\.\\->|-\\.\\-|==>|===)/', '/^([<ox])?(--|-\\.|==)\\s*([^\\s>=.-].*?)\\s*(--+(?:[->]|[ox](?=\\s))|\\.+->?|==+(?:[=>]|[ox](?=\\s)))/')
+            put('if (op === "-.->") return "dotted"', 'if (op[1] === ".") return "dotted"')
+            put('if (op === "==>") return "thick"', 'if (op[0] === "=") return "thick"')
+            put('if (!textMatch) break', 'if (!textMatch) throw Error("cannot read: " + remaining)') // no diagram is better than a wrong one
             return { contents: s, loader: 'js' }
         })
     },
 }
 await build({
-    stdin: { contents: "import { renderMermaidSVG } from 'beautiful-mermaid'; window.mermaid = s => renderMermaidSVG(s, { bg: '#ffffff', fg: '#000000' })", resolveDir: '.' },
+    stdin: { resolveDir: '.', contents: String.raw`
+        import { renderMermaidSVG } from 'beautiful-mermaid'
+        window.mermaid = s => {
+            if (/^\s*(graph|flowchart)\b/m.test(s)) s = s.replace(/("[^"\n]*"|[#&]#?\w+;)|;/g, (all, keep) => keep || '\n')
+            const svg = renderMermaidSVG(s, { bg: '#ffffff', fg: '#000000' })
+            if (!svg.includes('<text')) throw Error('nothing in it')
+            return svg
+        }` },
     bundle: true, minify: true, format: 'iife', target: 'es2016', outfile: 'mermaid.js', alias: { entities: './entities.js' }, plugins: [qt],
 })

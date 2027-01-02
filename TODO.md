@@ -127,6 +127,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [x] Links between notes, and backlinks
 - [ ] Formulas set properly (now one line of text: Greek, fractions, roots, raised and lowered parts)
 - [x] Mermaid diagrams in the preview, PDF and HTML: flowcharts, sequences, states, classes, entities, bar and line charts, with beautiful-mermaid in Qt's own JavaScript engine (`data/mermaid`)
+- [ ] Class and entity diagrams whose relations have no spaces around them, as in `A<|--B` (shown as their source)
   - [ ] The other kinds (pie, gantt, mindmap, timeline, git…) stay as their source
 - [ ] Other diagrams: PlantUML, Graphviz, Vega-Lite (now shown as their source)
 - [x] Whiteboards, can be switched off: pen, highlighter, eraser, shapes, text, sticky notes; stored as SVG attachments, so Joplin shows them
