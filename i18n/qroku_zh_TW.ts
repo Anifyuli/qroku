@@ -527,6 +527,14 @@
         <translation>此桌面找不到系統匣。</translation>
     </message>
     <message>
+        <source>Line numbers</source>
+        <translation>行號</translation>
+    </message>
+    <message>
+        <source>Beside the text, in Markdown.</source>
+        <translation>顯示在 Markdown 內文旁。</translation>
+    </message>
+    <message>
         <source>Check the spelling</source>
         <translation>拼字檢查</translation>
     </message>

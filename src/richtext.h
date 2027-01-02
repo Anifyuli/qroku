@@ -90,6 +90,9 @@ public:
     // Fills a read-only text with the finished note. colors: ink, dim, line, code, link. paper: what is behind it.
     Q_INVOKABLE void show(QQuickTextDocument *doc, const QString &markdown, qreal width, bool dark, const QVariantList &colors, const QVariantList &toggled, const QColor &paper = Qt::white);
     // Qt Quick draws no grounds behind paragraphs, so the page does: {y, height, color, bar} for code, quotes and callouts.
+    // The lines of the source that stand between these heights: {n, y, height} of each one's first row, however often it wraps.
+    Q_INVOKABLE QVariantList lines(QQuickTextDocument *doc, qreal top, qreal bottom) const;
+    Q_INVOKABLE int lineOf(QQuickTextDocument *doc, int position) const;
     Q_INVOKABLE QVariantList grounds(QQuickTextDocument *doc) const;
     Q_INVOKABLE int anchor(QQuickTextDocument *doc, const QString &name) const;
 

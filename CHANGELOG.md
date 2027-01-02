@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Line numbers beside Markdown, if you switch them on. Settings → Editor → Line numbers
+
 ## 0.4.0 · 2 January 2027
 
 ### New

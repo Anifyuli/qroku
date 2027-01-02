@@ -66,16 +66,16 @@ static void phase2(){ // the next day
  click("Trash"); JS("notes.length===0");
  click("All notes"); click("First"); js("body.cursorPosition=body.length;body.forceActiveFocus()"); type("?"); done(); W->close(); // no tray here: quits, saving first
 }
+static const auto timed=[](const char*n,int limit,auto f){QElapsedTimer t;t.start();f();QCoreApplication::processEvents();fprintf(stderr,"%s: %lld ms\n",n,t.elapsed());check(t.elapsed()<limit,n,__LINE__);};
 static void phase3(){ JS("store.note(notes.find(n=>n.title==='First').id).body.endsWith(' LAST!?')"); 
  js("openNote(notes.find(n=>n.title==='First').id)"); QString big; for(int i=0;i<4000;++i)big+=QString("## Part %1\n\nSome **bold** text with `code` and a [link](https://e.org/%1).\n\n- a\n- b\n\n").arg(i);
- auto time=[](const char*n,int limit,auto f){QElapsedTimer t;t.start();f();QCoreApplication::processEvents();fprintf(stderr,"%s: %lld ms\n",n,t.elapsed());check(t.elapsed()<limit,n,__LINE__);};
- time("400 KB into the editor",4000,[&]{W->setProperty("x",0);js("body").value<QObject*>()->setProperty("text",big);});
- time("a letter in 400 KB",300,[&]{js("body.insert(1000,'x')");});
- time("saving 400 KB",500,[&]{js("flush()");});
- time("400 KB as rich text",8000,[&]{js("setMode('rich')");});
- time("a letter in rich 400 KB",500,[&]{js("rich.insert(1000,'x')");});
- time("saving rich 400 KB",3000,[&]{js("flush()");});
- js("setMode('edit')"); time("400 KB preview",8000,[&]{js("setMode('view')");}); js("setMode('edit')"); done(); js("quit()"); }
+ timed("400 KB into the editor",4000,[&]{W->setProperty("x",0);js("body").value<QObject*>()->setProperty("text",big);});
+ timed("a letter in 400 KB",300,[&]{js("body.insert(1000,'x')");});
+ timed("saving 400 KB",500,[&]{js("flush()");});
+ timed("400 KB as rich text",8000,[&]{js("setMode('rich')");});
+ timed("a letter in rich 400 KB",500,[&]{js("rich.insert(1000,'x')");});
+ timed("saving rich 400 KB",3000,[&]{js("flush()");});
+ js("setMode('edit')"); timed("400 KB preview",8000,[&]{js("setMode('view')");}); js("setMode('edit')"); done(); js("quit()"); }
 static void phase6(){ // the desktop's own save dialog
  js("openSettings();create(false)"); type("K"); QTest::qWait(900); js("openSettings()"); QTest::qWait(300); js("page.contentY=Math.max(0,Math.min(page.contentHeight-page.height,exportFormat.mapToItem(page.contentItem,0,0).y-300))"); QTest::qWait(200); js("exportFormat.currentIndex=4"); click("Export…"); QDialog *d=nullptr; for(int i=0;i<60&&!d;++i){QTest::qWait(50);for(auto*w:QApplication::topLevelWidgets())if(auto*q=qobject_cast<QDialog*>(w);q&&q->isVisible())d=q;}
  CHECK(d); if(d){QTest::qWait(700);d->grab().save(env("OUT")+"/6-kde.png");QString name;for(auto*l:d->findChildren<QLineEdit*>())if(l->text().contains("jex"))name=l->text();fprintf(stderr,"%s, name: %s\n",d->metaObject()->className(),qPrintable(name));CHECK(name.startsWith("qroku-2"));
@@ -269,3 +269,17 @@ static void phase29(){ // the settings for text in pictures, and a picture that 
  js("(()=>{const f=store.newFolder('Home','');const id=store.newNote(f,false);const r=store.addPicture('file://"+env("OUT")+"/p.png');store.saveNote(id,'Poster','![](:/'+r+')')})()");
  QTest::qWait(5000); UNTIL("store.notes('all','festival','title').length===1"); UNTIL("store.unread===0"); shot("29-done"); JS("store.notes('all','garden','title').length===0");
  js("pictureSet.read=false"); JS("reading.length===0"); done(); js("quit()"); }
+
+static void phase30(){ // line numbers beside Markdown
+ js("store.newFolder('Home',''); create(false); titleField.text='Numbers'; body.forceActiveFocus(); setMode('edit')"); QTest::qWait(300); JS("!numbers.visible");
+ js("body.text='# One\\n\\n'+'words that wrap '.repeat(40)+'\\nfour\\n```js\\nlet six = 6\\n```\\n'; body.cursorPosition=0; look.lineNumbers=true"); QTest::qWait(300);
+ JS("numbers.visible && numbers.lines.length===8 && numbers.lines.every((l,i)=>l.n===i+1) && numbers.current===1");
+ JS("numbers.lines.every(l=>Math.abs(body.topPadding+l.y-body.positionToRectangle(body.text.split('\\n').slice(0,l.n-1).join('\\n').length+(l.n>1?1:0)).y)<2)");
+ JS("numbers.lines[3].y-numbers.lines[2].y > 1.5*numbers.lines[2].height"); shot("30-edit");
+ js("body.cursorPosition=body.text.indexOf('four')+4"); key(Qt::Key_Return); type("x"); QTest::qWait(150); JS("numbers.lines.length===9 && numbers.current===5"); js("body.undo()");
+ js("setMode('split')"); QTest::qWait(300); shot("30-split"); js("look.editorWidth=560"); js("setMode('edit')"); W->resize(1600,760); QTest::qWait(400); JS("body.leftPadding===win.margin(body.width)"); shot("30-narrowtext"); js("look.editorWidth=0"); W->resize(1180,760); QTest::qWait(200);
+ js("setMode('view')"); QTest::qWait(200); js("setMode('edit')"); js("body.text='A line of some words, and then a few more of them.\\n'.repeat(8000)"); QTest::qWait(1500);
+ js("body.cursorPosition=body.length"); QTest::qWait(500); JS("numbers.current===8001 && numbers.lines.length<80 && numbers.lines[numbers.lines.length-1].n===8001 && body.leftPadding>=numbers.width"); shot("30-end");
+ timed("a letter in 400 KB with line numbers",300,[&]{js("body.insert(1000,'x')");});
+ timed("scrolling 400 KB with line numbers",50,[&]{js("editor.contentY-=40; numbers.tell()");});
+ js("look.lineNumbers=false"); QTest::qWait(100); JS("!numbers.visible && body.leftPadding===win.margin(body.width)"); js("openSettings()"); QTest::qWait(300); js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-1700)"); QTest::qWait(300); shot("30-settings"); done(); js("quit()"); }

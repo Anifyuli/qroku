@@ -150,7 +150,7 @@ Plugins, AI chat, sharing and publishing. To be looked at again after stage 6.
 
 ## Editor, after 0.4.0
 Both off until switched on, for Markdown on the desktop.
-- [ ] Line numbers: first. One for each paragraph, at its first line when it wraps; only those in sight are drawn
+- [x] Line numbers. One for each paragraph, at its first line when it wraps; only those in sight are drawn
 - [ ] Vi keys: normal, insert and visual mode, with the mode in sight; `h j k l w b e 0 $ gg G` with counts; `d c y p x`, `dd`, `yy`, `ciw`, `u`, Ctrl+R, `.`; `/`, `n`, `N`. Settle first who gets keys such as Ctrl+E
 - [ ] Vi keys, later, if somebody needs them: macros, registers, `:` commands
 

@@ -880,6 +880,21 @@ Diagram::Picture Editor::diagram(const QString &source, const QColor &ink, const
     shown.last() = before;
     return Diagram::file(before, ink, paper, 2);
 }
+int Editor::lineOf(QQuickTextDocument *doc, int position) const { return doc->textDocument()->findBlock(position).blockNumber() + 1; }
+
+QVariantList Editor::lines(QQuickTextDocument *doc, qreal top, qreal bottom) const
+{
+    QVariantList out;
+    const auto *d = doc->textDocument();
+    const auto *layout = d->documentLayout();
+    for (auto b = d->findBlock(qMax(0, layout->hitTest({0, qMax(0., top)}, Qt::FuzzyHit))); b.isValid(); b = b.next()) {
+        const QRectF r = layout->blockBoundingRect(b);
+        if (r.top() > bottom) break;
+        out << QVariantMap{{"n", b.blockNumber() + 1}, {"y", r.top()}, {"height", b.layout()->lineCount() ? b.layout()->lineAt(0).height() : r.height()}};
+    }
+    return out;
+}
+
 QVariantList Editor::grounds(QQuickTextDocument *quick) const
 {
     const QTextDocument *doc = quick->textDocument();

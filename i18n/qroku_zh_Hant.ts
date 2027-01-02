@@ -659,6 +659,14 @@
         <translation>Markdown 使用等寬字型</translation>
     </message>
     <message>
+        <source>Line numbers</source>
+        <translation>行號</translation>
+    </message>
+    <message>
+        <source>Beside the text, in Markdown.</source>
+        <translation>顯示在 Markdown 內文旁。</translation>
+    </message>
+    <message>
         <source>Close brackets and quotation marks</source>
         <translation>自動補全括號和引號</translation>
     </message>

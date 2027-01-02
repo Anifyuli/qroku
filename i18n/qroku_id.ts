@@ -603,6 +603,14 @@
         <translation>Alarm tidak bisa muncul: izinkan notifikasi Qroku di setelan sistem</translation>
     </message>
     <message>
+        <source>Line numbers</source>
+        <translation>Nomor baris</translation>
+    </message>
+    <message>
+        <source>Beside the text, in Markdown.</source>
+        <translation>Di samping teks, dalam Markdown.</translation>
+    </message>
+    <message>
         <source>Check the spelling</source>
         <translation>Periksa ejaan</translation>
     </message>

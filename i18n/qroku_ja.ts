@@ -527,6 +527,14 @@
         <translation>このデスクトップにはシステムトレイがありません。</translation>
     </message>
     <message>
+        <source>Line numbers</source>
+        <translation>行番号</translation>
+    </message>
+    <message>
+        <source>Beside the text, in Markdown.</source>
+        <translation>Markdown の本文の横に表示します。</translation>
+    </message>
+    <message>
         <source>Check the spelling</source>
         <translation>スペルチェック</translation>
     </message>

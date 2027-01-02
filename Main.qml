@@ -777,6 +777,7 @@ ApplicationWindow {
         property bool whiteboards: true
         property int editorSize: 16
         property bool editorMono: false // Markdown in a monospace font
+        property bool lineNumbers: false // beside Markdown
         property int editorWidth: 0 // the text's greatest width, 0 for all there is
         property bool autoPair: true
         property bool spelling: true
@@ -1720,6 +1721,12 @@ ApplicationWindow {
                                     Switch { checked: look.editorMono; onToggled: look.editorMono = checked }
                                 }
                                 SettingRow {
+                                    visible: !win.phone
+                                    title: qsTr("Line numbers")
+                                    subtitle: qsTr("Beside the text, in Markdown.")
+                                    Switch { checked: look.lineNumbers; onToggled: look.lineNumbers = checked; Accessible.name: qsTr("Line numbers") }
+                                }
+                                SettingRow {
                                     title: qsTr("Close brackets and quotation marks")
                                     subtitle: qsTr("Typing one adds its other half. In Markdown.")
                                     Switch { checked: look.autoPair; onToggled: look.autoPair = checked }
@@ -2540,9 +2547,41 @@ ApplicationWindow {
                             wrapMode: TextEdit.Wrap
                             textFormat: TextEdit.PlainText
                             font.pixelSize: win.sp(look.editorSize)
-                            leftPadding: win.margin(width); rightPadding: leftPadding; topPadding: 8; bottomPadding: 24
+                            leftPadding: Math.max(rightPadding, numbers.visible ? numbers.width : 0); rightPadding: win.margin(width); topPadding: 8; bottomPadding: 24
                             background: Item {}
                             Accessible.name: qsTr("Note text, in Markdown")
+                            Item { // one number for each line of the source, and only for those in sight
+                                id: numbers
+                                property var lines: []
+                                property int current: 1
+                                readonly property var sight: [visible, editor.contentY, editor.height, parent.contentHeight, parent.width, parent.lineCount, parent.font]
+                                onSightChanged: Qt.callLater(tell)
+                                function tell() {
+                                    if (!visible) return
+                                    lines = richText.lines(body.textDocument, editor.contentY - body.topPadding, editor.contentY + editor.height)
+                                    current = richText.lineOf(body.textDocument, body.cursorPosition)
+                                }
+                                Connections { target: body; enabled: numbers.visible; function onTextChanged() { Qt.callLater(numbers.tell) } function onCursorPositionChanged() { Qt.callLater(numbers.tell) } }
+                                visible: look.lineNumbers && !win.phone
+                                width: 28 + digit.advanceWidth * Math.max(2, String(digit.count).length)
+                                x: parent.leftPadding - width
+                                TextMetrics { id: digit; readonly property int count: numbers.visible ? richText.lineOf(body.textDocument, body.length) : 1; font: body.font; text: "0" }
+                                Repeater {
+                                    model: numbers.lines.length // a number: scrolling keeps the labels and only tells them new lines
+                                    Label {
+                                        required property int index
+                                        readonly property var line: numbers.lines[index] ?? { n: 0, y: 0, height: 0 }
+                                        width: numbers.width - 12; height: line.height
+                                        y: body.topPadding + line.y
+                                        horizontalAlignment: Text.AlignRight
+                                        verticalAlignment: Text.AlignVCenter
+                                        font.family: body.font.family; font.pixelSize: body.font.pixelSize * 0.85
+                                        text: line.n
+                                        color: line.n === numbers.current ? win.m3.primary : win.alpha(win.m3.surfaceVariantInk, 0.7)
+                                        Accessible.ignored: true
+                                    }
+                                }
+                            }
                             ContextMenu.menu: win.phone ? null : textMenu
                             ContextMenu.onRequested: (at) => textMenu.ready(this, at)
                             onCursorPositionChanged: if (!win.loading) richText.cursorAt(textDocument, cursorPosition)
