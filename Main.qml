@@ -3114,6 +3114,7 @@ ApplicationWindow {
     // The whiteboard, over the whole window.
     Popup {
         id: boardView
+        onOpened: Qt.inputMethod.hide() // a phone's keyboard, called up by the note below
         property string boardId // "": not saved yet
         function show(id, url) {
             boardId = id

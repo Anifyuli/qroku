@@ -156,7 +156,9 @@ int main(int argc, char *argv[])
         Clipper c(store, dir.path() + "/clipper.json");
         c.setOn(true);
         base = "http://127.0.0.1:" + QString::number(c.port()) + '/';
+#ifndef Q_OS_WIN // there the user's own folder keeps others out
         assert(QFile::permissions(dir.path() + "/clipper.json").testAnyFlags(QFile::ReadOther | QFile::ReadGroup) == false);
+#endif
         assert(ask("GET", "tags?token=" + token).json()["items"].toArray().size() == 2);
         c.forget();
         assert(ask("GET", "tags?token=" + token).status == 403 && ask("GET", "tags?token=").status == 403);
