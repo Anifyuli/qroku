@@ -7,6 +7,8 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QPainter>
 #include <QTemporaryDir>
@@ -18,7 +20,7 @@ static QByteArray picture(const QStringList &lines, QColor ink, QColor paper)
     QImage i(900, 300, QImage::Format_ARGB32);
     i.fill(paper);
     QPainter p(&i);
-    QFont f("sans-serif");
+    QFont f("Roboto");
     f.setPixelSize(40);
     p.setFont(f);
     p.setPen(ink);
@@ -37,6 +39,8 @@ struct Db : Joplin::Connection {
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    setvbuf(stdout, nullptr, _IONBF, 0); // or a failed assert swallows it
+    assert(QFontDatabase::addApplicationFont(QFileInfo(__FILE__).path() + "/../data/fonts/Roboto.ttf") >= 0); // Qt on Windows has none without a screen
     QString english;
     QElapsedTimer t;
     t.start();
@@ -63,10 +67,11 @@ int main(int argc, char *argv[])
     s.readPictures({english});
     loop.exec();
     printf("3 pictures: %lld ms\n", t.elapsed());
+    Db db(dir.filePath("t.sqlite"));
+    printf("read: %s\n", qPrintable(db.get("SELECT group_concat(json_extract(extra, '$.ocr_text') || json_extract(extra, '$.ocr_error'), ' / ') FROM resources")));
     const auto found = [&](const QString &what) { QStringList out; for (const auto &n : s.notes("all", what, "title")) out << n.toMap()["title"].toString(); return out.join(' '); };
     assert(found("invoice") == "a" && found("\"until monday\"") == "a" && found("festival") == "b" && found("-festival") == "a c" && found("body:festival").isEmpty());
 
-    Db db(dir.filePath("t.sqlite"));
     assert(db.get("SELECT group_concat(json_extract(extra, '$.ocr_status') || typeof(json_extract(extra, '$.ocr_status'))) FROM resources") == "2text,2text,2text");
     assert(db.get("SELECT json_extract(extra, '$.ocr_text') FROM resources WHERE id = '" + empty + "'").isEmpty());
     assert(Ocr::readAll(dir.filePath("t.sqlite"), dir.filePath("resources"), {english}) == 0); // once is enough

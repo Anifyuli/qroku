@@ -47,6 +47,7 @@ class Highlighter : public QSyntaxHighlighter {
 public:
     // source: whether the text is Markdown. Formatted text only has its spelling checked.
     Highlighter(QTextDocument *doc, Spelling *spelling, bool source);
+    ~Highlighter() override { setDocument(nullptr); } // the base class would do it when m_typed is gone, and the document tells of a change
     QColor accent, dim, code, wrong;
     void cursorAt(int position); // a word that is being typed is not wrong yet
 protected:
