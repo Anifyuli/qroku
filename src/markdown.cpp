@@ -36,8 +36,9 @@ QString Markdown::toggleCheckbox(const QString &body, int line)
 QString Markdown::firstLine(const QString &body)
 {
     static const QRegularExpression marks(R"(^\s*(?:#{1,6}\s+|>\s*|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)*)");
+    static const QRegularExpression links(R"(!?\[((?:\\.|[^\[\]\\])*)\]\([^()\s]*\))"); // and pictures: only what they are called
     for (const auto &line : QStringView(body).split(u'\n')) {
-        const QString t = line.toString().remove(marks).trimmed();
+        const QString t = line.toString().remove(marks).replace(links, "\\1").trimmed();
         if (!t.isEmpty()) return t.left(120);
     }
     return {};

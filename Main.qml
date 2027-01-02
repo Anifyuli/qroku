@@ -239,7 +239,7 @@ ApplicationWindow {
     Timer { id: syncTimer; interval: 5000; onTriggered: win.sync(false) } // a moment after the last change
     Timer { interval: 300000; repeat: true; running: syncSet.folder !== ""; onTriggered: win.sync(false) }
     function refreshNote() { if (open) note = store.note(note.id) }
-    function create(todo, title = "", text = "") {
+    function create(todo, title = "", text = "", board = false) {
         if (!leave()) return
         chosen = []
         settingsOpen = false
@@ -255,7 +255,7 @@ ApplicationWindow {
         freshId = id
         if (title || text) return
         if (look.mode === "view") setMode("edit")
-        titleField.forceActiveFocus()
+        if (board) openBoard(); else titleField.forceActiveFocus() // which calls up a phone's keyboard
     }
     // What another Android app shares becomes a new note.
     function receive() {
@@ -616,7 +616,7 @@ ApplicationWindow {
         if ((id && !b) || !flush()) return
         boardView.show(id ?? "", b ? b.url : "")
     }
-    function createBoard() { create(false); if (open) openBoard() }
+    function createBoard() { create(false, "", "", true) }
     // Attachments never change: an edited whiteboard is a new one in the old one's place, which any sync gets right.
     function saveBoard(old, svg) {
         const id = store.addBoard(svg, qsTr("Whiteboard"))
@@ -3114,7 +3114,8 @@ ApplicationWindow {
     // The whiteboard, over the whole window.
     Popup {
         id: boardView
-        onOpened: Qt.inputMethod.hide() // a phone's keyboard, called up by the note below
+        focus: true // or the keys go to the note below
+        onOpened: Qt.inputMethod.hide() // a phone's keyboard, if the note was being written
         property string boardId // "": not saved yet
         function show(id, url) {
             boardId = id
@@ -3144,6 +3145,7 @@ ApplicationWindow {
         contentItem: ColumnLayout {
             spacing: 0
             Keys.onEscapePressed: boardView.leave()
+            Keys.onBackPressed: boardView.leave() // Android's; a modal popup shuts out the window's own shortcut
             Keys.onDeletePressed: canvas.removeSelected()
             focus: true
             Shortcut { sequences: [StandardKey.Undo]; enabled: boardView.visible; onActivated: canvas.undo() }

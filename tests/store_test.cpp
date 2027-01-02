@@ -686,6 +686,7 @@ int main(int argc, char *argv[])
     assert(Markdown::toggleCheckbox(Markdown::toggleCheckbox(md, 5), 5) == md);
     assert(Markdown::toggleCheckbox(md, 0) == md && Markdown::toggleCheckbox(md, 99) == md);
     assert(Markdown::firstLine("\n\n## - [ ] Hello\nx") == "Hello");
+    assert(Markdown::firstLine("![Whiteboard](:/0123456789abcdef0123456789abcdef)") == "Whiteboard" && Markdown::firstLine("![](:/a)\nSee [this](https://e.org/a) [x]") == "See this [x]");
 
     QTemporaryDir dir;
     const QString path = dir.filePath("t.sqlite");

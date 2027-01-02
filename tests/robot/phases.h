@@ -214,7 +214,10 @@ static void phase24(){ // Joplin's web clipper, from a real Chrome
  for(int i=0;i<js("notes.length").toInt();++i){js(QString("openNote(notes[%1].id); setMode('view')").arg(i)); QTest::qWait(700); shot(qPrintable(QString("24-note%1").arg(i))); QFile f(env("OUT")+QString("/note%1.md").arg(i)); CHECK(f.open(QIODevice::WriteOnly)); f.write(js("body.text").toString().toUtf8());}
  done(); js("quit()"); }
 
+static void boardKeys(){ // the keys belong to the whiteboard, not to the note below it
+ js("win.createBoard()"); QTest::qWait(500); JS("boardView.visible && !titleField.activeFocus"); type("x"); key(Qt::Key_Delete); JS("titleField.text===''"); key(Qt::Key_Escape); QTest::qWait(400); JS("!boardView.visible"); }
 static void phase25(){ // an AI app, over qroku --mcp
+ boardKeys();
  auto rss=[]{QFile f("/proc/self/status");if(!f.open(QIODevice::ReadOnly))return 0;return QString::fromUtf8(f.readAll()).section("VmRSS:",1).simplified().section(' ',0,0).toInt();};
  js("store.newFolder('Diary','')"); js("create(false)"); type("Plan\nmine"); QTest::qWait(900); const QString id=js("note.id").toString(); CHECK(!id.isEmpty());
  js("openSettings()"); QTest::qWait(300); JS("aiSet.on && !aiSet.write"); js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-620)"); QTest::qWait(300); shot("25-setting"); const int before=rss();

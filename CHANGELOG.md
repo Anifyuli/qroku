@@ -11,7 +11,8 @@
 - The icon picker shows all icons at once; the subjects above it filter them
 - Importing long HTML files is many times faster, and links around headings or pictures stay whole
 - Tables in imported pages: headings, lists, quotes and `|` in a cell no longer break the table or what follows it. Rows that hold code become paragraphs
-- Android: a new whiteboard no longer opens with the keyboard over it
+- Keys pressed in a new whiteboard, such as Delete and Escape, no longer go to the note below. On Android its keyboard stays away, and Back leads to the note, not out of Qroku
+- A note without a title that begins with a picture or a link is listed by its name, not as `![Whiteboard](:/…)`
 - The preview of a note with pictures is laid out once instead of twice
 
 ## 0.2.1 · 1 January 2027
