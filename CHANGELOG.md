@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 · 2 January 2027
 
 ### New
 - Synchronising with Dropbox, in the folder that Joplin uses too

@@ -47,6 +47,16 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.0" date="2027-01-02">
+      <description>
+        <ul>
+          <li>Synchronising with Dropbox, in the folder that Joplin uses too</li>
+          <li>Spell checking while you write, in several languages at once</li>
+          <li>Mermaid diagrams in the preview, PDF and HTML</li>
+          <li>The search finds text in pictures, if switched on</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2027-01-02">
       <description>
         <ul>

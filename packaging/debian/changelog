@@ -1,3 +1,12 @@
+qroku (0.4.0-1) unstable; urgency=medium
+
+  * Synchronising with Dropbox, in the folder that Joplin uses too
+  * Spell checking while you write, in several languages at once
+  * Mermaid diagrams in the preview, PDF and HTML
+  * The search finds text in pictures, if switched on
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Sat, 02 Jan 2027 15:38:16 +0700
+
 qroku (0.3.0-1) unstable; urgency=medium
 
   * Web clipper: save web pages with Joplin's browser extension
