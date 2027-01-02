@@ -1827,6 +1827,14 @@
         <translation>使用 http:// 時,途中的任何人都能讀取密碼和筆記。在自己的網路之外請使用 https://。</translation>
     </message>
     <message>
+        <source>Show one row of tools</source>
+        <translation>只顯示一列工具</translation>
+    </message>
+    <message>
+        <source>Show all tools</source>
+        <translation>顯示所有工具</translation>
+    </message>
+    <message>
         <source>New notebook inside…</source>
         <translation>在其中新增筆記本…</translation>
     </message>

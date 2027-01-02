@@ -379,7 +379,7 @@ ApplicationWindow {
     Shortcut {
         sequences: ["Back"]
         enabled: Qt.platform.os === "android" && (boardView.visible || drawer.visible || win.settingsOpen || win.choosing || (win.narrow && win.open) || search.text !== "")
-        onActivated: boardView.visible ? boardView.leave() : drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : win.narrow && win.open ? win.leave() : win.choosing ? win.chosen = [] : search.clear()
+        onActivated: boardView.visible ? boardView.leave() : drawer.visible ? drawer.close() : win.settingsOpen ? win.settingsOpen = false : toolPull.opened && toolPull.visible ? toolPull.settle(false) : win.narrow && win.open ? win.leave() : win.choosing ? win.chosen = [] : search.clear()
     }
     // Closing goes to the tray, where there is one.
     onClosing: (close) => {
@@ -2748,21 +2748,60 @@ ApplicationWindow {
                         }
                     }
                 }
+                AbstractButton { // in a narrow window the formatting bar can be pulled up, to show all of its buttons
+                    id: toolPull
+                    property real pulled: 0 // 0: one row, 1: all of them
+                    property bool opened: false
+                    readonly property bool spread: win.narrow && (pulled > 0 || pullHandle.active || pullBar.active)
+                    readonly property real full: Math.min(tools.implicitHeight, Math.max(win.sp(120), parent.height * 0.45)) // leaves room for the text above a phone's keyboard
+                    function settle(open) { opened = open; settling.to = open ? 1 : 0; settling.restart() }
+                    component Pull: DragHandler {
+                        property real from: 0
+                        target: null
+                        xAxis.enabled: false
+                        onActiveChanged: {
+                            if (active) { settling.stop(); from = toolPull.pulled; return }
+                            const v = centroid.velocity.y
+                            toolPull.settle(Math.abs(v) > 300 ? v < 0 : toolPull.pulled > 0.5)
+                        }
+                        onActiveTranslationChanged: if (active) toolPull.pulled = Math.max(0, Math.min(1, from - activeTranslation.y / Math.max(win.sp(48), toolPull.full - toolBar.low)))
+                    }
+                    visible: win.narrow && win.mode !== "view"
+                    Layout.fillWidth: true
+                    implicitHeight: win.sp(24)
+                    focusPolicy: Qt.NoFocus // keeps the phone's keyboard up
+                    onClicked: settle(!opened)
+                    Accessible.name: opened ? qsTr("Show one row of tools") : qsTr("Show all tools")
+                    HoverHandler { cursorShape: Qt.SizeVerCursor }
+                    Pull { id: pullHandle }
+                    NumberAnimation { id: settling; target: toolPull; property: "pulled"; duration: 200; easing.type: Easing.OutCubic }
+                    contentItem: Item { Rectangle { anchors.centerIn: parent; width: win.sp(32); height: 4; radius: 2; color: toolPull.down || pullHandle.active ? win.m3.primary : win.m3.outline } }
+                }
                 Flickable { // formatting bar
+                    id: toolBar
+                    readonly property real low: win.sp(48) + (tools.implicitWidth > width || toolPull.spread ? 10 : 0) // the scroll bar goes below the buttons
+                    readonly property bool tall: toolPull.spread && tools.implicitHeight > toolPull.full
                     visible: win.mode !== "view"
                     Layout.fillWidth: true
-                    implicitHeight: win.sp(48) + (visibleArea.widthRatio < 1 ? 10 : 0) // the scroll bar goes below the buttons
-                    contentWidth: tools.width
+                    implicitHeight: toolPull.spread ? low + (toolPull.full - low) * toolPull.pulled : low
+                    contentWidth: toolPull.spread ? width : tools.width
+                    contentHeight: toolPull.spread ? tools.height : height
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    flickableDirection: Flickable.HorizontalFlick
-                    WheelHandler { orientation: Qt.Vertical; onWheel: (e) => parent.contentX = Math.max(0, Math.min(parent.contentWidth - parent.width, parent.contentX - e.angleDelta.y / 2)) }
-                    ScrollBar.horizontal: ThinBar {}
-                    Row {
+                    flickableDirection: toolPull.spread ? Flickable.VerticalFlick : Flickable.HorizontalFlick
+                    interactive: !toolPull.spread || (tall && toolPull.pulled === 1)
+                    Connections { target: toolPull; function onSpreadChanged() { toolBar.contentX = 0; toolBar.contentY = 0 } }
+                    Pull { id: pullBar; parent: toolBar; enabled: win.narrow && !(toolBar.tall && toolPull.opened) } // what is taller scrolls
+                    WheelHandler { enabled: !toolPull.spread; orientation: Qt.Vertical; onWheel: (e) => parent.contentX = Math.max(0, Math.min(parent.contentWidth - parent.width, parent.contentX - e.angleDelta.y / 2)) }
+                    ScrollBar.horizontal: ThinBar { visible: !toolPull.spread }
+                    ScrollBar.vertical: ThinBar { visible: toolBar.tall }
+                    Flow {
                         id: tools
-                        leftPadding: 8
+                        readonly property int columns: Math.max(1, Math.floor((toolBar.width - 24) / win.sp(48)))
+                        leftPadding: toolPull.spread ? Math.floor((toolBar.width - columns * win.sp(48)) / 2) : 8
+                        width: toolPull.spread ? leftPadding + columns * win.sp(48) + 1 : undefined // without a width: one row
                         component Tool: IconButton { focusPolicy: Qt.NoFocus } // keeps the phone's keyboard up
-                        component Split: Item { width: 9; height: win.sp(48); Rectangle { anchors.centerIn: parent; width: 1; height: win.sp(24); color: win.m3.outlineVariant } }
+                        component Split: Item { visible: !toolPull.spread; width: 9; height: win.sp(48); Rectangle { anchors.centerIn: parent; width: 1; height: win.sp(24); color: win.m3.outlineVariant } }
                         Tool { name: "undo"; tip: qsTr("Undo"); enabled: win.writer.canUndo; onClicked: win.writer.undo() }
                         Tool { name: "redo"; tip: qsTr("Redo"); enabled: win.writer.canRedo; onClicked: win.writer.redo() }
                         Tool { name: "add_photo_alternate"; tip: qsTr("Add a photo"); onClicked: win.phone ? photoMenu.popup(this, 0, -photoMenu.height) : win.pickPhoto()

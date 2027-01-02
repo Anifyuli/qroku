@@ -1827,6 +1827,14 @@
         <translation>http:// では、経路上の誰でもパスワードとノートを読めます。自分のネットワークの外では https:// を使ってください。</translation>
     </message>
     <message>
+        <source>Show one row of tools</source>
+        <translation>ツールを一行だけ表示</translation>
+    </message>
+    <message>
+        <source>Show all tools</source>
+        <translation>すべてのツールを表示</translation>
+    </message>
+    <message>
         <source>New notebook inside…</source>
         <translation>中に新しいノートブック…</translation>
     </message>

@@ -1175,6 +1175,14 @@
         <translation>Dengan http://, siapa pun di jalurnya bisa membaca kata sandi dan catatanmu. Pakai https:// di luar jaringanmu sendiri.</translation>
     </message>
     <message>
+        <source>Show one row of tools</source>
+        <translation>Tampilkan satu baris alat</translation>
+    </message>
+    <message>
+        <source>Show all tools</source>
+        <translation>Tampilkan semua alat</translation>
+    </message>
+    <message>
         <source>User name</source>
         <translation>Nama pengguna</translation>
     </message>

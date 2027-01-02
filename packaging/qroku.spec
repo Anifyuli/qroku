@@ -75,6 +75,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/qroku.desktop
 - Line numbers beside Markdown, if switched on
 - Vi keys for Markdown on the desktop, if switched on: registers, marks, macros, replacing and more
 - F1 shows all keyboard shortcuts
+- On a phone the formatting bar pulls up to show all of its buttons
 
 * Sat Jan 02 2027 Anifyuli - 0.4.0-1
 - Synchronising with Dropbox, in the folder that Joplin uses too

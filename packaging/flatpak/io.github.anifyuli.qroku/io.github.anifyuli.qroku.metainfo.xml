@@ -53,6 +53,7 @@
           <li>Line numbers beside Markdown, if switched on</li>
           <li>Vi keys for Markdown on the desktop, if switched on: registers, marks, macros, replacing and more</li>
           <li>F1 shows all keyboard shortcuts</li>
+          <li>On a phone the formatting bar pulls up to show all of its buttons</li>
         </ul>
       </description>
     </release>

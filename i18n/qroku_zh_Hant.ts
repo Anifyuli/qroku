@@ -1919,6 +1919,14 @@
         <translation>關閉</translation>
     </message>
     <message>
+        <source>Show one row of tools</source>
+        <translation>只顯示一列工具</translation>
+    </message>
+    <message>
+        <source>Show all tools</source>
+        <translation>顯示所有工具</translation>
+    </message>
+    <message>
         <source>Anywhere</source>
         <translation>任何位置</translation>
     </message>

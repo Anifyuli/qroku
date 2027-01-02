@@ -3,6 +3,7 @@ qroku (0.5.0-1) unstable; urgency=medium
   * Line numbers beside Markdown, if switched on
   * Vi keys for Markdown on the desktop, if switched on: registers, marks, macros, replacing and more
   * F1 shows all keyboard shortcuts
+  * On a phone the formatting bar pulls up to show all of its buttons
 
  -- Anifyuli <anifyuli@users.noreply.github.com>  Sat, 02 Jan 2027 17:29:38 +0700
 
