@@ -535,6 +535,14 @@
         <translation>Markdown の本文の横に表示します。</translation>
     </message>
     <message>
+        <source>Vi keys</source>
+        <translation>Vi のキー操作</translation>
+    </message>
+    <message>
+        <source>Normal, insert and visual mode, in Markdown. If you do not know Vi, leave it off.</source>
+        <translation>Markdown でノーマル、挿入、ビジュアルの各モードを使います。Vi を知らない場合はオフのままにしてください。</translation>
+    </message>
+    <message>
         <source>Check the spelling</source>
         <translation>スペルチェック</translation>
     </message>

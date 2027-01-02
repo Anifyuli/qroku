@@ -151,8 +151,8 @@ Plugins, AI chat, sharing and publishing. To be looked at again after stage 6.
 ## Editor, after 0.4.0
 Both off until switched on, for Markdown on the desktop.
 - [x] Line numbers. One for each paragraph, at its first line when it wraps; only those in sight are drawn
-- [ ] Vi keys: normal, insert and visual mode, with the mode in sight; `h j k l w b e 0 $ gg G` with counts; `d c y p x`, `dd`, `yy`, `ciw`, `u`, Ctrl+R, `.`; `/`, `n`, `N`. Settle first who gets keys such as Ctrl+E
-- [ ] Vi keys, later, if somebody needs them: macros, registers, `:` commands
+- [x] Vi keys: normal, insert, visual and line mode, with the mode in sight; counts, `d c y` with motions and text objects (`iw`, `i(`, `i"`), `p`, `r`, `J`, `.`, `u`, Ctrl+R, `f t ; ,`, `/ ? n N *`. Keys with Ctrl stay Qroku's, but for R, D, U and [
+- [ ] Vi keys, later, if somebody needs them: macros, registers, `:` commands, `>` and `<`, block mode, `.` after a visual change of several lines
 
 ## OCR
 - [x] Find notes by the text in their pictures: Tesseract on Linux, the own readers of Windows and macOS, in the background, off until switched on

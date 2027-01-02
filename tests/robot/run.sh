@@ -6,7 +6,7 @@
 # Round 24 only when asked for: it needs Chrome and node, or Firefox, and EXTENSION=<Joplin's web clipper, unpacked; for Firefox the .xpi> PAGES="<button>|<address> …".
 set -u
 R=$(cd "$(dirname "$0")" && pwd); P=$(cd "$R/../.." && pwd); B=$P/build/robot; T=$B/tree
-rounds=("$@"); [ $# = 0 ] && rounds=(1 6 7 10 11 12 14 15 16 20 21 23 25 26 27 28 29 30)
+rounds=("$@"); [ $# = 0 ] && rounds=(1 6 7 10 11 12 14 15 16 20 21 23 25 26 27 28 29 30 31)
 mkdir -p "$T"
 rsync -a --delete --exclude /build --exclude /out --exclude .git --exclude /src/main.cpp --exclude /CMakeLists.txt "$P/" "$T/"
 { sed 's/REQUIRED COMPONENTS Quick QuickControls2/REQUIRED COMPONENTS Test Quick QuickControls2/; s/target_link_libraries(qroku PRIVATE Qt6::Widgets/target_link_libraries(qroku PRIVATE Qt6::Test Qt6::Widgets/' "$P/CMakeLists.txt"; cat "$R/device.cmake"; } > "$B/new.txt"

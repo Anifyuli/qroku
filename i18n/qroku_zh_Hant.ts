@@ -667,6 +667,14 @@
         <translation>顯示在 Markdown 內文旁。</translation>
     </message>
     <message>
+        <source>Vi keys</source>
+        <translation>Vi 按鍵</translation>
+    </message>
+    <message>
+        <source>Normal, insert and visual mode, in Markdown. If you do not know Vi, leave it off.</source>
+        <translation>在 Markdown 中使用一般、插入和選取模式。不熟悉 Vi 的話，請保持關閉。</translation>
+    </message>
+    <message>
         <source>Close brackets and quotation marks</source>
         <translation>自動補全括號和引號</translation>
     </message>

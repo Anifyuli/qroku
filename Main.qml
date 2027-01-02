@@ -140,6 +140,7 @@ ApplicationWindow {
         titleField.cursorPosition = 0
         body.text = savedBody = n.body
         body.cursorPosition = Math.min(cursor, body.length)
+        vi.reset()
         loading = false
         dirty = false
         if (note.id !== n.id) folds = []
@@ -507,6 +508,26 @@ ApplicationWindow {
         rich.forceActiveFocus()
     }
     // Enter, Tab and the like in a list. what: enter, in, out or restart. False if there is no list.
+    // Vi's turn first. Of the keys with Ctrl it gets only R, D, U and [: all others stay what they are in Qroku.
+    readonly property bool viOn: look.viKeys && !phone
+    onViOnChanged: vi.reset()
+    function viKey(e) {
+        if (!viOn) return false
+        let k = ({[Qt.Key_Escape]: "\x1b", [Qt.Key_Return]: "\r", [Qt.Key_Enter]: "\r", [Qt.Key_Backspace]: "\b", [Qt.Key_Delete]: "x", [Qt.Key_Left]: "h", [Qt.Key_Right]: "l", [Qt.Key_Up]: "k", [Qt.Key_Down]: "j", [Qt.Key_Home]: "0", [Qt.Key_End]: "$"})[e.key] ?? e.text
+        const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier
+        if (ctrl && !alt) k = ({[Qt.Key_R]: "\x12", [Qt.Key_D]: "\x04", [Qt.Key_U]: "\x15", [Qt.Key_BracketLeft]: "\x1b"})[e.key] ?? "" // both: AltGr, for letters
+        else if (alt && !ctrl || e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) return false
+        if (!k || vi.mode === "insert" && k !== "\x1b") return false
+        let did = false
+        for (const c of k.split("")) { // an emoji is two
+            const at = body.selectionStart === body.cursorPosition ? body.selectionEnd : body.selectionStart
+            const r = vi.key(body.textDocument, at, body.cursorPosition, c, Math.floor(editor.height / numbers.row))
+            if (!r.handled) break
+            did = true
+            body.select(r.anchor, r.cursor)
+        }
+        return did
+    }
     function listKey(what) {
         if (mode === "rich") {
             const a = rich.selectionStart, b = rich.selectionEnd
@@ -778,6 +799,7 @@ ApplicationWindow {
         property int editorSize: 16
         property bool editorMono: false // Markdown in a monospace font
         property bool lineNumbers: false // beside Markdown
+        property bool viKeys: false // in Markdown
         property int editorWidth: 0 // the text's greatest width, 0 for all there is
         property bool autoPair: true
         property bool spelling: true
@@ -1727,6 +1749,12 @@ ApplicationWindow {
                                     Switch { checked: look.lineNumbers; onToggled: look.lineNumbers = checked; Accessible.name: qsTr("Line numbers") }
                                 }
                                 SettingRow {
+                                    visible: !win.phone
+                                    title: qsTr("Vi keys")
+                                    subtitle: qsTr("Normal, insert and visual mode, in Markdown. If you do not know Vi, leave it off.")
+                                    Switch { checked: look.viKeys; onToggled: look.viKeys = checked; Accessible.name: qsTr("Vi keys") }
+                                }
+                                SettingRow {
                                     title: qsTr("Close brackets and quotation marks")
                                     subtitle: qsTr("Typing one adds its other half. In Markdown.")
                                     Switch { checked: look.autoPair; onToggled: look.autoPair = checked }
@@ -2541,6 +2569,22 @@ ApplicationWindow {
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         ScrollBar.vertical: ThinBar {}
+                        Rectangle { // Vi's mode, and the command so far
+                            parent: editor
+                            z: 1
+                            anchors { right: parent.right; bottom: parent.bottom; rightMargin: 20; bottomMargin: 8 }
+                            visible: win.viOn
+                            width: viSays.width + 20; height: viSays.height + 8; radius: 8
+                            color: vi.mode === "normal" ? win.m3.surfaceContainerHighest : win.m3.primary
+                            Label {
+                                id: viSays
+                                anchors.centerIn: parent
+                                text: (vi.pending ? vi.pending + "   " : "") + vi.mode.toUpperCase()
+                                textFormat: Text.PlainText
+                                font.pixelSize: win.sp(12); font.weight: Font.Medium
+                                color: vi.mode === "normal" ? win.m3.surfaceInk : win.m3.primaryInk
+                            }
+                        }
                         TextArea.flickable: TextArea {
                             id: body
                             font.family: look.editorMono ? "monospace" : win.font.family
@@ -2548,8 +2592,22 @@ ApplicationWindow {
                             textFormat: TextEdit.PlainText
                             font.pixelSize: win.sp(look.editorSize)
                             leftPadding: Math.max(rightPadding, numbers.visible ? numbers.width : 0); rightPadding: win.margin(width); topPadding: 8; bottomPadding: 24
+                            onLeftPaddingChanged: Qt.callLater(() => { // Qt leaves the cursor where the text was
+                                const p = cursorPosition
+                                if (!length || selectedText) return
+                                cursorPosition = p ? p - 1 : 1
+                                cursorPosition = p
+                            })
                             background: Item {}
                             Accessible.name: qsTr("Note text, in Markdown")
+                            Rectangle { // Vi's cursor lies on a letter
+                                readonly property rect at: body.cursorRectangle
+                                readonly property rect next: body.positionToRectangle(Math.min(body.length, body.cursorPosition + 1))
+                                visible: win.viOn && vi.mode === "normal" && body.activeFocus
+                                x: at.x; y: at.y; height: at.height
+                                width: next.y === at.y && next.x > at.x ? next.x - at.x : digit.advanceWidth
+                                color: win.alpha(win.m3.primary, 0.35)
+                            }
                             Item { // one number for each line of the source, and only for those in sight
                                 id: numbers
                                 property var lines: []
@@ -2565,6 +2623,7 @@ ApplicationWindow {
                                 visible: look.lineNumbers && !win.phone
                                 width: 28 + digit.advanceWidth * Math.max(2, String(digit.count).length)
                                 x: parent.leftPadding - width
+                                readonly property real row: Math.max(8, body.cursorRectangle.height)
                                 TextMetrics { id: digit; readonly property int count: numbers.visible ? richText.lineOf(body.textDocument, body.length) : 1; font: body.font; text: "0" }
                                 Repeater {
                                     model: numbers.lines.length // a number: scrolling keeps the labels and only tells them new lines
@@ -2585,9 +2644,9 @@ ApplicationWindow {
                             ContextMenu.menu: win.phone ? null : textMenu
                             ContextMenu.onRequested: (at) => textMenu.ready(this, at)
                             onCursorPositionChanged: if (!win.loading) richText.cursorAt(textDocument, cursorPosition)
-                            Keys.onPressed: (e) => { if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto(); else if (win.pair(e)) e.accepted = true }
-                            Keys.onReturnPressed: (e) => e.accepted = !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
-                            Keys.onEnterPressed: (e) => e.accepted = !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
+                            Keys.onPressed: (e) => { if (win.viKey(e)) e.accepted = true; else if (e.matches(StandardKey.Paste)) e.accepted = win.pastePhoto(); else if (win.pair(e)) e.accepted = true }
+                            Keys.onReturnPressed: (e) => e.accepted = win.viKey(e) || !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
+                            Keys.onEnterPressed: (e) => e.accepted = win.viKey(e) || !(e.modifiers & Qt.ShiftModifier) && win.listKey("enter")
                             Keys.onTabPressed: (e) => e.accepted = win.listKey("in")
                             Keys.onBacktabPressed: (e) => e.accepted = win.listKey("out")
                             property string before: "" // colouring the text counts as a change, too

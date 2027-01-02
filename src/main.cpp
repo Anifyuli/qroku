@@ -2,6 +2,7 @@
 #include "clipper.h"
 #include "mcp.h"
 #include "richtext.h"
+#include "vi.h"
 #include "shell.h"
 #include "store.h"
 #include <QCryptographicHash>
@@ -168,12 +169,14 @@ int main(int argc, char *argv[])
 
     Store store(dir + "/qroku.sqlite");
     Editor editor(dir + "/resources");
+    Vi vi;
     Clipper clipper(store, dir + "/clipper.json");
     QQmlApplicationEngine engine;
     QObject::connect(&shell, &Shell::languageChanged, &engine, [&] { shell.translate(&engine); });
     engine.rootContext()->setContextProperty(QStringLiteral("shell"), &shell);
     engine.rootContext()->setContextProperty(QStringLiteral("store"), &store);
     engine.rootContext()->setContextProperty(QStringLiteral("richText"), &editor);
+    engine.rootContext()->setContextProperty(QStringLiteral("vi"), &vi);
     engine.rootContext()->setContextProperty(QStringLiteral("clipper"), &clipper);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
     engine.loadFromModule("Qroku", "Main");

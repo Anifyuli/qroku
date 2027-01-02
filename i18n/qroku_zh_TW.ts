@@ -535,6 +535,14 @@
         <translation>顯示在 Markdown 內文旁。</translation>
     </message>
     <message>
+        <source>Vi keys</source>
+        <translation>Vi 按鍵</translation>
+    </message>
+    <message>
+        <source>Normal, insert and visual mode, in Markdown. If you do not know Vi, leave it off.</source>
+        <translation>在 Markdown 中使用一般、插入和選取模式。不熟悉 Vi 的話，請保持關閉。</translation>
+    </message>
+    <message>
         <source>Check the spelling</source>
         <translation>拼字檢查</translation>
     </message>

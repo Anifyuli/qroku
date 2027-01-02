@@ -68,6 +68,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 
 - 🕰️ **History like `git diff`**: see what changed in a note, word by word, and bring an older version back
 - 🔗 **Links between notes**, both ways, attachments of any kind, tags, and Ctrl+P to go anywhere
+- ⌨️ **For those at home in code editors**: line numbers and Vi keys for Markdown, on the desktop. Both off until you switch them on. New
 - 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
 - 🖼️ **Finds text in pictures**: photos, screenshots and whiteboards, [read on your device](#text-in-pictures). Off until you switch it on. New
 - 💾 **Offline first**: all notes are on your device, no account needed

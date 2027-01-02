@@ -7,7 +7,6 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
-#include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QPainter>
@@ -40,7 +39,7 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     setvbuf(stdout, nullptr, _IONBF, 0); // or a failed assert swallows it
-    assert(QFontDatabase::addApplicationFont(QFileInfo(__FILE__).path() + "/../data/fonts/Roboto.ttf") >= 0); // Qt on Windows has none without a screen
+    assert(QFontDatabase::addApplicationFont(TEST_DATA "/../data/fonts/Roboto.ttf") >= 0); // Qt on Windows has none without a screen
     QString english;
     QElapsedTimer t;
     t.start();

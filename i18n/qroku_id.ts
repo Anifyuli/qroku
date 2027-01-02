@@ -611,6 +611,14 @@
         <translation>Di samping teks, dalam Markdown.</translation>
     </message>
     <message>
+        <source>Vi keys</source>
+        <translation>Tombol Vi</translation>
+    </message>
+    <message>
+        <source>Normal, insert and visual mode, in Markdown. If you do not know Vi, leave it off.</source>
+        <translation>Mode normal, insert, dan visual, dalam Markdown. Kalau belum kenal Vi, biarkan mati.</translation>
+    </message>
+    <message>
         <source>Check the spelling</source>
         <translation>Periksa ejaan</translation>
     </message>
