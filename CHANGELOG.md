@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 · 2 January 2027
 
 ### New
 - AI apps such as Claude, Cursor and VS Code can search and read the notes, over MCP. Writing has to be allowed first. Settings → AI apps switches it off entirely
@@ -10,6 +10,8 @@
 ### Fixed
 - The icon picker shows all icons at once; the subjects above it filter them
 - Importing long HTML files is many times faster, and links around headings or pictures stay whole
+- Tables in imported pages: headings, lists, quotes and `|` in a cell no longer break the table or what follows it. Rows that hold code become paragraphs
+- The preview of a note with pictures is laid out once instead of twice
 
 ## 0.2.1 · 1 January 2027
 

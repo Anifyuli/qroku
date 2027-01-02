@@ -129,8 +129,12 @@ private:
             static const QRegularExpression start(R"re(\A(#{1,6} |[-+] |>|~~~|---))re"), number(R"re(\A(\d{1,9})([.)] ))re");
             if (m_line.isEmpty()) t.replace(start, "\\\\1").replace(number, "\\1\\\\2");
         }
+        if (m_row) t.replace('|', "\\|");
         m_line += t;
     }
+
+    void space() { if (!m_line.isEmpty() && !m_line.endsWith(' ')) m_line += ' '; }
+    void trim() { while (m_line.endsWith(' ')) m_line.chop(1); }
 
     // Ends the line being built. A gap is a blank line before the next one.
     void flush(bool gap = false)
@@ -161,10 +165,16 @@ private:
         if (tag == "title") { m_inTitle = true; return; }
         if (tag == "script" || tag == "style" || tag == "head" || tag == "template" || tag == "noscript" || tag == "svg") { ++m_hidden; return; }
         if (m_hidden) return;
-        if (tag == "td" || tag == "th") { m_cells++; if (m_cells > 1) m_line += " | "; return; }
+        if (tag == "td" || tag == "th") {
+            if (!m_row) flush(true); // see below
+            else if (++m_cells > 1) { trim(); m_line += " | "; }
+            return;
+        }
+        // A row is one line in Markdown. Code and tables do not fit in there, so such a row becomes paragraphs.
+        if (m_row && (tag == "pre" || tag == "table")) { m_row = false; if (m_line.endsWith(" | ")) m_line.chop(3); flush(true); }
         if (linked() && (tag == "br" || block(tag))) { if (!m_line.isEmpty() && !m_line.endsWith(' ') && !m_line.endsWith('[')) m_line += ' '; return; }
-        if (m_row) { if (tag == "br" || tag == "p" || tag == "div") { if (!m_line.isEmpty() && !m_line.endsWith(' ')) m_line += ' '; return; } }
-        else if (block(tag)) flush(tag != "li" && tag != "div");
+        if (m_row && (tag == "br" || tag == "hr" || block(tag)) && tag != "tr") { space(); return; }
+        if (block(tag)) flush(tag != "li" && tag != "div");
         if (tag == "table") { m_rows = 0; m_gap = true; }
         else if (tag == "tr") { m_row = true; m_cells = 0; }
         else if (tag == "ul" || tag == "ol") {
@@ -209,10 +219,13 @@ private:
         if (tag == "script" || tag == "style" || tag == "head" || tag == "template" || tag == "noscript" || tag == "svg") { m_hidden = qMax(0, m_hidden - 1); return; }
         if (m_hidden || tag == "td" || tag == "th") return;
         if (tag == "tr") {
+            if (!m_row) { flush(true); return; }
             m_row = false;
+            trim();
             if (m_cells) { m_line = "| " + m_line + " |"; m_gap = m_gap && m_rows == 0; flush(); if (m_rows++ == 0) { m_line = '|' + QString(" --- |").repeated(m_cells); flush(); } }
             return;
         }
+        if (m_row && block(tag)) space();
         if ((m_row || linked()) && block(tag)) return;
         if (tag == "pre" && m_pre) {
             QString code = m_line;
@@ -250,7 +263,7 @@ private:
         }
     }
 
-    static QString target(QString url) { return url.replace(' ', "%20").replace('(', "%28").replace(')', "%29"); }
+    static QString target(QString url) { return url.replace(' ', "%20").replace('(', "%28").replace(')', "%29").replace('|', "%7C"); }
 
     // Emphasis must hug its words: "<b>bold </b>" becomes "**bold** ".
     void mark(const QString &sign, bool begin)

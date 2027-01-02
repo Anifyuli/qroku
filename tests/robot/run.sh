@@ -3,7 +3,7 @@
 #   tests/robot/run.sh [round…]     all rounds without arguments; pictures and logs in build/robot/<round>
 # Needs kwin_wayland, dbus-run-session, rsync, python3-dbus, ninja and Qt's Test module. It never touches
 # your own notes: each round has its own folders.
-# Round 24 only when asked for: it needs Chrome, node, and EXTENSION=<Joplin's web clipper, unpacked> PAGES="<button>|<address> …".
+# Round 24 only when asked for: it needs Chrome and node, or Firefox, and EXTENSION=<Joplin's web clipper, unpacked; for Firefox the .xpi> PAGES="<button>|<address> …".
 set -u
 R=$(cd "$(dirname "$0")" && pwd); P=$(cd "$R/../.." && pwd); B=$P/build/robot; T=$B/tree
 rounds=("$@"); [ $# = 0 ] && rounds=(1 6 7 10 11 12 14 15 16 20 21 23 25)
@@ -32,6 +32,7 @@ play() { # play <round>
     esac > "$D/log" 2>&1
     [ -s "$D/app.log" ] || cp "$D/log" "$D/app.log"
     rm -rf "$run"
+    grep -hE '^qrc:.*(Error|Binding loop|Cannot|Unable)' "$D/app.log" | sort -u | sed 's/^/FAIL: a warning from QML: /' > "$D/qml.txt"; cat "$D/qml.txt" >> "$D/app.log"
     grep -h 'FAIL\|passed' "$D/app.log" | cut -c1-240
     grep -q passed "$D/app.log" && ! grep -q FAIL "$D/app.log"
 }

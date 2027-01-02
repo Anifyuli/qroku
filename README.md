@@ -85,7 +85,6 @@ Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. 
 ## 🚧 Not there yet
 
 - Synchronising with Dropbox
-- Synchronising on Android while the app is not open
 - Diagrams such as Mermaid (shown as their source) and properly set formulas (shown as one line of text)
 - An iOS version ([status](#iphone-and-ipad))
 

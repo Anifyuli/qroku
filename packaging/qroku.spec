@@ -1,5 +1,5 @@
 Name:           qroku
-Version:        0.2.1
+Version:        0.3.0
 Release:        1%{?snap}%{?dist}
 Summary:        Markdown notes, to-dos and whiteboards
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0; Fluent Emoji and the GitHub mark MIT; Roboto OFL-1.1
@@ -67,6 +67,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/qroku.desktop
 %{_datadir}/icons/hicolor/symbolic/apps/qroku-symbolic.svg
 
 %changelog
+* Sat Jan 02 2027 Anifyuli - 0.3.0-1
+- Web clipper: save web pages with Joplin's browser extension
+- AI apps can use the notes over MCP; can be switched off
+- Tables with headings, lists or code in imported pages stay whole
+
 * Fri Jan 01 2027 Anifyuli - 0.2.1-1
 - Several notes at once: move, tag, export or delete them
 - 532 3D icons, sorted by subject

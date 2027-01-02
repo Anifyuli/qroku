@@ -2308,10 +2308,11 @@ ApplicationWindow {
                                                        rich: ["description", qsTr("Rich text"), qsTr("Formatted text, as in a word processor")],
                                                        split: ["vertical_split", qsTr("Side by side"), qsTr("Markdown with its preview")],
                                                        view: ["visibility", qsTr("Preview"), qsTr("Only read")]})
+                        readonly property var kind: kinds[win.mode] ?? kinds.edit // the mode is still empty while the window is being made
                         readonly property color ink: win.m3.secondaryContainerInk
                         visible: !win.note.trashed
-                        text: kinds[win.mode][1]
-                        icon.source: "data/icons/" + kinds[win.mode][0] + ".svg"
+                        text: kind[1]
+                        icon.source: "data/icons/" + kind[0] + ".svg"
                         icon.width: win.sp(18); icon.height: win.sp(18)
                         icon.color: ink
                         Material.foreground: ink
@@ -2331,7 +2332,7 @@ ApplicationWindow {
                         Accessible.name: qsTr("Editor mode") + ": " + text
                         ToolTip.visible: hovered
                         ToolTip.delay: win.tipDelay
-                        ToolTip.text: kinds[win.mode][2] + " (Ctrl+E)"
+                        ToolTip.text: kind[2] + " (Ctrl+E)"
                         onClicked: win.nextMode()
                     }
                     IconButton {
@@ -3276,7 +3277,7 @@ ApplicationWindow {
         closePolicy: Popup.NoAutoClose
         onAboutToShow: allowed = false
         onClosed: clipper.answer(allowed)
-        Label { width: parent.width; wrapMode: Text.Wrap; text: qsTr("An extension in your browser wants to save pages to Qroku. It will see the names of your notebooks and tags, not your notes. Allow it only if you have just opened the web clipper.") }
+        contentItem: ColumnLayout { Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("An extension in your browser wants to save pages to Qroku. It will see the names of your notebooks and tags, not your notes. Allow it only if you have just opened the web clipper.") } }
         footer: Options {
             ActionButton { kind: "outline"; text: qsTr("Refuse"); onClicked: clipAsk.close() }
             ActionButton { kind: "filled"; text: qsTr("Allow"); onClicked: { clipAsk.allowed = true; clipAsk.close() } }

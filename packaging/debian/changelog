@@ -1,3 +1,11 @@
+qroku (0.3.0-1) unstable; urgency=medium
+
+  * Web clipper: save web pages with Joplin's browser extension
+  * AI apps can use the notes over MCP; can be switched off
+  * Tables with headings, lists or code in imported pages stay whole
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Sat, 02 Jan 2027 10:45:43 +0700
+
 qroku (0.2.1-1) unstable; urgency=medium
 
   * Several notes at once: move, tag, export or delete them

@@ -59,14 +59,18 @@ int main(int argc, char *argv[])
 
     assert(md("see<a href='c'> x </a>and <a href='c'> <b>y</b></a>") == "see [x](https://e.org/a/c) and [**y**](https://e.org/a/c)");
 
-    { // a very long page must not hold the window up
-        QString page;
-        for (int i = 0; i < 20000; ++i) page += "<div class='x'><p>Some <b>bold</b> text with <a href='/p/" + QString::number(i) + "'>a link</a>, and more of it.</p><ul><li>one</li><li>two</li></ul></div>";
-        QElapsedTimer t;
-        t.start();
-        assert(Joplin::htmlToMarkdown(page, {}, nullptr, QUrl("https://e.org/")).count("](https://e.org/p/") == 20000);
-        assert(t.elapsed() < 5000);
-        printf("%lld MB: %lld ms\n", qlonglong(page.size() / 1000000), qlonglong(t.elapsed()));
+    { // a page four times as long may take four times as long, not sixteen: a very long one must not hold the window up
+        const auto took = [](int parts) {
+            QString page;
+            for (int i = 0; i < parts; ++i) page += "<div class='x'><p>Some <b>bold</b> text with <a href='/p/" + QString::number(i) + "'>a link</a>, and more of it.</p><ul><li>one</li><li>two</li></ul></div>";
+            QElapsedTimer t;
+            t.start();
+            assert(Joplin::htmlToMarkdown(page, {}, nullptr, QUrl("https://e.org/")).count("](https://e.org/p/") == parts);
+            return t.elapsed() + 1;
+        };
+        const qint64 some = took(5000), many = took(20000);
+        printf("5000 parts: %lld ms, 20000: %lld ms\n", qlonglong(some), qlonglong(many));
+        assert(many < some * 9 + 200);
     }
     QTcpServer pictures; // a web site
     int asked = 0;

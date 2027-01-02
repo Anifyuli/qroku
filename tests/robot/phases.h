@@ -208,7 +208,7 @@ static void phase23(){ // several notes at once
 
 static void phase24(){ // Joplin's web clipper, from a real Chrome
  js("openSettings()"); QTest::qWait(300); js("store.newFolder('Diary',''); store.newFolder('Reading',''); clipSet.on=true"); JS("clipper.on && clipper.port>=41184"); js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-620)"); QTest::qWait(300); shot("24-setting"); js("settingsOpen=false");
- QProcess p; p.setProcessChannelMode(QProcess::MergedChannels); p.start("node",QStringList{env("HERE")+"/clip.mjs",env("EXTENSION"),env("OUT")}+env("PAGES").split(' ')); CHECK(until("clipAsk.visible",20000)); shot("24-ask"); click("Allow"); JS("clipper.trusting");
+ QProcess p; p.setProcessChannelMode(QProcess::MergedChannels); const bool fox=env("EXTENSION").endsWith(".xpi"); p.start(fox?"python3":"node",QStringList{env("HERE")+(fox?"/clip_firefox.py":"/clip.mjs"),env("EXTENSION"),env("OUT")}+env("PAGES").split(' ')); CHECK(until("clipAsk.visible",20000)); shot("24-ask"); click("Allow"); JS("clipper.trusting");
  for(int n=0;n<1200&&p.state()!=QProcess::NotRunning;++n)QTest::qWait(50); const QString said=QString::fromUtf8(p.readAll()); fprintf(stderr,"%s\n",qPrintable(said)); CHECK(!said.contains("FAILED")&&p.exitCode()==0);
  fprintf(stderr,"notes: %s\n",qPrintable(js("notes.map(n=>n.title).join(' | ')").toString())); CHECK(js("notes.length").toInt()==env("PAGES").split(' ').size());
  for(int i=0;i<js("notes.length").toInt();++i){js(QString("openNote(notes[%1].id); setMode('view')").arg(i)); QTest::qWait(700); shot(qPrintable(QString("24-note%1").arg(i))); QFile f(env("OUT")+QString("/note%1.md").arg(i)); CHECK(f.open(QIODevice::WriteOnly)); f.write(js("body.text").toString().toUtf8());}

@@ -438,8 +438,8 @@ qint64 dateOf(const QString &text)
         const int n = m.captured(2).toInt();
         const QString unit = m.captured(1);
         d = unit == "day" ? today.addDays(-n) : unit == "week" ? today.addDays(-7 * n) : unit == "month" ? today.addMonths(-n) : today.addYears(-n);
-    } else if (const auto m = date.match(text); m.hasMatch()) {
-        d = QDate(m.captured(1).toInt(), m.capturedLength(2) ? m.captured(2).toInt() : 1, m.capturedLength(3) ? m.captured(3).toInt() : 1);
+    } else if (const auto day = date.match(text); day.hasMatch()) {
+        d = QDate(day.captured(1).toInt(), day.capturedLength(2) ? day.captured(2).toInt() : 1, day.capturedLength(3) ? day.captured(3).toInt() : 1);
     }
     return d.isValid() ? d.startOfDay().toMSecsSinceEpoch() : -1;
 }

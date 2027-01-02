@@ -16,6 +16,7 @@
 #include <QRegularExpression>
 #include <QEventLoop>
 #include <QFile>
+#include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -215,7 +216,7 @@ static void testRender()
     look.width = 100;
     look.file = [](const QString &) { return QString(TEST_DATA "/../data/emoji/1f680.png"); };
     for (const char *md : {"![](:/0123456789abcdef0123456789abcdef)", "x ![alt](:/0123456789abcdef0123456789abcdef)", "![a \\[1\\].jpg](:/0123456789abcdef0123456789abcdef)", "<img src=\":/0123456789abcdef0123456789abcdef\" width=\"40\">"})
-        CHECK(show(md)->toHtml().contains("1f680.png") && show(md)->toHtml().contains(QString(md).contains("40") ? "width=\"40\"" : "width=\"96\"") || (qWarning("%s", qPrintable(show(md)->toHtml().section("<body", 1))), false));
+        CHECK((show(md)->toHtml().contains("1f680.png") && show(md)->toHtml().contains(QString(md).contains("40") ? "width=\"40\"" : "width=\"96\"")) || (qWarning("%s", qPrintable(show(md)->toHtml().section("<body", 1))), false));
     look.width = 0;
     CHECK(Markdown::math("\\alpha \\leq \\frac{1}{2}") == "α ≤ 1⁄2" && Markdown::math("\\sqrt{a+b}") == "√(a+b)");
     is("$E = mc^2$ and\n\n$$\n\\int_0^\\infty e^{-x}\\,dx = 1\n$$", "E = mc2 and\n∫0∞ e−x dx = 1");
@@ -417,7 +418,7 @@ static void testEncryption()
         QString db, files, shared;
         Store s;
         Device(const QString &d, const QString &t) : db((QDir().mkpath(d), d + "/t.sqlite")), files(d + "/resources"), shared(t), s(db) {}
-        Joplin::SyncResult sync(const QString &password = {}, decltype(Joplin::Encryption::change) change = Joplin::Encryption::Keep) { return Joplin::sync(*Joplin::folderTarget(shared), "x", db, files, "Conflicts", {}, {password, change}); }
+        Joplin::SyncResult sync(const QString &secret = {}, decltype(Joplin::Encryption::change) change = Joplin::Encryption::Keep) { return Joplin::sync(*Joplin::folderTarget(shared), "x", db, files, "Conflicts", {}, {secret, change}); }
     } a(dir.filePath("a"), shared), b(dir.filePath("b"), shared);
     // How many files there are encrypted: all or none.
     const auto sealed = [&] {
@@ -566,6 +567,21 @@ static void testHtml()
     is("<div><en-todo checked=\"true\"/>done</div><div><en-todo/>open</div>", "- [x] done\n- [ ] open");
     is("<pre>if (a &lt; b)\n  *p = 1;</pre>", "```\nif (a < b)\n  *p = 1;\n```");
     is("<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td><div>2</div></td></tr></table>", "| A | B |\n| --- | --- |\n| 1 | 2 |");
+    // What a cell holds stays in its cell, and nothing of it goes on after the table
+    is("<table><tr><td><h3>A</h3>x</td><td><ul><li>one</li><li>two</li></ul></td></tr><tr><td><blockquote>q|r</blockquote></td><td>2<hr></td></tr></table><p>after</p><ul><li>item</li></ul>",
+       "| A x | one two |\n| --- | --- |\n| q\\|r | 2 |\n\nafter\n\n- item");
+    is("<table><tr><td>1<br>2</td><td><pre>a = 1\nb | 2</pre></td></tr></table><p>after</p>", "1 2\n\n```\na = 1\nb | 2\n```\n\nafter");
+    is("<table><tr><td><table><tr><td>in</td></tr></table></td><td>out</td></tr></table><p>after</p>", "| in |\n| --- |\n\nout\n\nafter");
+    { // any muddle of tags: no crash (with sanitizers, no step outside either), and the words are all there
+        const QStringList tags{"table", "tr", "td", "th", "pre", "ul", "ol", "li", "blockquote", "h2", "p", "div", "a href='x|y'", "a", "b", "i", "code", "br", "hr", "img src='p'", "input type='checkbox'", "s"};
+        QRandomGenerator r(7);
+        for (int i = 0; i < 3000; ++i) {
+            QString soup;
+            for (int k = 0; k < 40; ++k) soup += (r.bounded(3) ? "<" + tags[r.bounded(tags.size())] : "</" + tags[r.bounded(tags.size())].section(' ', 0, 0)) + "> w" + QString::number(k) + "w ";
+            const QString made = Joplin::htmlToMarkdown(soup);
+            for (int k = 0; k < 40; ++k) if (!made.contains("w" + QString::number(k) + "w")) qFatal("w%dw is lost: %s\n%s", k, qPrintable(soup), qPrintable(made));
+        }
+    }
     is("<a href=\"https://e.org/a b(c)\">link</a> <a href=\"javascript:x()\">no</a><script>evil()</script>", "[link](https://e.org/a%20b%28c%29) no");
     is("1. not a list, *not bold*, snake_case <br>- nor this", "1\\. not a list, \\*not bold\\*, snake_case  \n- nor this");
     is("<blockquote><p>q1</p><p>q2</p></blockquote>", "> q1\n>\n> q2");

@@ -493,7 +493,7 @@ private:
 void quoteGround(QTextBlock b, const Callout &c, const Markdown::Look &look)
 {
     const QColor hue = look.dark ? c.dark : c.light, back = look.dark ? QColor("#121212") : QColor("#ffffff");
-    const auto mix = [](int a, int b) { return a + (b - a) * 14 / 100; };
+    const auto mix = [](int from, int to) { return from + (to - from) * 14 / 100; };
     const int level = b.blockFormat().intProperty(QTextFormat::BlockQuoteLevel);
     for (; b.isValid() && b.blockFormat().intProperty(QTextFormat::BlockQuoteLevel) >= level; b = b.next()) {
         QTextBlockFormat f;
@@ -609,10 +609,10 @@ void Markdown::render(QTextDocument &doc, const QString &body, const Look &look)
     Source source(Lists::lettersToNumbers(body), look);
     const QString text = source.rewrite();
     doc.setUndoRedoEnabled(false);
+    QTextCursor edit(&doc);
+    edit.beginEditBlock(); // laid out only at the end, when pictures() has put the files in: before, Qt would look for ":/id" in the app
     doc.setMarkdown(text);
     Lists::dress(&doc);
-    QTextCursor edit(&doc);
-    edit.beginEditBlock();
     for (QTextBlock b = doc.begin(); b.isValid(); b = b.next()) apply(doc, b, source.formats, look);
     if (look.width > 0) pictures(doc, look);
     edit.endEditBlock();

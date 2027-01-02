@@ -47,6 +47,16 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.0" date="2027-01-02">
+      <description>
+        <ul>
+          <li>Web clipper: save web pages from Firefox or Chrome, with Joplin's browser extension</li>
+          <li>AI apps can search and read the notes over MCP, and write if allowed; it can be switched off entirely</li>
+          <li>The icon picker shows all 532 icons at once</li>
+          <li>Tables with headings, lists or code in imported pages stay whole</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2027-01-01">
       <description>
         <ul>
