@@ -80,7 +80,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
   - [ ] New notes in a notebook that someone shares (`share_id`)
 - [x] S3: Signature Version 4, conditional writes where the service knows them. Tested with SeaweedFS (also in turns with the Joplin CLI) and Versity
   - [ ] With a real account at Amazon or another provider
-- [ ] Next: Dropbox. Needs an app of our own there with access to the whole Dropbox: Joplin's folder `Apps/Joplin` belongs to Joplin's app
+- [ ] Dropbox. Plain HTTP as with OneDrive, no library needed: `files/list_folder`, `upload`, `download`, `delete_v2`; OAuth with PKCE, no secret. Needs an app of our own there with access to the whole Dropbox: Joplin's folder `Apps/Joplin` belongs to Joplin's app
 - [x] Attachments (`.resource/`)
 - [x] Conflicts: a copy goes to a "Conflicts" notebook, no text is overwritten silently
 - [x] Unknown items stay untouched on the target
@@ -101,7 +101,7 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] Editor options: a font family of its own
 - [x] Auto-pair braces, parentheses and quotation marks (Markdown mode)
 - [ ] Rich text: switch for auto-formatting typed Markdown; keep or drop colours when pasting
-- [ ] Spell checking
+- [ ] **Next release:** spell checking while writing. Hunspell with the dictionaries of the system (Linux); which to ship for Windows, macOS and Android is open
 - [ ] Markdown editor: show markup rendered on lines without the cursor; edit tables in place
 - [x] Search filters: `tag:`, `notebook:`, `type:`, `iscompleted:`, `title:`, `body:`, `created:`, `updated:`, `any:`
 - [ ] The rest of Joplin's filters: `due:`, `resource:`, `sourceurl:`, `latitude:`…; saying in the app which there are
@@ -119,7 +119,8 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] Profiles: separate collections
 - [x] Links between notes, and backlinks
 - [ ] Formulas set properly (now one line of text: Greek, fractions, roots, raised and lowered parts)
-- [ ] Diagrams: Mermaid, PlantUML, Graphviz, Vega-Lite (now shown as their source)
+- [ ] **Next release:** Mermaid diagrams, in the preview and in exports. Mermaid itself needs a browser; to try first: beautiful-mermaid (MIT, no browser, six kinds of diagram) in Qt's own JavaScript engine. Its colours are CSS variables, which Qt's SVG does not know. Other kinds stay as their source
+- [ ] Other diagrams: PlantUML, Graphviz, Vega-Lite (now shown as their source)
 - [x] Whiteboards, can be switched off: pen, highlighter, eraser, shapes, text, sticky notes; stored as SVG attachments, so Joplin shows them
 - [ ] Edit drawings made with Joplin's own drawing tool; pictures and several selected parts on a whiteboard
 
@@ -136,7 +137,12 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 - [ ] iOS (branch `ios`)
 
 ## Not planned yet
-Plugins, OCR, AI chat, sharing and publishing. To be looked at again after stage 6.
+Plugins, AI chat, sharing and publishing. To be looked at again after stage 6.
+
+## OCR
+- [ ] **Next release:** find notes by the text in their pictures. Tesseract with the languages of the system (Linux first), in the background, off until switched on
+- [ ] Joplin keeps the text in the resource (`ocr_text`, `ocr_status`): read and write the same, so that one of the two apps is enough
+- [ ] PDFs; Windows, macOS and Android
 
 ## AI apps
 - [x] MCP server (`qroku --mcp`): notebooks, search, read; create, edit and trash if allowed; can be switched off
