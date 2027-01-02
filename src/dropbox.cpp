@@ -75,7 +75,7 @@ public:
     Answer ask(const QString &what, const QJsonObject &args = {})
     {
         QBuffer body;
-        body.setData(args.isEmpty() ? "null" : QJsonDocument(args).toJson(QJsonDocument::Compact));
+        body.setData(args.isEmpty() ? QByteArray("null") : QJsonDocument(args).toJson(QJsonDocument::Compact));
         body.open(QIODevice::ReadOnly);
         return exchange(endpoints.api + "/2/" + what, {{"Content-Type", "application/json"}}, &body, nullptr);
     }
