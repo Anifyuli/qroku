@@ -611,6 +611,22 @@
         <translation>Bahasa…</translation>
     </message>
     <message>
+        <source>Find text in pictures</source>
+        <translation>Cari teks dalam gambar</translation>
+    </message>
+    <message>
+        <source>Needs Tesseract and its data for your language, from your system&apos;s packages. So far only on Linux.</source>
+        <translation>Perlu Tesseract dan datanya untuk bahasa Anda, dari paket sistem. Sejauh ini hanya di Linux.</translation>
+    </message>
+    <message>
+        <source>Reading: %1 to go</source>
+        <translation>Membaca: tinggal %1</translation>
+    </message>
+    <message>
+        <source>The search finds what is written in photos, screenshots and whiteboards. They are read on this device, in the background.</source>
+        <translation>Pencarian menemukan tulisan dalam foto, tangkapan layar, dan papan tulis. Semuanya dibaca di perangkat ini, di latar belakang.</translation>
+    </message>
+    <message>
         <source>A place that Joplin and other devices use too. The notes on both sides are merged.</source>
         <translation>Tempat yang juga dipakai Joplin dan perangkat lain. Catatan di kedua sisi digabungkan.</translation>
     </message>
@@ -1769,6 +1785,14 @@
     <message>
         <source>A word is right if one of them knows it.</source>
         <translation>Sebuah kata dianggap benar jika salah satunya mengenalnya.</translation>
+    </message>
+    <message>
+        <source>Languages in your pictures</source>
+        <translation>Bahasa dalam gambar Anda</translation>
+    </message>
+    <message>
+        <source>The fewer, the faster and the more exact.</source>
+        <translation>Makin sedikit, makin cepat dan makin tepat.</translation>
     </message>
     <message>
         <source>Icon…</source>

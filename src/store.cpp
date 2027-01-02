@@ -5,6 +5,7 @@
 #include "markdown.h"
 #include "publish.h"
 #include "dropbox.h"
+#include "ocr.h"
 #include "onedrive.h"
 #include "sync.h"
 #include "webdav.h"
@@ -123,6 +124,7 @@ Store::Store(const QString &path, QObject *parent) : QObject(parent)
 Store::~Store()
 {
     stop();
+    if (m_reader) { m_reader->requestInterruption(); m_reader->wait(); } // for one picture at most
     if (m_worker) m_worker->wait();
     const QString name = m_db.connectionName();
     m_db.close();
@@ -393,6 +395,34 @@ static std::unique_ptr<Joplin::Target> targetAt(const QString &where, const QStr
     return WebDav::target(login);
 }
 
+QVariantList Store::readerLanguages() const
+{
+    QVariantList out;
+    for (const auto &l : Ocr::languages()) out << QVariantMap{{"id", l.id}, {"name", l.name}};
+    return out;
+}
+QStringList Store::usualReading() const { return Ocr::usual(); }
+void Store::readPictures(const QStringList &languages)
+{
+    if (m_reader && languages.isEmpty()) m_reader->requestInterruption();
+    if (!m_ready || m_reader || languages.isEmpty()) return;
+    m_reader = QThread::create([=, this, database = m_db.databaseName(), files = files()] {
+        int read = 0;
+        try {
+            read = Ocr::readAll(database, files, languages, [this](int left) { QMetaObject::invokeMethod(this, [=, this] { m_unread = left; emit unreadChanged(); }); });
+        } catch (const Joplin::Failure &f) { qWarning("pictures: %s", qPrintable(f.message)); } // tried again after the next change
+        QMetaObject::invokeMethod(this, [=, this] {
+            m_reader->wait();
+            m_reader->deleteLater();
+            m_reader = nullptr;
+            m_unread = 0;
+            emit unreadChanged();
+            if (read) emit changed();
+        });
+    });
+    m_reader->start(QThread::LowestPriority);
+}
+
 bool Store::setMasterPassword(const QString &password)
 {
     try { Http::saveSecret(signInFile("e2ee"), {{"password", password}}); } catch (const Joplin::Failure &f) { emit failed(f.message); return false; }
@@ -481,8 +511,9 @@ QString searched(const QString &search, QVariantList &args)
             args << dateOf(value);
         } else {
             const QString text = key.isEmpty() ? value : key + ':' + value;
-            sql = "(n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')";
-            args << like(text) << like(text);
+            sql = "(n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\'"
+                  " OR EXISTS (SELECT 1 FROM resources r WHERE json_extract(r.extra, '$.ocr_text') LIKE ? ESCAPE '\\' AND instr(n.body, r.id)))"; // in its pictures
+            args << like(text) << like(text) << like(text);
         }
         parts << (m.captured(1).isEmpty() ? "" : "NOT ") + sql;
     }

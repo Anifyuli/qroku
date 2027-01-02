@@ -5,6 +5,7 @@
 ### New
 - Synchronising with Dropbox, in the folder that Joplin uses too
 - Mermaid diagrams in the preview and in PDF and HTML: flowcharts, sequences, states, classes, entities, and bar and line charts
+- The search finds text in pictures, if you switch it on (Linux, with Tesseract). Joplin and Qroku share what they have read
 - Spell checking while you write, in several languages at once, with suggestions and your own words on a right click
 
 ## 0.3.0 · 2 January 2027

@@ -4,7 +4,7 @@ here, project, tree = os.path.dirname(os.path.abspath(__file__)), *sys.argv[1:]
 s = open(project + '/src/main.cpp').read()
 phases = re.findall(r'static void phase(\d+)\(', open(here + '/phases.h').read())
 headers = ''.join(f'#include <{h}>\n' for h in ('QJsonDocument', 'QJsonArray', 'QClipboard', 'QStandardPaths', 'QTimer', 'QProcess', 'QMimeData', 'QDir',
-                                                'QNetworkAccessManager', 'QNetworkReply', 'QDesktopServices'))
+                                                'QPainter', 'QNetworkAccessManager', 'QNetworkReply', 'QDesktopServices'))
 
 def put(old, new):
     global s

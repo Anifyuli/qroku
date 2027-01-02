@@ -148,8 +148,9 @@ See `readme/dev/spec/sync.md`, `sync_lock.md`, `server_delta_sync.md`.
 Plugins, AI chat, sharing and publishing. To be looked at again after stage 6.
 
 ## OCR
-- [ ] **Next release:** find notes by the text in their pictures. Tesseract with the languages of the system (Linux first), in the background, off until switched on
-- [ ] Joplin keeps the text in the resource (`ocr_text`, `ocr_status`): read and write the same, so that one of the two apps is enough
+- [x] Find notes by the text in their pictures: Tesseract with the languages of the system (Linux), in the background, off until switched on
+- [x] The text is kept in the resource as Joplin does (`ocr_text`, `ocr_status`), so that one of the two apps is enough
+- [ ] Read the pictures again after choosing other languages
 - [ ] PDFs; Windows, macOS and Android
 
 ## AI apps

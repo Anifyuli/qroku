@@ -31,7 +31,7 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
          qml6-module-qtquick-window,
          qt6-svg-plugins
 Recommends: libhunspell-1.7-0
-Suggests: hunspell-dictionary
+Suggests: hunspell-dictionary, tesseract-ocr-eng
 Description: Markdown notes, to-dos and whiteboards
  Qroku Calmnote keeps your notes in notebooks on your own device: Markdown or
  rich text, to-dos, photos and whiteboards. It is inspired by Joplin and can

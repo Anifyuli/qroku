@@ -259,3 +259,13 @@ static void phase28(){ // Mermaid: in the preview, while it changes, and on pape
  W->resize(1500,900); js("setMode('split')"); QTest::qWait(300); js("body.text=body.text.replace('Jalan','Jalan kaki')"); QTest::qWait(150); JS("rendered.getText(0,rendered.length).split('\\ufffc').length===3"); QTest::qWait(1500); JS("!rendered.getText(0,rendered.length).includes('graph LR')"); shot("28-split");
  js("flush()"); js("store.exportNotes('file://"+env("OUT")+"/d.pdf','pdf',[note.id])"); UNTIL("store.busy===''"); js("store.exportNotes('file://"+env("OUT")+"/d.html','html',[note.id])"); UNTIL("store.busy===''"); JS("!dirty");
  done(); js("quit()"); }
+
+static void phase29(){ // the settings for text in pictures, and a picture that is found by it
+ JS("readers.length>0 && !pictureSet.read && reading.length===0"); js("openSettings()"); QTest::qWait(300);
+ js("pictureSet.languages='eng'"); js("pictureSet.read=true"); JS("reading.length===1");
+ js("page.contentY=Math.max(0,exportFormat.mapToItem(page.contentItem,0,0).y-1500)"); QTest::qWait(300); shot("29-settings");
+ js("readingDialog.open()"); QTest::qWait(400); shot("29-languages"); js("readingDialog.close()"); QTest::qWait(200);
+ QImage i(900,200,QImage::Format_RGB32); i.fill(Qt::white); { QPainter p(&i); QFont f("Roboto"); f.setPixelSize(44); p.setFont(f); p.drawText(40,100,"Harbour festival in June"); } i.save(env("OUT")+"/p.png");
+ js("(()=>{const f=store.newFolder('Home','');const id=store.newNote(f,false);const r=store.addPicture('file://"+env("OUT")+"/p.png');store.saveNote(id,'Poster','![](:/'+r+')')})()");
+ QTest::qWait(5000); UNTIL("store.notes('all','festival','title').length===1"); UNTIL("store.unread===0"); shot("29-done"); JS("store.notes('all','garden','title').length===0");
+ js("pictureSet.read=false"); JS("reading.length===0"); done(); js("quit()"); }

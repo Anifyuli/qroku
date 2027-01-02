@@ -69,6 +69,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 🕰️ **History like `git diff`**: see what changed in a note, word by word, and bring an older version back
 - 🔗 **Links between notes**, both ways, attachments of any kind, tags, and Ctrl+P to go anywhere
 - 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
+- 🖼️ **Finds text in pictures**: photos, screenshots and whiteboards, read on your device by [Tesseract](#text-in-pictures). Off until you switch it on. New
 - 💾 **Offline first**: all notes are on your device, no account needed
 - 🔄 **Synchronises** with [the same places as Joplin](#-synchronisation), at the same time as Joplin, with its progress in the sidebar
 - 🔐 **End-to-end encryption**, the same as Joplin's: with your master password both read each other's notes, and the target cannot
@@ -87,6 +88,7 @@ It is one program everywhere. Some things need help from the system, and that di
 | …while the window is closed | in the tray | in the tray | in the menu bar | ✅ |
 | Alarms for to-dos | open or in the tray | open or in the tray | open or in the menu bar | ✅ |
 | Spell checking | Hunspell | Windows' own | macOS' own | your keyboard's |
+| Text in pictures | Tesseract | ❌ | ❌ | ❌ |
 | Web clipper, AI apps | ✅ | ✅ | ✅ | ❌ |
 | Camera, sharing from other apps | ❌ | ❌ | ❌ | ✅ |
 | **How far it has been tried** | by hand and by tests | tests only | tests only | on an emulator |
@@ -235,6 +237,18 @@ On Linux they are packages of your distro, one for each language. For English:
 
 Then start Qroku anew and choose your languages under **Settings → Editor → Check the spelling**. Windows and macOS bring theirs along:
 more languages are in the system's own settings.
+
+### Text in pictures
+
+On Linux, Tesseract reads them. It too needs a package for each language, here for English:
+
+| Distro | Command |
+| --- | --- |
+| Fedora | `sudo dnf install tesseract-langpack-eng` |
+| Debian, Ubuntu | `sudo apt install tesseract-ocr-eng libtesseract5` |
+| Arch Linux | `sudo pacman -S tesseract tesseract-data-eng` |
+
+Then start Qroku anew and switch on **Settings → Pictures → Find text in pictures**.
 
 ### Android
 

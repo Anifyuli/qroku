@@ -38,6 +38,8 @@ Requires:       hicolor-icon-theme
 %endif
 # Spell checking: loaded while running, if it is there
 Recommends:     hunspell
+# The same for text in pictures, which is off until switched on
+Suggests:       tesseract
 
 %description
 Qroku Calmnote keeps your notes in notebooks on your own device: Markdown or

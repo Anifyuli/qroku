@@ -16,6 +16,7 @@ class Store : public QObject {
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged) // "import", "export", "sync", "signin" or ""
     Q_PROPERTY(QString oneDrive READ oneDrive NOTIFY oneDriveChanged) // who is signed in, or ""
     Q_PROPERTY(QString dropbox READ dropbox NOTIFY oneDriveChanged)
+    Q_PROPERTY(int unread READ unread NOTIFY unreadChanged) // pictures whose text is being looked for
     Q_PROPERTY(bool canSignIn READ canSignIn CONSTANT)
     Q_PROPERTY(int done READ done NOTIFY progressed)   // of a sync; total is 0 while it compares
     Q_PROPERTY(int total READ total NOTIFY progressed)
@@ -124,6 +125,11 @@ public:
     Q_INVOKABLE QVariantMap s3() const;
     Q_INVOKABLE QString serverUser() const; // on the Joplin Server
     Q_INVOKABLE bool isAddress(const QString &server) const; // whether signIn() can take it
+    // Text in pictures, for the search. Languages: {id, name} of those that are installed; none means there is no reader.
+    Q_INVOKABLE QVariantList readerLanguages() const;
+    Q_INVOKABLE QStringList usualReading() const;
+    Q_INVOKABLE void readPictures(const QStringList &languages); // those that nobody has read yet, one after the other; none to stop
+    int unread() const { return m_unread; }
     Q_INVOKABLE void stop(); // what is running in the background, if it can be
     // Starts anew with a target: both sides are merged, and nothing counts as deleted.
     Q_INVOKABLE void resetSync(const QString &where);
@@ -138,6 +144,7 @@ signals:
     void oneDriveChanged();
     void signedIn(const QVariantMap &result); // {error, stopped, folders: those on OneDrive or Dropbox that Joplin seems to use, dropbox: whether it is that, where: what sync() calls the server}
     void progressed();
+    void unreadChanged();
     void imported(const QVariantMap &result); // Joplin::ImportResult's fields
     void exported(const QVariantMap &result); // Joplin::ExportResult's
     void synced(const QVariantMap &result);   // Joplin::SyncResult's
@@ -158,7 +165,8 @@ private:
     QSqlDatabase m_db;
     bool m_ready = false;
     void inBackground(const QString &what, const std::function<QVariantMap()> &work);
-    QThread *m_worker = nullptr;
+    QThread *m_worker = nullptr, *m_reader = nullptr; // the second reads pictures, whatever the first does
+    int m_unread = 0;
     QString m_busy;
     int m_done = 0, m_total = 0;
 };

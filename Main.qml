@@ -325,7 +325,7 @@ ApplicationWindow {
 
     Connections {
         target: store
-        function onChanged() { Qt.callLater(win.reload); Qt.callLater(win.setAlarms); if (syncSet.folder) syncTimer.restart() }
+        function onChanged() { Qt.callLater(win.reload); Qt.callLater(win.setAlarms); if (win.reading.length) readTimer.restart(); if (syncSet.folder) syncTimer.restart() }
         function onChangedOutside() { onChanged(); win.pull() }
         function onSynced(r) {
             win.syncError = r.error
@@ -739,6 +739,22 @@ ApplicationWindow {
         property bool on: true
         property bool write: false
     }
+    Settings {
+        id: pictureSet
+        category: "pictures"
+        property bool read: false // look for text in them
+        property string languages: "" // of Tesseract, with commas between them; empty for the system's
+    }
+    readonly property var readers: phone ? [] : store.readerLanguages()
+    readonly property var readingIn: {
+        const there = readers.map(r => r.id), chosen = pictureSet.languages.split(",").filter(id => there.includes(id))
+        if (chosen.length || !there.length) return chosen
+        const usual = store.usualReading()
+        return usual.length ? usual : there.slice(0, 1)
+    }
+    readonly property var reading: pictureSet.read ? readingIn : []
+    onReadingChanged: if (reading.length) readTimer.restart(); else store.readPictures([])
+    Timer { id: readTimer; interval: 5000; onTriggered: store.readPictures(win.reading) } // a moment after the last change
     Settings {
         id: clipSet
         category: "clipper"
@@ -1716,9 +1732,25 @@ ApplicationWindow {
                                             : win.dictionaries.filter(d => win.spellingIn.includes(d.id)).map(d => d.name).join(", ")
                                     Row {
                                         spacing: 8
-                                        ActionButton { text: qsTr("Languages…"); kind: "outline"; visible: look.spelling && win.dictionaries.length > 0; onClicked: spellingDialog.open() }
-                                        Switch { enabled: win.dictionaries.length > 0; checked: look.spelling && enabled; onToggled: look.spelling = checked; Accessible.name: qsTr("Check the spelling") }
+                                        ActionButton { text: qsTr("Languages…"); kind: "outline"; anchors.verticalCenter: parent.verticalCenter; visible: look.spelling && win.dictionaries.length > 0; onClicked: spellingDialog.open() }
+                                        Switch { enabled: win.dictionaries.length > 0; anchors.verticalCenter: parent.verticalCenter; checked: look.spelling && enabled; onToggled: look.spelling = checked; Accessible.name: qsTr("Check the spelling") }
                                     }
+                                }
+                            }
+                        }
+                        SectionLabel { name: "image"; text: qsTr("Pictures"); visible: !win.phone }
+                        Card {
+                            visible: !win.phone
+                            SettingRow {
+                                width: parent.width
+                                title: qsTr("Find text in pictures")
+                                subtitle: !win.readers.length ? qsTr("Needs Tesseract and its data for your language, from your system's packages. So far only on Linux.")
+                                        : store.unread ? qsTr("Reading: %1 to go").arg(store.unread)
+                                        : qsTr("The search finds what is written in photos, screenshots and whiteboards. They are read on this device, in the background.")
+                                Row {
+                                    spacing: 8
+                                    ActionButton { text: qsTr("Languages…"); kind: "outline"; anchors.verticalCenter: parent.verticalCenter; visible: pictureSet.read && win.readers.length > 1; onClicked: readingDialog.open() }
+                                    Switch { enabled: win.readers.length > 0; anchors.verticalCenter: parent.verticalCenter; checked: pictureSet.read && enabled; onToggled: pictureSet.read = checked; Accessible.name: qsTr("Find text in pictures") }
                                 }
                             }
                         }
@@ -2699,34 +2731,52 @@ ApplicationWindow {
         Action { text: qsTr("Paste"); onTriggered: if (!win.pastePhoto()) textMenu.area.paste() }
         Action { text: qsTr("Select all"); enabled: textMenu.area.length > 0; onTriggered: textMenu.area.selectAll() }
     }
-    ModalDialog {
-        id: spellingDialog
-        title: qsTr("Languages you write in")
+    component LanguageDialog: ModalDialog {
+        id: languages
+        property string hint
+        property var all: []    // {id, name}
+        property var chosen: [] // ids, one at least
+        signal choose(var ids)
         contentItem: ColumnLayout {
             spacing: 12
-            Label { text: qsTr("A word is right if one of them knows it."); color: win.m3.surfaceVariantInk; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            Label { text: languages.hint; color: win.m3.surfaceVariantInk; wrapMode: Text.Wrap; Layout.fillWidth: true }
             ListView {
-                id: spellingList
                 Layout.fillWidth: true
                 implicitHeight: Math.min(contentHeight, win.height - win.sp(260))
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                model: win.dictionaries
+                model: languages.all
                 ScrollBar.vertical: ThinBar {}
                 delegate: CheckDelegate {
                     required property var modelData
                     width: ListView.view.width - win.gutter(ListView.view)
                     text: modelData.name.replace(/&/g, "&&")
-                    checked: win.spellingIn.includes(modelData.id)
+                    checked: languages.chosen.includes(modelData.id)
                     onToggled: {
-                        const now = checked ? win.spellingIn.concat(modelData.id) : win.spellingIn.filter(id => id !== modelData.id)
-                        if (now.length) look.spellingIn = now.join(",")
-                        checked = Qt.binding(() => win.spellingIn.includes(modelData.id))
+                        const now = checked ? languages.chosen.concat(modelData.id) : languages.chosen.filter(id => id !== modelData.id)
+                        if (now.length) languages.choose(now)
+                        checked = Qt.binding(() => languages.chosen.includes(modelData.id))
                     }
                 }
             }
         }
-        footer: Options { ActionButton { kind: "filled"; text: qsTr("Close"); onClicked: spellingDialog.close() } }
+        footer: Options { ActionButton { kind: "filled"; text: qsTr("Close"); onClicked: languages.close() } }
+    }
+    LanguageDialog {
+        id: spellingDialog
+        title: qsTr("Languages you write in")
+        hint: qsTr("A word is right if one of them knows it.")
+        all: win.dictionaries
+        chosen: win.spellingIn
+        onChoose: (ids) => look.spellingIn = ids.join(",")
+    }
+    LanguageDialog {
+        id: readingDialog
+        title: qsTr("Languages in your pictures")
+        hint: qsTr("The fewer, the faster and the more exact.")
+        all: win.readers
+        chosen: win.readingIn
+        onChoose: (ids) => pictureSet.languages = ids.join(",")
     }
     FitMenu {
         id: folderMenu

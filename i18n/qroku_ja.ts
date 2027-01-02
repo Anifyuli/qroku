@@ -543,6 +543,22 @@
         <translation>言語…</translation>
     </message>
     <message>
+        <source>Find text in pictures</source>
+        <translation>画像の中の文字を探す</translation>
+    </message>
+    <message>
+        <source>Needs Tesseract and its data for your language, from your system&apos;s packages. So far only on Linux.</source>
+        <translation>システムのパッケージから、Tesseract と使う言語のデータが必要です。今のところ Linux だけです。</translation>
+    </message>
+    <message>
+        <source>Reading: %1 to go</source>
+        <translation>読み取り中: 残り %1</translation>
+    </message>
+    <message>
+        <source>The search finds what is written in photos, screenshots and whiteboards. They are read on this device, in the background.</source>
+        <translation>写真、スクリーンショット、ホワイトボードに書かれた文字が検索で見つかります。読み取りはこの端末の中で、裏で行われます。</translation>
+    </message>
+    <message>
         <source>Whiteboards</source>
         <translation>ホワイトボード</translation>
     </message>
@@ -1525,6 +1541,14 @@
     <message>
         <source>A word is right if one of them knows it.</source>
         <translation>どれか一つの辞書にあれば、正しい単語とみなします。</translation>
+    </message>
+    <message>
+        <source>Languages in your pictures</source>
+        <translation>画像の中の言語</translation>
+    </message>
+    <message>
+        <source>The fewer, the faster and the more exact.</source>
+        <translation>少ないほど速く、正確になります。</translation>
     </message>
     <message>
         <source>Background</source>

@@ -675,6 +675,22 @@
         <translation>语言…</translation>
     </message>
     <message>
+        <source>Find text in pictures</source>
+        <translation>查找图片中的文字</translation>
+    </message>
+    <message>
+        <source>Needs Tesseract and its data for your language, from your system&apos;s packages. So far only on Linux.</source>
+        <translation>需要从系统软件包安装 Tesseract 及所用语言的数据。目前仅支持 Linux。</translation>
+    </message>
+    <message>
+        <source>Reading: %1 to go</source>
+        <translation>正在读取：剩余 %1</translation>
+    </message>
+    <message>
+        <source>The search finds what is written in photos, screenshots and whiteboards. They are read on this device, in the background.</source>
+        <translation>搜索可以找到照片、截图和白板中的文字。读取在本设备的后台进行。</translation>
+    </message>
+    <message>
         <source>Synchronise with</source>
         <translation>同步到</translation>
     </message>
@@ -1385,6 +1401,14 @@
     <message>
         <source>A word is right if one of them knows it.</source>
         <translation>只要其中一种语言有这个词，就视为正确。</translation>
+    </message>
+    <message>
+        <source>Languages in your pictures</source>
+        <translation>图片中的语言</translation>
+    </message>
+    <message>
+        <source>The fewer, the faster and the more exact.</source>
+        <translation>选得越少，速度越快，结果越准确。</translation>
     </message>
     <message>
         <source>Icon…</source>
