@@ -187,6 +187,18 @@
         <translation>テキスト</translation>
     </message>
     <message>
+        <source>Replaced: %1</source>
+        <translation>置換: %1</translation>
+    </message>
+    <message>
+        <source>Not found: %1</source>
+        <translation>見つかりません: %1</translation>
+    </message>
+    <message>
+        <source>Vi in Qroku does not know :%1</source>
+        <translation>Qroku の Vi に :%1 はありません</translation>
+    </message>
+    <message>
         <source>Photo</source>
         <translation>写真</translation>
     </message>
@@ -533,6 +545,18 @@
     <message>
         <source>Beside the text, in Markdown.</source>
         <translation>Markdown の本文の横に表示します。</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>キーボードショートカット</translation>
+    </message>
+    <message>
+        <source>F1 shows them anywhere.</source>
+        <translation>F1 でいつでも表示できます。</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>表示…</translation>
     </message>
     <message>
         <source>Vi keys</source>
@@ -1877,6 +1901,270 @@
     <message>
         <source>No note links here</source>
         <translation>ここへリンクしているノートはありません</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>どこでも</translation>
+    </message>
+    <message>
+        <source>Go to a note, a tag or a notebook</source>
+        <translation>ノート、タグ、ノートブックへ移動</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>検索</translation>
+    </message>
+    <message>
+        <source>Next editor mode</source>
+        <translation>次の編集モード</translation>
+    </message>
+    <message>
+        <source>This window</source>
+        <translation>このウィンドウ</translation>
+    </message>
+    <message>
+        <source>Writing</source>
+        <translation>書く</translation>
+    </message>
+    <message>
+        <source>Bold, italic</source>
+        <translation>太字、斜体</translation>
+    </message>
+    <message>
+        <source>Strike out, highlight</source>
+        <translation>取り消し線、ハイライト</translation>
+    </message>
+    <message>
+        <source>Undo, redo</source>
+        <translation>元に戻す、やり直す</translation>
+    </message>
+    <message>
+        <source>List item one level in or out</source>
+        <translation>リスト項目を一段深く、または浅く</translation>
+    </message>
+    <message>
+        <source>New line in the same list item</source>
+        <translation>同じリスト項目の中で改行</translation>
+    </message>
+    <message>
+        <source>List of notes</source>
+        <translation>ノートの一覧</translation>
+    </message>
+    <message>
+        <source>Choose one more, or all up to there</source>
+        <translation>もう一つ選ぶ、またはそこまで全部選ぶ</translation>
+    </message>
+    <message>
+        <source>Choose all, or none</source>
+        <translation>すべて選ぶ、選択を解除</translation>
+    </message>
+    <message>
+        <source>Move the chosen ones to the trash</source>
+        <translation>選んだものをゴミ箱へ移す</translation>
+    </message>
+    <message>
+        <source>Back to the note</source>
+        <translation>ノートに戻る</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>モード</translation>
+    </message>
+    <message>
+        <source>Insert before or after the cursor</source>
+        <translation>カーソルの前、後ろに挿入</translation>
+    </message>
+    <message>
+        <source>Insert at the start or the end of the line</source>
+        <translation>行の先頭、末尾に挿入</translation>
+    </message>
+    <message>
+        <source>New line below or above</source>
+        <translation>下、上に新しい行</translation>
+    </message>
+    <message>
+        <source>Write over the text</source>
+        <translation>上書きする</translation>
+    </message>
+    <message>
+        <source>Select letters or lines</source>
+        <translation>文字、行を選択</translation>
+    </message>
+    <message>
+        <source>Back to normal mode</source>
+        <translation>ノーマルモードに戻る</translation>
+    </message>
+    <message>
+        <source>While inserting: delete the word or the letter before</source>
+        <translation>挿入中: 前の単語、文字を削除</translation>
+    </message>
+    <message>
+        <source>Movement</source>
+        <translation>移動</translation>
+    </message>
+    <message>
+        <source>Left, down, up, right</source>
+        <translation>左、下、上、右</translation>
+    </message>
+    <message>
+        <source>Down and up within wrapped lines</source>
+        <translation>折り返した行の中で下、上</translation>
+    </message>
+    <message>
+        <source>Next word, word before</source>
+        <translation>次の単語、前の単語</translation>
+    </message>
+    <message>
+        <source>End of the word, or of the one before</source>
+        <translation>単語の末尾、前の単語の末尾</translation>
+    </message>
+    <message>
+        <source>Start of the line, its first letter</source>
+        <translation>行の先頭、最初の文字</translation>
+    </message>
+    <message>
+        <source>End of the line, its last letter</source>
+        <translation>行の末尾、最後の文字</translation>
+    </message>
+    <message>
+        <source>First line, last line, line 5</source>
+        <translation>最初の行、最後の行、5 行目</translation>
+    </message>
+    <message>
+        <source>Top, middle and bottom of the view</source>
+        <translation>画面の上、中央、下</translation>
+    </message>
+    <message>
+        <source>Paragraph before, next paragraph</source>
+        <translation>前の段落、次の段落</translation>
+    </message>
+    <message>
+        <source>The matching bracket</source>
+        <translation>対応する括弧</translation>
+    </message>
+    <message>
+        <source>To the next x in the line, or just before it; capitals go back</source>
+        <translation>行の中の次の x へ、またはその手前へ。大文字は逆向き</translation>
+    </message>
+    <message>
+        <source>The same again, or the other way</source>
+        <translation>もう一度、または逆向き</translation>
+    </message>
+    <message>
+        <source>Half a page down or up</source>
+        <translation>半ページ下、上</translation>
+    </message>
+    <message>
+        <source>Bring this line to the top, the middle or the bottom</source>
+        <translation>この行を画面の上、中央、下へ</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <source>A number in front repeats</source>
+        <translation>前に数字を付けると繰り返す</translation>
+    </message>
+    <message>
+        <source>Delete, change or copy up to a movement, as in dw or c$</source>
+        <translation>移動先まで削除、変更、コピー。例: dw、c$</translation>
+    </message>
+    <message>
+        <source>The same with whole lines</source>
+        <translation>行全体に同じ操作</translation>
+    </message>
+    <message>
+        <source>In a word, paragraph, quotes, brackets or tags, as in ciw; with a instead of i, all of it</source>
+        <translation>単語、段落、引用符、括弧、タグの中。例: ciw。i の代わりに a で全体</translation>
+    </message>
+    <message>
+        <source>Delete or replace a letter</source>
+        <translation>一文字を削除、置き換え</translation>
+    </message>
+    <message>
+        <source>Switch the case, small letters, capitals</source>
+        <translation>大文字と小文字の切り替え、小文字に、大文字に</translation>
+    </message>
+    <message>
+        <source>Join lines, with or without a space</source>
+        <translation>行をつなぐ、空白あり、なし</translation>
+    </message>
+    <message>
+        <source>Indent more or less</source>
+        <translation>字下げを増やす、減らす</translation>
+    </message>
+    <message>
+        <source>Repeat the last change</source>
+        <translation>直前の変更を繰り返す</translation>
+    </message>
+    <message>
+        <source>Paste after or before the cursor</source>
+        <translation>カーソルの後ろ、前に貼り付け</translation>
+    </message>
+    <message>
+        <source>Copy into register a, paste from it</source>
+        <translation>レジスタ a にコピー、そこから貼り付け</translation>
+    </message>
+    <message>
+        <source>Paste from the clipboard</source>
+        <translation>クリップボードから貼り付け</translation>
+    </message>
+    <message>
+        <source>Searching and replacing</source>
+        <translation>検索と置換</translation>
+    </message>
+    <message>
+        <source>Search onwards or backwards</source>
+        <translation>先へ、前へ検索</translation>
+    </message>
+    <message>
+        <source>Next, the one before, the word under the cursor</source>
+        <translation>次、前、カーソル位置の単語</translation>
+    </message>
+    <message>
+        <source>Replace in this line, or everywhere</source>
+        <translation>この行で、または全体で置換</translation>
+    </message>
+    <message>
+        <source>Delete the lines with this text, or without it</source>
+        <translation>この文字を含む行、含まない行を削除</translation>
+    </message>
+    <message>
+        <source>Go to line 12, delete lines 2 to 5</source>
+        <translation>12 行目へ移動、2〜5 行目を削除</translation>
+    </message>
+    <message>
+        <source>Marks and macros</source>
+        <translation>マークとマクロ</translation>
+    </message>
+    <message>
+        <source>Mark this place, go there, or to its line</source>
+        <translation>この場所に印を付ける、そこへ移動、その行へ移動</translation>
+    </message>
+    <message>
+        <source>Back to where you jumped from</source>
+        <translation>移動する前の場所に戻る</translation>
+    </message>
+    <message>
+        <source>Record macro a, stop recording</source>
+        <translation>マクロ a を記録、記録を終了</translation>
+    </message>
+    <message>
+        <source>Run macro a, run it again</source>
+        <translation>マクロ a を実行、もう一度実行</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>ノート</translation>
+    </message>
+    <message>
+        <source>Save, or save and leave the note</source>
+        <translation>保存、または保存してノートを離れる</translation>
+    </message>
+    <message>
+        <source>Key or what it does</source>
+        <translation>キーまたは機能</translation>
     </message>
     <message>
         <source>New tag</source>

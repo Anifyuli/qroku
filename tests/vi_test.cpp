@@ -22,7 +22,8 @@ struct Pad {
     Pad &type(const QString &keys) // ⎋ Escape, ↵ Return, ® Ctrl+R
     {
         for (const QChar k : keys) {
-            const QChar key = k == QChar(u'⎋') ? QChar(0x1b) : k == QChar(u'®') ? QChar(0x12) : k == QChar(u'↵') ? QChar('\r') : k;
+            const QChar key = k == QChar(u'⎋') ? QChar(0x1b) : k == QChar(u'®') ? QChar(0x12) : k == QChar(u'↵') ? QChar('\r') : k == QChar(u'⌫') ? QChar(0x17) : k;
+            vi.sight(1, 3);
             if (vi.key(&doc, at, key)) continue;
             QTextCursor c(&doc); // what the editor does in insert mode
             c.setPosition(at.cursor);
@@ -160,6 +161,81 @@ int main(int argc, char *argv[])
     IS("|one two three", "dwdwuu®", "|two three");
     IS("|one", "ix y z⎋u", "|one");
     OK(Pad("|one").type("ofoo⎋obar⎋u").doc.toPlainText() == "one\nfoo" && Pad("|one").type("ix y z⎋u®").doc.toPlainText() == "x y zone");
+    // The rest of vim.rtorr.com that a note has a use for
+    IS("a\nb\nc\nd\n|e", "H", "a\n|b\nc\nd\ne");
+    IS("|a\nb\nc\nd\ne", "M", "a\nb\n|c\nd\ne");
+    IS("|a\nb\nc\nd\ne", "L", "a\nb\nc\n|d\ne");
+    IS("one two| three", "ge", "one tw|o three");
+    IS("one two thr|ee", "2ge", "on|e two three");
+    IS("|one two  \nx", "g_", "one tw|o  \nx");
+    IS("|a (b (c) d) e", "%", "a (b (c) d|) e");
+    IS("a (b (c) d|) e", "%", "a |(b (c) d) e");
+    IS("|a (b) c", "wd%", "a | c");
+    IS("|one two", "eax⎋", "one|x two");
+    IS("one two|", "a x⌫y⎋", "one two |y");
+    IS("|abcd", "Rxy⎋", "x|ycd");
+    IS("|ab", "Rxyz\b⎋", "x|y");
+    IS("|abcd", "Rxy\b\b⎋", "|abcd");
+    IS("|abcdef", "Rxy⎋l.", "xyx|yef");
+    IS("|a\n  b", "gJ", "a|  b");
+    IS("|one two", "gUw", "|ONE two");
+    IS("|ONE two", "guu", "|one two");
+    IS("o|ne Two", "g~~", "|ONE tWO");
+    IS("o|ne two", "gUiww.", "ONE |TWO");
+    IS("|a\nb\nc", ">>", "    |a\nb\nc");
+    IS("|a\nb\nc", "2>>", "    |a\n    b\nc");
+    IS("      |a", "<<", "  |a");
+    IS("|a\nb\nc", "Vj>.", "        |a\n        b\nc");
+    IS("x <b>on|e</b> y", "dit", "x <b>|</b> y");
+    IS("x <b>on|e</b> y", "dat", "x | y");
+    IS("<p>a <br> <i>b</i> |c</p>", "cit!⎋", "<p>|!</p>");
+    IS("a\nb|b\n\nc", "dap", "|c");
+    IS("x\n\na\nb|b\n\nc", "dip", "x\n\n|\nc");
+    IS("f(a|, {b})", "vibd", "f(|)");
+    IS("|one two", "\"ayww\"byw0\"aP", "one| one two");
+    IS("|one two", "ywwdw\"0P", "oneone|  ");
+    IS("|a\nb\nc", "\"qdd\"Qdd\"qp", "c\n|a\nb");
+    IS("|a\nb\nc", "yyj\"_ddp", "a\nc\n|a");
+    IS("|a\nb\nc", "yygpix⎋", "a\na\n|xb\nc");
+    IS("|one\ntwo\nthree", "mxGd'x", "|");
+    IS("o|ne\ntwo\nthree", "mxG`x", "o|ne\ntwo\nthree");
+    IS("one\nt|wo\nthree", "mxggOnew⎋G`x", "new\none\nt|wo\nthree");
+    IS("one\nt|wo\nthree", "gg``", "one\nt|wo\nthree");
+    IS("one\nt|wo\nthree", "xgg`.", "one\nt|o\nthree");
+    IS("|a\nb\nc\nd", "qaA!⎋jq2@a", "a!\nb!\nc!\n|d");
+    IS("|a\nb\nc\nd", "qaA!⎋jq@a@@", "a!\nb!\nc!\n|d");
+    IS("|a\nb\nc", "qaA!⎋jq99@a", "a!\nb!\nc|!");
+    IS("|a\nb\nc\nd", ":3↵", "a\nb\n|c\nd");
+    IS("|a\nb\nc\nd", ":2,3d↵", "a\n|d");
+    IS("a\n|b\nc\nd", ":.,$d↵", "|a");
+    IS("a\nb\n|c\nd", ":.,1d↵", "|d");
+    IS("|a a\na a", ":s/a/b/↵", "|b a\na a");
+    IS("|a a\na a", ":%s/a/b/g↵", "b b\n|b b");
+    IS("|a a\na a", ":%s/A/b/gi↵", "b b\n|b b");
+    IS("|a/b", ":s/\\//-/↵", "|a-b");
+    IS("|a/b", ":s#/#-#↵", "|a-b");
+    IS("|a a\na a\na", "Vj:s/a//g↵u", "|a a\na a\na");
+    IS("|ab\nx\nb", ":g/b/d↵", "|x");
+    IS("|ab\nx\nb", ":g!/b/d↵", "ab\n|b");
+    IS("|ab\nx\nb", ":v/b/d↵", "ab\n|b");
+    IS("|ab", ":s/zz/y/↵x", "|b");
+    IS("|ab", ":abc\b\b\b\bx", "|b");
+    {
+        Pad p("|a\nb");
+        const auto says = [&](const QString &keys) { p.type(keys); return p.vi.said(); };
+        OK(says("zz") == "middle" && says("zt") == "top" && says("zb") == "bottom" && says("x").isEmpty());
+        OK(says(":w↵") == "write" && says(":q↵") == "quit" && says(":wq↵") == "quit" && says("ZZ") == "quit" && says(":help↵") == "help");
+        OK(says(":tabnew↵") == "unknown tabnew" && says(":%s/b/c/↵") == "replaced 1" && says(":%s/zz/c/↵") == "missing zz");
+        p.type("qa");
+        OK(p.vi.recording() == "a");
+        p.type("q");
+        OK(p.vi.recording().isEmpty());
+        QGuiApplication::clipboard()->setText("out\n");
+        p.type("gg\"+P");
+        OK(p.doc.toPlainText().startsWith("out\n"));
+        p.type("yy\"_dd");
+        OK(QGuiApplication::clipboard()->text() == "out\n");
+    }
     // Half a command does nothing, and Escape forgets it
     IS("|one two", "d⎋w", "one |two");
     IS("|one two", "dqw", "one |two");
@@ -177,7 +253,7 @@ int main(int argc, char *argv[])
     p.type("y");
     OK(QGuiApplication::clipboard()->text() == "one" && p.at.cursor == 0);
     // Any keys at all: no crash, and the cursor stays in the text
-    const QString all = "hjklwbeWBE0^$gGftFT;,{}/?nN*dcyxXsSDCYpPJriaIAoOvVu.~123 \"(w⎋®↵\bqz🚀";
+    const QString all = "hjklwbeWBE0^$gGftFT;,{}/?nN*dcyxXsSDCYpPJriaIAoOvVu.~123 \"(w⎋®↵\bqz🚀RHMLm'`%@@a<>:sgt_⌫";
     quint32 r = 7;
     for (int round = 0; round < 300; ++round) {
         Pad q(round % 3 ? "one |two, (three)\n\n  four \"five\" 🚀\nsix" : "|");

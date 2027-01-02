@@ -595,6 +595,18 @@
         <translation>无法显示提醒：请在系统设置中允许 Qroku 的通知</translation>
     </message>
     <message>
+        <source>Replaced: %1</source>
+        <translation>已替换：%1</translation>
+    </message>
+    <message>
+        <source>Not found: %1</source>
+        <translation>未找到：%1</translation>
+    </message>
+    <message>
+        <source>Vi in Qroku does not know :%1</source>
+        <translation>Qroku 的 Vi 不支持 :%1</translation>
+    </message>
+    <message>
         <source>Put the cursor in a numbered list first</source>
         <translation>请先将光标放在编号列表中</translation>
     </message>
@@ -665,6 +677,18 @@
     <message>
         <source>Beside the text, in Markdown.</source>
         <translation>显示在 Markdown 正文旁。</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>键盘快捷键</translation>
+    </message>
+    <message>
+        <source>F1 shows them anywhere.</source>
+        <translation>随时按 F1 查看。</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>显示…</translation>
     </message>
     <message>
         <source>Vi keys</source>
@@ -1893,6 +1917,270 @@
     <message>
         <source>Close</source>
         <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>任何位置</translation>
+    </message>
+    <message>
+        <source>Go to a note, a tag or a notebook</source>
+        <translation>转到笔记、标签或笔记本</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>搜索</translation>
+    </message>
+    <message>
+        <source>Next editor mode</source>
+        <translation>下一个编辑模式</translation>
+    </message>
+    <message>
+        <source>This window</source>
+        <translation>此窗口</translation>
+    </message>
+    <message>
+        <source>Writing</source>
+        <translation>写作</translation>
+    </message>
+    <message>
+        <source>Bold, italic</source>
+        <translation>粗体、斜体</translation>
+    </message>
+    <message>
+        <source>Strike out, highlight</source>
+        <translation>删除线、高亮</translation>
+    </message>
+    <message>
+        <source>Undo, redo</source>
+        <translation>撤销、重做</translation>
+    </message>
+    <message>
+        <source>List item one level in or out</source>
+        <translation>列表项缩进或减少一级</translation>
+    </message>
+    <message>
+        <source>New line in the same list item</source>
+        <translation>在同一列表项中换行</translation>
+    </message>
+    <message>
+        <source>List of notes</source>
+        <translation>笔记列表</translation>
+    </message>
+    <message>
+        <source>Choose one more, or all up to there</source>
+        <translation>再选一个，或选到该处为止</translation>
+    </message>
+    <message>
+        <source>Choose all, or none</source>
+        <translation>全选，或取消选择</translation>
+    </message>
+    <message>
+        <source>Move the chosen ones to the trash</source>
+        <translation>将所选移到回收站</translation>
+    </message>
+    <message>
+        <source>Back to the note</source>
+        <translation>返回笔记</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>模式</translation>
+    </message>
+    <message>
+        <source>Insert before or after the cursor</source>
+        <translation>在光标前或后插入</translation>
+    </message>
+    <message>
+        <source>Insert at the start or the end of the line</source>
+        <translation>在行首或行尾插入</translation>
+    </message>
+    <message>
+        <source>New line below or above</source>
+        <translation>在下方或上方新建一行</translation>
+    </message>
+    <message>
+        <source>Write over the text</source>
+        <translation>覆盖文字</translation>
+    </message>
+    <message>
+        <source>Select letters or lines</source>
+        <translation>选择字符或整行</translation>
+    </message>
+    <message>
+        <source>Back to normal mode</source>
+        <translation>返回普通模式</translation>
+    </message>
+    <message>
+        <source>While inserting: delete the word or the letter before</source>
+        <translation>插入时：删除前一个词或字符</translation>
+    </message>
+    <message>
+        <source>Movement</source>
+        <translation>移动</translation>
+    </message>
+    <message>
+        <source>Left, down, up, right</source>
+        <translation>左、下、上、右</translation>
+    </message>
+    <message>
+        <source>Down and up within wrapped lines</source>
+        <translation>在折行内下移、上移</translation>
+    </message>
+    <message>
+        <source>Next word, word before</source>
+        <translation>下一个词、上一个词</translation>
+    </message>
+    <message>
+        <source>End of the word, or of the one before</source>
+        <translation>词尾，或上一个词的词尾</translation>
+    </message>
+    <message>
+        <source>Start of the line, its first letter</source>
+        <translation>行首、第一个字符</translation>
+    </message>
+    <message>
+        <source>End of the line, its last letter</source>
+        <translation>行尾、最后一个字符</translation>
+    </message>
+    <message>
+        <source>First line, last line, line 5</source>
+        <translation>首行、末行、第 5 行</translation>
+    </message>
+    <message>
+        <source>Top, middle and bottom of the view</source>
+        <translation>视图顶部、中间和底部</translation>
+    </message>
+    <message>
+        <source>Paragraph before, next paragraph</source>
+        <translation>上一段、下一段</translation>
+    </message>
+    <message>
+        <source>The matching bracket</source>
+        <translation>匹配的括号</translation>
+    </message>
+    <message>
+        <source>To the next x in the line, or just before it; capitals go back</source>
+        <translation>到本行下一个 x，或其前一格；大写为反向</translation>
+    </message>
+    <message>
+        <source>The same again, or the other way</source>
+        <translation>再次执行，或反向</translation>
+    </message>
+    <message>
+        <source>Half a page down or up</source>
+        <translation>向下或向上半页</translation>
+    </message>
+    <message>
+        <source>Bring this line to the top, the middle or the bottom</source>
+        <translation>将本行置于顶部、中间或底部</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <translation>编辑</translation>
+    </message>
+    <message>
+        <source>A number in front repeats</source>
+        <translation>前面加数字表示重复</translation>
+    </message>
+    <message>
+        <source>Delete, change or copy up to a movement, as in dw or c$</source>
+        <translation>删除、更改或复制到移动处，如 dw 或 c$</translation>
+    </message>
+    <message>
+        <source>The same with whole lines</source>
+        <translation>对整行执行同样操作</translation>
+    </message>
+    <message>
+        <source>In a word, paragraph, quotes, brackets or tags, as in ciw; with a instead of i, all of it</source>
+        <translation>词、段落、引号、括号或标签之内，如 ciw；用 a 代替 i 则包含全部</translation>
+    </message>
+    <message>
+        <source>Delete or replace a letter</source>
+        <translation>删除或替换一个字符</translation>
+    </message>
+    <message>
+        <source>Switch the case, small letters, capitals</source>
+        <translation>切换大小写、改为小写、改为大写</translation>
+    </message>
+    <message>
+        <source>Join lines, with or without a space</source>
+        <translation>合并行，带或不带空格</translation>
+    </message>
+    <message>
+        <source>Indent more or less</source>
+        <translation>增加或减少缩进</translation>
+    </message>
+    <message>
+        <source>Repeat the last change</source>
+        <translation>重复上次更改</translation>
+    </message>
+    <message>
+        <source>Paste after or before the cursor</source>
+        <translation>在光标后或前粘贴</translation>
+    </message>
+    <message>
+        <source>Copy into register a, paste from it</source>
+        <translation>复制到寄存器 a，从中粘贴</translation>
+    </message>
+    <message>
+        <source>Paste from the clipboard</source>
+        <translation>从剪贴板粘贴</translation>
+    </message>
+    <message>
+        <source>Searching and replacing</source>
+        <translation>搜索与替换</translation>
+    </message>
+    <message>
+        <source>Search onwards or backwards</source>
+        <translation>向前或向后搜索</translation>
+    </message>
+    <message>
+        <source>Next, the one before, the word under the cursor</source>
+        <translation>下一个、上一个、光标处的词</translation>
+    </message>
+    <message>
+        <source>Replace in this line, or everywhere</source>
+        <translation>在本行或全文替换</translation>
+    </message>
+    <message>
+        <source>Delete the lines with this text, or without it</source>
+        <translation>删除含有或不含此文字的行</translation>
+    </message>
+    <message>
+        <source>Go to line 12, delete lines 2 to 5</source>
+        <translation>转到第 12 行，删除第 2 至 5 行</translation>
+    </message>
+    <message>
+        <source>Marks and macros</source>
+        <translation>标记与宏</translation>
+    </message>
+    <message>
+        <source>Mark this place, go there, or to its line</source>
+        <translation>标记此处，转到该处或该行</translation>
+    </message>
+    <message>
+        <source>Back to where you jumped from</source>
+        <translation>返回跳转前的位置</translation>
+    </message>
+    <message>
+        <source>Record macro a, stop recording</source>
+        <translation>录制宏 a，停止录制</translation>
+    </message>
+    <message>
+        <source>Run macro a, run it again</source>
+        <translation>运行宏 a，再次运行</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>笔记</translation>
+    </message>
+    <message>
+        <source>Save, or save and leave the note</source>
+        <translation>保存，或保存并离开笔记</translation>
+    </message>
+    <message>
+        <source>Key or what it does</source>
+        <translation>按键或功能</translation>
     </message>
     <message>
         <source>New tag</source>

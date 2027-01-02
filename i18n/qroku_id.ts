@@ -603,12 +603,36 @@
         <translation>Alarm tidak bisa muncul: izinkan notifikasi Qroku di setelan sistem</translation>
     </message>
     <message>
+        <source>Replaced: %1</source>
+        <translation>Diganti: %1</translation>
+    </message>
+    <message>
+        <source>Not found: %1</source>
+        <translation>Tidak ditemukan: %1</translation>
+    </message>
+    <message>
+        <source>Vi in Qroku does not know :%1</source>
+        <translation>Vi di Qroku tidak mengenal :%1</translation>
+    </message>
+    <message>
         <source>Line numbers</source>
         <translation>Nomor baris</translation>
     </message>
     <message>
         <source>Beside the text, in Markdown.</source>
         <translation>Di samping teks, dalam Markdown.</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Pintasan papan ketik</translation>
+    </message>
+    <message>
+        <source>F1 shows them anywhere.</source>
+        <translation>F1 menampilkannya di mana saja.</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>Tampilkan…</translation>
     </message>
     <message>
         <source>Vi keys</source>
@@ -1189,6 +1213,270 @@
     <message>
         <source>No note links here</source>
         <translation>Belum ada catatan yang menautkan ke sini</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>Di mana saja</translation>
+    </message>
+    <message>
+        <source>Go to a note, a tag or a notebook</source>
+        <translation>Buka catatan, tag, atau buku catatan</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Cari</translation>
+    </message>
+    <message>
+        <source>Next editor mode</source>
+        <translation>Mode editor berikutnya</translation>
+    </message>
+    <message>
+        <source>This window</source>
+        <translation>Jendela ini</translation>
+    </message>
+    <message>
+        <source>Writing</source>
+        <translation>Menulis</translation>
+    </message>
+    <message>
+        <source>Bold, italic</source>
+        <translation>Tebal, miring</translation>
+    </message>
+    <message>
+        <source>Strike out, highlight</source>
+        <translation>Coret, sorot</translation>
+    </message>
+    <message>
+        <source>Undo, redo</source>
+        <translation>Urungkan, ulangi</translation>
+    </message>
+    <message>
+        <source>List item one level in or out</source>
+        <translation>Butir daftar masuk atau keluar satu tingkat</translation>
+    </message>
+    <message>
+        <source>New line in the same list item</source>
+        <translation>Baris baru dalam butir yang sama</translation>
+    </message>
+    <message>
+        <source>List of notes</source>
+        <translation>Daftar catatan</translation>
+    </message>
+    <message>
+        <source>Choose one more, or all up to there</source>
+        <translation>Pilih satu lagi, atau semua sampai di situ</translation>
+    </message>
+    <message>
+        <source>Choose all, or none</source>
+        <translation>Pilih semua, atau batalkan</translation>
+    </message>
+    <message>
+        <source>Move the chosen ones to the trash</source>
+        <translation>Pindahkan yang dipilih ke tempat sampah</translation>
+    </message>
+    <message>
+        <source>Back to the note</source>
+        <translation>Kembali ke catatan</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>Mode</translation>
+    </message>
+    <message>
+        <source>Insert before or after the cursor</source>
+        <translation>Sisipkan sebelum atau sesudah kursor</translation>
+    </message>
+    <message>
+        <source>Insert at the start or the end of the line</source>
+        <translation>Sisipkan di awal atau akhir baris</translation>
+    </message>
+    <message>
+        <source>New line below or above</source>
+        <translation>Baris baru di bawah atau di atas</translation>
+    </message>
+    <message>
+        <source>Write over the text</source>
+        <translation>Timpa teks</translation>
+    </message>
+    <message>
+        <source>Select letters or lines</source>
+        <translation>Pilih huruf atau baris</translation>
+    </message>
+    <message>
+        <source>Back to normal mode</source>
+        <translation>Kembali ke mode normal</translation>
+    </message>
+    <message>
+        <source>While inserting: delete the word or the letter before</source>
+        <translation>Saat menyisipkan: hapus kata atau huruf sebelumnya</translation>
+    </message>
+    <message>
+        <source>Movement</source>
+        <translation>Gerakan</translation>
+    </message>
+    <message>
+        <source>Left, down, up, right</source>
+        <translation>Kiri, bawah, atas, kanan</translation>
+    </message>
+    <message>
+        <source>Down and up within wrapped lines</source>
+        <translation>Turun dan naik di dalam baris yang melipat</translation>
+    </message>
+    <message>
+        <source>Next word, word before</source>
+        <translation>Kata berikutnya, kata sebelumnya</translation>
+    </message>
+    <message>
+        <source>End of the word, or of the one before</source>
+        <translation>Akhir kata, atau akhir kata sebelumnya</translation>
+    </message>
+    <message>
+        <source>Start of the line, its first letter</source>
+        <translation>Awal baris, huruf pertamanya</translation>
+    </message>
+    <message>
+        <source>End of the line, its last letter</source>
+        <translation>Akhir baris, huruf terakhirnya</translation>
+    </message>
+    <message>
+        <source>First line, last line, line 5</source>
+        <translation>Baris pertama, baris terakhir, baris 5</translation>
+    </message>
+    <message>
+        <source>Top, middle and bottom of the view</source>
+        <translation>Atas, tengah, dan bawah tampilan</translation>
+    </message>
+    <message>
+        <source>Paragraph before, next paragraph</source>
+        <translation>Paragraf sebelumnya, paragraf berikutnya</translation>
+    </message>
+    <message>
+        <source>The matching bracket</source>
+        <translation>Kurung pasangannya</translation>
+    </message>
+    <message>
+        <source>To the next x in the line, or just before it; capitals go back</source>
+        <translation>Ke x berikutnya di baris itu, atau tepat sebelumnya; huruf besar ke arah sebaliknya</translation>
+    </message>
+    <message>
+        <source>The same again, or the other way</source>
+        <translation>Ulangi, atau ke arah sebaliknya</translation>
+    </message>
+    <message>
+        <source>Half a page down or up</source>
+        <translation>Setengah halaman ke bawah atau ke atas</translation>
+    </message>
+    <message>
+        <source>Bring this line to the top, the middle or the bottom</source>
+        <translation>Taruh baris ini di atas, tengah, atau bawah</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <translation>Menyunting</translation>
+    </message>
+    <message>
+        <source>A number in front repeats</source>
+        <translation>Angka di depan mengulang</translation>
+    </message>
+    <message>
+        <source>Delete, change or copy up to a movement, as in dw or c$</source>
+        <translation>Hapus, ganti, atau salin sejauh gerakan, seperti dw atau c$</translation>
+    </message>
+    <message>
+        <source>The same with whole lines</source>
+        <translation>Sama, untuk seluruh baris</translation>
+    </message>
+    <message>
+        <source>In a word, paragraph, quotes, brackets or tags, as in ciw; with a instead of i, all of it</source>
+        <translation>Di dalam kata, paragraf, kutip, kurung, atau tag, seperti ciw; dengan a alih-alih i, seluruhnya</translation>
+    </message>
+    <message>
+        <source>Delete or replace a letter</source>
+        <translation>Hapus atau ganti satu huruf</translation>
+    </message>
+    <message>
+        <source>Switch the case, small letters, capitals</source>
+        <translation>Balik besar-kecil huruf, huruf kecil, huruf besar</translation>
+    </message>
+    <message>
+        <source>Join lines, with or without a space</source>
+        <translation>Gabungkan baris, dengan atau tanpa spasi</translation>
+    </message>
+    <message>
+        <source>Indent more or less</source>
+        <translation>Tambah atau kurangi indentasi</translation>
+    </message>
+    <message>
+        <source>Repeat the last change</source>
+        <translation>Ulangi perubahan terakhir</translation>
+    </message>
+    <message>
+        <source>Paste after or before the cursor</source>
+        <translation>Tempel sesudah atau sebelum kursor</translation>
+    </message>
+    <message>
+        <source>Copy into register a, paste from it</source>
+        <translation>Salin ke register a, tempel dari sana</translation>
+    </message>
+    <message>
+        <source>Paste from the clipboard</source>
+        <translation>Tempel dari papan klip</translation>
+    </message>
+    <message>
+        <source>Searching and replacing</source>
+        <translation>Mencari dan mengganti</translation>
+    </message>
+    <message>
+        <source>Search onwards or backwards</source>
+        <translation>Cari ke depan atau ke belakang</translation>
+    </message>
+    <message>
+        <source>Next, the one before, the word under the cursor</source>
+        <translation>Berikutnya, sebelumnya, kata di bawah kursor</translation>
+    </message>
+    <message>
+        <source>Replace in this line, or everywhere</source>
+        <translation>Ganti di baris ini, atau di semuanya</translation>
+    </message>
+    <message>
+        <source>Delete the lines with this text, or without it</source>
+        <translation>Hapus baris yang memuat teks ini, atau yang tidak</translation>
+    </message>
+    <message>
+        <source>Go to line 12, delete lines 2 to 5</source>
+        <translation>Ke baris 12, hapus baris 2 sampai 5</translation>
+    </message>
+    <message>
+        <source>Marks and macros</source>
+        <translation>Penanda dan makro</translation>
+    </message>
+    <message>
+        <source>Mark this place, go there, or to its line</source>
+        <translation>Tandai tempat ini, pergi ke sana, atau ke barisnya</translation>
+    </message>
+    <message>
+        <source>Back to where you jumped from</source>
+        <translation>Kembali ke tempat sebelum melompat</translation>
+    </message>
+    <message>
+        <source>Record macro a, stop recording</source>
+        <translation>Rekam makro a, hentikan rekaman</translation>
+    </message>
+    <message>
+        <source>Run macro a, run it again</source>
+        <translation>Jalankan makro a, jalankan lagi</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Catatan</translation>
+    </message>
+    <message>
+        <source>Save, or save and leave the note</source>
+        <translation>Simpan, atau simpan lalu keluar dari catatan</translation>
+    </message>
+    <message>
+        <source>Key or what it does</source>
+        <translation>Tombol atau kegunaannya</translation>
     </message>
     <message>
         <source>New tag</source>

@@ -437,6 +437,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+X"; enabled: win.writer.activeFocus; onActivated: win.format("strike") }
     Shortcut { sequence: "Ctrl+K"; enabled: win.writer.activeFocus; onActivated: win.format("link") }
     Shortcut { sequence: "Ctrl+P"; onActivated: goDialog.show("open") }
+    Shortcut { sequences: ["F1", "Ctrl+/"]; enabled: !win.phone; onActivated: keysDialog.show(false) }
     Shortcut { sequence: "Ctrl+Shift+H"; enabled: win.writer.activeFocus; onActivated: win.format("mark") }
 
     // ------------------------------------------------------------ editing
@@ -513,20 +514,38 @@ ApplicationWindow {
     onViOnChanged: vi.reset()
     function viKey(e) {
         if (!viOn) return false
-        let k = ({[Qt.Key_Escape]: "\x1b", [Qt.Key_Return]: "\r", [Qt.Key_Enter]: "\r", [Qt.Key_Backspace]: "\b", [Qt.Key_Delete]: "x", [Qt.Key_Left]: "h", [Qt.Key_Right]: "l", [Qt.Key_Up]: "k", [Qt.Key_Down]: "j", [Qt.Key_Home]: "0", [Qt.Key_End]: "$"})[e.key] ?? e.text
-        const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier
-        if (ctrl && !alt) k = ({[Qt.Key_R]: "\x12", [Qt.Key_D]: "\x04", [Qt.Key_U]: "\x15", [Qt.Key_BracketLeft]: "\x1b"})[e.key] ?? "" // both: AltGr, for letters
-        else if (alt && !ctrl || e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) return false
-        if (!k || vi.mode === "insert" && k !== "\x1b") return false
+        const typing = vi.mode === "insert" || vi.mode === "replace", mac = Qt.platform.os === "osx" // whose Ctrl is Qt's Meta
+        const ctrl = e.modifiers & (mac ? Qt.MetaModifier : Qt.ControlModifier), other = e.modifiers & (mac ? Qt.ControlModifier : Qt.MetaModifier), alt = e.modifiers & Qt.AltModifier
+        const moves = {[Qt.Key_Delete]: "x", [Qt.Key_Left]: "h", [Qt.Key_Right]: "l", [Qt.Key_Up]: "k", [Qt.Key_Down]: "j", [Qt.Key_Home]: "0", [Qt.Key_End]: "$"}[e.key]
+        if (other || (alt && !ctrl && !mac) || e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab || (moves && typing)) return false
+        if (moves && /[/?:]/.test(vi.pending)) return true // no letters for what is being sought
+        let k = moves ?? {[Qt.Key_Escape]: "\x1b", [Qt.Key_Return]: "\r", [Qt.Key_Enter]: "\r", [Qt.Key_Backspace]: "\b"}[e.key] ?? e.text
+        if (ctrl && !alt) k = (typing ? {[Qt.Key_BracketLeft]: "\x1b", [Qt.Key_H]: "\x7f", [Qt.Key_W]: "\x17", [Qt.Key_J]: "\n"}
+                                      : {[Qt.Key_BracketLeft]: "\x1b", [Qt.Key_R]: "\x12", [Qt.Key_D]: "\x04", [Qt.Key_U]: "\x15"})[e.key] ?? "" // both: AltGr, for letters
+        if (!k || vi.mode === "insert" && !"\x1b\x7f\x17\n".includes(k)) return false
+        const line = (y) => richText.lineOf(body.textDocument, body.positionAt(body.leftPadding, y)) - 1
         let did = false
         for (const c of k.split("")) { // an emoji is two
             const at = body.selectionStart === body.cursorPosition ? body.selectionEnd : body.selectionStart
-            const r = vi.key(body.textDocument, at, body.cursorPosition, c, Math.floor(editor.height / numbers.row))
+            const r = vi.key(body.textDocument, at, body.cursorPosition, c, line(editor.contentY + numbers.row / 2), line(editor.contentY + editor.height - numbers.row))
             if (!r.handled) break
             did = true
             body.select(r.anchor, r.cursor)
+            if (r.said) viSaid(r.said)
         }
         return did
+    }
+    function viSaid(what) {
+        const [verb, rest] = [what.split(" ", 1)[0], what.slice(what.indexOf(" ") + 1)]
+        if (["top", "middle", "bottom"].includes(verb)) {
+            const r = body.positionToRectangle(body.cursorPosition), room = editor.height - r.height
+            editor.contentY = Math.max(0, Math.min(editor.contentHeight - editor.height, r.y - (verb === "top" ? 0 : verb === "middle" ? room / 2 : room)))
+        } else if (verb === "write") flush()
+        else if (verb === "quit") { if (narrow) leave(); else if (flush()) noteList.forceActiveFocus() }
+        else if (verb === "help") keysDialog.show(true)
+        else if (verb === "replaced") toast(qsTr("Replaced: %1").arg(rest))
+        else if (verb === "missing") toast(qsTr("Not found: %1").arg(rest))
+        else toast(qsTr("Vi in Qroku does not know :%1").arg(rest))
     }
     function listKey(what) {
         if (mode === "rich") {
@@ -1750,6 +1769,12 @@ ApplicationWindow {
                                 }
                                 SettingRow {
                                     visible: !win.phone
+                                    title: qsTr("Keyboard shortcuts")
+                                    subtitle: qsTr("F1 shows them anywhere.")
+                                    ActionButton { kind: "outline"; text: qsTr("Show…"); onClicked: keysDialog.show(false) }
+                                }
+                                SettingRow {
+                                    visible: !win.phone
                                     title: qsTr("Vi keys")
                                     subtitle: qsTr("Normal, insert and visual mode, in Markdown. If you do not know Vi, leave it off.")
                                     Switch { checked: look.viKeys; onToggled: look.viKeys = checked; Accessible.name: qsTr("Vi keys") }
@@ -2579,7 +2604,7 @@ ApplicationWindow {
                             Label {
                                 id: viSays
                                 anchors.centerIn: parent
-                                text: (vi.pending ? vi.pending + "   " : "") + vi.mode.toUpperCase()
+                                text: (vi.pending ? vi.pending + "   " : "") + (vi.recording ? "● @" + vi.recording + "   " : "") + (vi.mode === "line" ? "V-LINE" : vi.mode.toUpperCase())
                                 textFormat: Text.PlainText
                                 font.pixelSize: win.sp(12); font.weight: Font.Medium
                                 color: vi.mode === "normal" ? win.m3.surfaceInk : win.m3.primaryInk
@@ -3819,6 +3844,109 @@ ApplicationWindow {
             }
         }
         footer: Options { ActionButton { kind: "outline"; text: qsTr("Close"); onClicked: goDialog.close() } }
+    }
+    ModalDialog {
+        id: keysDialog
+        function show(vim) {
+            if (opened) return
+            keysText.clear()
+            open()
+            keysList.positionViewAtIndex(vim ? Math.max(0, all.findIndex(k => k[0].startsWith("Vi"))) : 0, ListView.Beginning)
+        }
+        // [section, keys with spaces between them, what they do]
+        readonly property var own: [
+            [qsTr("Anywhere"), "Ctrl+N", qsTr("New note")], [qsTr("Anywhere"), "Ctrl+T", qsTr("New to-do")],
+            [qsTr("Anywhere"), "Ctrl+P", qsTr("Go to a note, a tag or a notebook")], [qsTr("Anywhere"), "Ctrl+F", qsTr("Search")],
+            [qsTr("Anywhere"), "Ctrl+E", qsTr("Next editor mode")], [qsTr("Anywhere"), "Ctrl+S", qsTr("Synchronise")],
+            [qsTr("Anywhere"), "F1 Ctrl+/", qsTr("This window")],
+            [qsTr("Writing"), "Ctrl+B Ctrl+I", qsTr("Bold, italic")], [qsTr("Writing"), "Ctrl+Shift+X Ctrl+Shift+H", qsTr("Strike out, highlight")],
+            [qsTr("Writing"), "Ctrl+K", qsTr("Link")], [qsTr("Writing"), "Ctrl+Z Ctrl+Shift+Z", qsTr("Undo, redo")],
+            [qsTr("Writing"), "Tab Shift+Tab", qsTr("List item one level in or out")], [qsTr("Writing"), "Shift+Enter", qsTr("New line in the same list item")],
+            [qsTr("List of notes"), "Ctrl+Click Shift+Click", qsTr("Choose one more, or all up to there")], [qsTr("List of notes"), "Ctrl+A Esc", qsTr("Choose all, or none")],
+            [qsTr("List of notes"), "Del", qsTr("Move the chosen ones to the trash")],
+            [qsTr("Whiteboard"), "Ctrl+Z Ctrl+Shift+Z", qsTr("Undo, redo")], [qsTr("Whiteboard"), "Del", qsTr("Delete what is selected")], [qsTr("Whiteboard"), "Esc", qsTr("Back to the note")]
+        ]
+        readonly property var vim: [
+            ["Vi · " + qsTr("Modes"), "i a", qsTr("Insert before or after the cursor")], ["Vi · " + qsTr("Modes"), "I A", qsTr("Insert at the start or the end of the line")],
+            ["Vi · " + qsTr("Modes"), "o O", qsTr("New line below or above")], ["Vi · " + qsTr("Modes"), "R", qsTr("Write over the text")],
+            ["Vi · " + qsTr("Modes"), "v V", qsTr("Select letters or lines")], ["Vi · " + qsTr("Modes"), "Esc Ctrl+[", qsTr("Back to normal mode")],
+            ["Vi · " + qsTr("Modes"), "Ctrl+W Ctrl+H", qsTr("While inserting: delete the word or the letter before")],
+            ["Vi · " + qsTr("Movement"), "h j k l", qsTr("Left, down, up, right")], ["Vi · " + qsTr("Movement"), "gj gk", qsTr("Down and up within wrapped lines")],
+            ["Vi · " + qsTr("Movement"), "w b", qsTr("Next word, word before")], ["Vi · " + qsTr("Movement"), "e ge", qsTr("End of the word, or of the one before")],
+            ["Vi · " + qsTr("Movement"), "0 ^", qsTr("Start of the line, its first letter")], ["Vi · " + qsTr("Movement"), "$ g_", qsTr("End of the line, its last letter")],
+            ["Vi · " + qsTr("Movement"), "gg G 5G", qsTr("First line, last line, line 5")], ["Vi · " + qsTr("Movement"), "H M L", qsTr("Top, middle and bottom of the view")],
+            ["Vi · " + qsTr("Movement"), "{ }", qsTr("Paragraph before, next paragraph")], ["Vi · " + qsTr("Movement"), "%", qsTr("The matching bracket")],
+            ["Vi · " + qsTr("Movement"), "fx tx Fx Tx", qsTr("To the next x in the line, or just before it; capitals go back")], ["Vi · " + qsTr("Movement"), "; ,", qsTr("The same again, or the other way")],
+            ["Vi · " + qsTr("Movement"), "Ctrl+D Ctrl+U", qsTr("Half a page down or up")], ["Vi · " + qsTr("Movement"), "zt zz zb", qsTr("Bring this line to the top, the middle or the bottom")],
+            ["Vi · " + qsTr("Editing"), "3w 2dd", qsTr("A number in front repeats")], ["Vi · " + qsTr("Editing"), "d c y", qsTr("Delete, change or copy up to a movement, as in dw or c$")],
+            ["Vi · " + qsTr("Editing"), "dd cc yy", qsTr("The same with whole lines")], ["Vi · " + qsTr("Editing"), "iw ip i\" i( it", qsTr("In a word, paragraph, quotes, brackets or tags, as in ciw; with a instead of i, all of it")],
+            ["Vi · " + qsTr("Editing"), "x r", qsTr("Delete or replace a letter")], ["Vi · " + qsTr("Editing"), "~ gu gU", qsTr("Switch the case, small letters, capitals")],
+            ["Vi · " + qsTr("Editing"), "J gJ", qsTr("Join lines, with or without a space")], ["Vi · " + qsTr("Editing"), ">> <<", qsTr("Indent more or less")],
+            ["Vi · " + qsTr("Editing"), "u Ctrl+R", qsTr("Undo, redo")], ["Vi · " + qsTr("Editing"), ".", qsTr("Repeat the last change")],
+            ["Vi · " + qsTr("Editing"), "p P", qsTr("Paste after or before the cursor")], ["Vi · " + qsTr("Editing"), "\"ayy \"ap", qsTr("Copy into register a, paste from it")],
+            ["Vi · " + qsTr("Editing"), "\"+p", qsTr("Paste from the clipboard")],
+            ["Vi · " + qsTr("Searching and replacing"), "/abc ?abc", qsTr("Search onwards or backwards")], ["Vi · " + qsTr("Searching and replacing"), "n N *", qsTr("Next, the one before, the word under the cursor")],
+            ["Vi · " + qsTr("Searching and replacing"), ":s/a/b/g :%s/a/b/g", qsTr("Replace in this line, or everywhere")], ["Vi · " + qsTr("Searching and replacing"), ":g/a/d :v/a/d", qsTr("Delete the lines with this text, or without it")],
+            ["Vi · " + qsTr("Searching and replacing"), ":12 :2,5d", qsTr("Go to line 12, delete lines 2 to 5")],
+            ["Vi · " + qsTr("Marks and macros"), "ma `a 'a", qsTr("Mark this place, go there, or to its line")], ["Vi · " + qsTr("Marks and macros"), "``", qsTr("Back to where you jumped from")],
+            ["Vi · " + qsTr("Marks and macros"), "qa q", qsTr("Record macro a, stop recording")], ["Vi · " + qsTr("Marks and macros"), "@a @@", qsTr("Run macro a, run it again")],
+            ["Vi · " + qsTr("Note"), ":w :q ZZ", qsTr("Save, or save and leave the note")], ["Vi · " + qsTr("Note"), ":h", qsTr("This window")]
+        ]
+        readonly property var all: win.viOn ? own.concat(vim) : own
+        readonly property var found: {
+            const t = keysText.text.trim().toLowerCase()
+            return t ? all.filter(k => k.some(x => x.toLowerCase().includes(t))) : all
+        }
+        readonly property bool mac: Qt.platform.os === "osx"
+        function named(key, vim) { return !mac ? key : vim ? key.replace("Ctrl+", "⌃") : key.replace("Ctrl+", "⌘").replace("Shift+", "⇧") }
+        rightPadding: 8 // the scroll bar goes in the margin
+        title: qsTr("Keyboard shortcuts")
+        width: Math.min(win.width - 32, win.sp(640))
+        height: Math.min(win.height - 32, win.sp(640))
+        onOpened: keysText.forceActiveFocus()
+        contentItem: ColumnLayout {
+            spacing: 12
+            TextField { id: keysText; Layout.fillWidth: true; Layout.rightMargin: 16; placeholderText: qsTr("Key or what it does") }
+            ListView {
+                id: keysList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: keysDialog.found
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ThinBar {}
+                delegate: Column {
+                    id: keyRow
+                    required property var modelData
+                    required property int index
+                    readonly property bool first: index === 0 || keysDialog.found[index - 1]?.[0] !== modelData[0]
+                    width: ListView.view.width - 16
+                    Label { visible: keyRow.first; text: keyRow.modelData[0]; topPadding: keyRow.index ? 16 : 0; bottomPadding: 4; color: win.m3.primary; font.weight: Font.Medium }
+                    RowLayout {
+                        width: parent.width
+                        spacing: 12
+                        Flow {
+                            Layout.preferredWidth: Math.min(win.sp(220), keyRow.width * 0.45)
+                            Layout.topMargin: 4; Layout.bottomMargin: 4
+                            spacing: 4
+                            Repeater {
+                                model: keyRow.modelData[1].split(" ")
+                                Rectangle {
+                                    required property string modelData
+                                    width: Math.max(height, cap.implicitWidth + 14); height: win.sp(26); radius: 6
+                                    color: win.m3.surfaceContainerHighest
+                                    border.color: win.m3.outlineVariant
+                                    Label { id: cap; anchors.centerIn: parent; text: keysDialog.named(parent.modelData, keyRow.modelData[0].startsWith("Vi")); textFormat: Text.PlainText; font.family: "monospace"; font.pixelSize: win.sp(13) }
+                                }
+                            }
+                        }
+                        Label { text: keyRow.modelData[2]; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                    }
+                }
+                Label { anchors.centerIn: parent; visible: keysList.count === 0; text: qsTr("Nothing found"); color: win.m3.surfaceVariantInk }
+            }
+        }
+        footer: Options { ActionButton { kind: "filled"; text: qsTr("Close"); onClicked: keysDialog.close() } }
     }
     ModalDialog {
         id: tagDialog

@@ -4,7 +4,8 @@
 
 ### New
 - Line numbers beside Markdown, if you switch them on. Settings → Editor → Line numbers
-- Vi keys for Markdown on the desktop, if you switch them on. Settings → Editor → Vi keys
+- Vi keys for Markdown on the desktop, if you switch them on: modes, text objects, registers, marks, macros, `:%s/old/new/g` and more. Settings → Editor → Vi keys
+- F1 shows all keyboard shortcuts
 
 ## 0.4.0 · 2 January 2027
 
