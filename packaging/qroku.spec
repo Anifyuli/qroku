@@ -1,5 +1,5 @@
 Name:           qroku
-Version:        0.4.0
+Version:        0.5.0
 Release:        1%{?snap}%{?dist}
 Summary:        Markdown notes, to-dos and whiteboards
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0; Fluent Emoji, beautiful-mermaid and the GitHub mark MIT; elkjs GPL-3.0-or-later; Roboto OFL-1.1
@@ -71,6 +71,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/qroku.desktop
 %{_datadir}/icons/hicolor/symbolic/apps/qroku-symbolic.svg
 
 %changelog
+* Sat Jan 02 2027 Anifyuli - 0.5.0-1
+- Line numbers beside Markdown, if switched on
+- Vi keys for Markdown on the desktop, if switched on: registers, marks, macros, replacing and more
+- F1 shows all keyboard shortcuts
+
 * Sat Jan 02 2027 Anifyuli - 0.4.0-1
 - Synchronising with Dropbox, in the folder that Joplin uses too
 - Spell checking while you write, in several languages at once
