@@ -66,7 +66,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 🔗 **Links between notes**, both ways, attachments of any kind, tags, and Ctrl+P to go anywhere
 - 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
 - 💾 **Offline first**: all notes are on your device, no account needed
-- 🔄 **Synchronises with OneDrive, Nextcloud, WebDAV, S3, Joplin Server, Joplin Cloud or a folder** that Joplin uses at the same time, with its progress in the sidebar. All but the folder are new: keep a backup
+- 🔄 **Synchronises with OneDrive, Dropbox, Nextcloud, WebDAV, S3, Joplin Server, Joplin Cloud or a folder** that Joplin uses at the same time, with its progress in the sidebar. All but the folder are new: keep a backup
 - 🔐 **End-to-end encryption**, the same as Joplin's: with your master password both read each other's notes, and the target cannot. New as well
 - 📤 **Export** everything as PDF, HTML, Markdown, JEX or RAW, or a single note as PDF, HTML or Markdown
 - 📥 **Import** from Joplin, Evernote, Obsidian, Markdown, HTML and plain text
