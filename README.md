@@ -11,9 +11,11 @@ that can share their notes with Joplin.
 
 **Qroku** is said *kiroku* (**きろく**), like the Japanese word 記録: a record, something written down.
 
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Anifyuli/qroku?color=00696d)](https://github.com/Anifyuli/qroku/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-00696d)](LICENSE)
+![Runs on Linux, Android, Windows and macOS](https://img.shields.io/badge/runs_on-Linux_·_Android_·_Windows_·_macOS-00696d)
 
-**[Install](#-install)** · **[Features](#-features)** · **[Moving from Joplin](#-moving-from-joplin)** · **[Not there yet](#-not-there-yet)** · **[Build](#-build)**
+**[Install](#-install)** · **[Features](#-features)** · **[What works where](#%EF%B8%8F-what-works-where)** · **[Synchronisation](#-synchronisation)** · **[Moving from Joplin](#-moving-from-joplin)** · **[Build](#-build)**
 
 <p><img src="data/screenshots/notes.png" alt="Notebooks, notes with colours and icons, and a note beside its preview" width="720"></p>
 
@@ -57,7 +59,7 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 📥 **Share to Qroku** on Android: text, links, pictures and files from other apps become notes
 - ⏰ **Alarms for to-dos**, shared with Joplin. On a computer they need Qroku open or in the tray; Android shows them by itself
 - 🚀 **A look for every note**: card colour, background, paper pattern and a 3D icon, from over 500 sorted by subject. Notebooks have icons too
-- 📝 **Spell checking** in several languages at once, with your system's dictionaries. New
+- 📝 **Spell checking** in several languages at once, with [your system's dictionaries](#dictionaries-for-the-spell-checker). New
 - 🌏 **Speaks your language**: English, Indonesian, Japanese, Simplified and Traditional Chinese (incl. Taiwan)
 - 🌗 Light, dark or your desktop's own colours, with any accent colour
 
@@ -67,19 +69,53 @@ endorsed by the Joplin project. "Joplin" is a trademark of its owner.
 - 🔗 **Links between notes**, both ways, attachments of any kind, tags, and Ctrl+P to go anywhere
 - 🔎 **Joplin's search filters**: `tag:`, `notebook:`, `type:todo`, `created:day-7`, `-not`…
 - 💾 **Offline first**: all notes are on your device, no account needed
-- 🔄 **Synchronises with OneDrive, Dropbox, Nextcloud, WebDAV, S3, Joplin Server, Joplin Cloud or a folder** that Joplin uses at the same time, with its progress in the sidebar. All but the folder are new: keep a backup
-- 🔐 **End-to-end encryption**, the same as Joplin's: with your master password both read each other's notes, and the target cannot. New as well
+- 🔄 **Synchronises** with [the same places as Joplin](#-synchronisation), at the same time as Joplin, with its progress in the sidebar
+- 🔐 **End-to-end encryption**, the same as Joplin's: with your master password both read each other's notes, and the target cannot
 - 📤 **Export** everything as PDF, HTML, Markdown, JEX or RAW, or a single note as PDF, HTML or Markdown
 - 📥 **Import** from Joplin, Evernote, Obsidian, Markdown, HTML and plain text
+
+## 🖥️ What works where
+
+It is one program everywhere. Some things need help from the system, and that differs:
+
+| | 🐧 Linux | 🪟 Windows | 💻 macOS | 🤖 Android |
+| --- | :---: | :---: | :---: | :---: |
+| Notes, whiteboards, history, search, export | ✅ | ✅ | ✅ | ✅ |
+| Synchronisation and encryption | ✅ | ✅ | ✅ | ✅ |
+| …with a folder on the device | ✅ | ✅ | ✅ | ❌ |
+| …while the window is closed | in the tray | in the tray | in the menu bar | ✅ |
+| Alarms for to-dos | open or in the tray | open or in the tray | open or in the menu bar | ✅ |
+| Spell checking | Hunspell | Windows' own | macOS' own | your keyboard's |
+| Web clipper, AI apps | ✅ | ✅ | ✅ | ❌ |
+| Camera, sharing from other apps | ❌ | ❌ | ❌ | ✅ |
+| **How far it has been tried** | by hand and by tests | tests only | tests only | on an emulator |
+
+If you use it on Windows, a Mac or a phone, [tell us how it goes](https://github.com/Anifyuli/qroku/issues): that helps most.
+For the iPhone see [its status](#iphone-and-ipad).
+
+## 🔄 Synchronisation
+
+Choose one under **Settings → Synchronisation**. All of them keep the notes as Joplin does, so Qroku and Joplin can share one:
+
+| Target | You need | Tried with |
+| --- | --- | --- |
+| **OneDrive** | a Microsoft account | the real OneDrive, a personal account |
+| **Dropbox** (new) | a Dropbox account | the real Dropbox |
+| **Nextcloud** | its address and an app password | Nextcloud 35, in turns with Joplin |
+| **WebDAV** | address, name and password | Apache, wsgidav |
+| **S3** | bucket and keys | SeaweedFS, in turns with Joplin; Versity. Not yet Amazon |
+| **Joplin Server** | its address and an account | Joplin Server 3.8, in turns with Joplin |
+| **Joplin Cloud** | an account | not yet with a real account |
+| **Folder**, also one that Syncthing or the like carries on | nothing | in turns with Joplin |
+
+> [!WARNING]
+> Qroku is young. Keep a JEX export of your notes before you let it synchronise with them.
 
 ## 🚚 Moving from Joplin
 
 - **Once:** in Joplin, export everything as JEX. In Qroku, open **Settings → Import and export → File…**
 - **Both side by side (desktop):** in Joplin, synchronise with **File system** and a folder. In Qroku, choose the same folder in
   **Settings → Synchronisation**. If a note was changed in both, no text is lost: the other version goes to a "Conflicts" notebook
-
-> [!WARNING]
-> Qroku is young. Keep a JEX export of your notes before you let it synchronise with them.
 
 Whiteboards and photos show up in Joplin as pictures, and so do notebook icons. The look of a note is kept there, but Joplin does not show it.
 
@@ -92,29 +128,36 @@ The whole plan is in [TODO.md](TODO.md).
 
 ## 📦 Install
 
-| Your system | Get it from | Updates by itself |
-| --- | --- | :---: |
-| 🎩 [Fedora 43+](#fedora-43) | Copr | ✅ |
-| 🦎 [openSUSE Tumbleweed, Slowroll](#opensuse-tumbleweed) | OBS | ✅ |
-| 🍥 [Debian testing, Ubuntu 26.04+](#debian-testing-and-ubuntu-2604) | OBS | ✅ |
-| 🏔️ [Arch Linux](#arch-linux) | Package on Releases | ❌ |
-| 🧩 [Flatpak](#flatpak) | FlatPark | ✅ |
-| 📦 [Any other distro](#any-other-distro-appimage), Debian 13 too | AppImage | ❌ |
-| 🤖 [Android 9+](#android) | APK on Releases | ❌ |
-| 🪟 [Windows 10 and 11](#windows), a first try | Installer on Releases | ❌ |
-| 💻 [macOS 13+](#macos), a first try | Disk image on Releases | ❌ |
-| 🍎 [iPhone and iPad](#iphone-and-ipad) | none yet, in preparation | |
+Find your system, then follow its steps below.
 
-Linux and Windows computers need a 64-bit Intel or AMD processor; Fedora's packages are for ARM too.
+| Your system | Versions | Processor | Get it from | Updates by itself |
+| --- | --- | --- | --- | :---: |
+| 🎩 [Fedora](#fedora) | 43 and newer | x86-64, ARM64 | Copr | ✅ |
+| 🦎 [openSUSE](#opensuse) | Tumbleweed, Slowroll | x86-64 | OBS | ✅ |
+| 🍥 [Debian, Ubuntu](#debian-and-ubuntu) | testing and unstable, 26.04 and newer | x86-64 | OBS | ✅ |
+| 🏔️ [Arch Linux](#arch-linux) | current | x86-64 | Releases | ❌ |
+| 🧩 [Flatpak](#flatpak) | any distro | x86-64 | FlatPark | ✅ |
+| 📦 [AppImage](#appimage) | most distros since 2022 | x86-64 | Releases | ❌ |
+| 🤖 [Android](#android) | 9 and newer | ARM64 | Releases | ❌ |
+| 🪟 [Windows](#windows) | 10 (1809 and newer), 11 | x86-64 | Releases | ❌ |
+| 💻 [macOS](#macos) | 13 and newer | Intel, Apple | Releases | ❌ |
+| 🍎 [iPhone and iPad](#iphone-and-ipad) | | | not yet | |
 
-### Fedora 43+
+**Releases** is [the page with the latest files](https://github.com/Anifyuli/qroku/releases/latest). Where Qroku does not update by itself,
+install the new file over the old version. Your notes stay, also when you remove Qroku, except on Android: there they go with the app.
+
+### Fedora
 
 ```console
 $ sudo dnf copr enable anifyuliansyah/qroku
 $ sudo dnf install qroku
 ```
 
-### openSUSE Tumbleweed
+To remove it: `sudo dnf remove qroku`
+
+### openSUSE
+
+On **Slowroll**, put `openSUSE_Slowroll` in place of `openSUSE_Tumbleweed`.
 
 ```console
 $ sudo zypper addrepo https://download.opensuse.org/repositories/home:shukaku/openSUSE_Tumbleweed/home:shukaku.repo
@@ -122,12 +165,12 @@ $ sudo zypper refresh
 $ sudo zypper install qroku
 ```
 
-On **Slowroll**, use `openSUSE_Slowroll` in place of `openSUSE_Tumbleweed`.
-`zypper refresh` asks you once to trust the repository key: answer `a` (always).
+`zypper refresh` asks once whether to trust the repository's key: answer `a` (always).
+To remove it: `sudo zypper remove qroku`
 
-### Debian testing and Ubuntu 26.04+
+### Debian and Ubuntu
 
-`REPO` is `xUbuntu_26.04`, `xUbuntu_26.10`, `Debian_Testing` or `Debian_Unstable`. Put yours in the first line:
+Put your system in the first line: `xUbuntu_26.04`, `xUbuntu_26.10`, `Debian_Testing` or `Debian_Unstable`.
 
 ```console
 $ REPO=xUbuntu_26.04
@@ -138,18 +181,21 @@ $ sudo apt update
 $ sudo apt install qroku
 ```
 
-Debian 13 and Ubuntu 24.04 have a Qt that is too old for Qroku (it needs 6.9): use the [AppImage](#any-other-distro-appimage) or the [Flatpak](#flatpak) there.
+To remove it: `sudo apt remove qroku`
+
+> [!TIP]
+> Debian 13 and Ubuntu 24.04 have a Qt that is too old for these packages (Qroku needs 6.9). Use the [AppImage](#appimage) or the [Flatpak](#flatpak) there.
 
 ### Arch Linux
 
-Qroku isn't on the AUR. Download the `.pkg.tar.zst` from
-[Releases](https://github.com/Anifyuli/qroku/releases/latest), then:
+Qroku isn't on the AUR. Download the `.pkg.tar.zst` from [Releases](https://github.com/Anifyuli/qroku/releases/latest), then:
 
 ```console
 $ sudo pacman -U ./qroku-*-x86_64.pkg.tar.zst
 ```
 
 Or put the `PKGBUILD` from the same page in an empty folder and run `makepkg -si` there (not as root).
+To remove it: `sudo pacman -R qroku`
 
 ### Flatpak
 
@@ -162,10 +208,11 @@ $ flatpak install flatpark io.github.anifyuli.qroku
 ```
 
 It keeps its notes in its own folder, `~/.var/app/io.github.anifyuli.qroku`: notes of a Qroku you installed another way do not show up by themselves.
+To remove it: `flatpak uninstall io.github.anifyuli.qroku`
 
-### Any other distro: AppImage
+### AppImage
 
-It runs on Debian 12, Ubuntu 22.04 and most distros from 2022 on, and needs no root.
+One file, for Debian 12, Ubuntu 22.04 and most distros from 2022 on. It needs no root and no installation.
 Download it from [Releases](https://github.com/Anifyuli/qroku/releases/latest), then:
 
 ```console
@@ -173,7 +220,20 @@ $ chmod +x Qroku_Calmnote-*-x86_64.AppImage
 $ ./Qroku_Calmnote-*-x86_64.AppImage
 ```
 
-It does not update by itself. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can do it, and fetches only what changed.
+[AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can update it, and fetches only what changed. To remove it, delete the file.
+
+### Dictionaries for the spell checker
+
+On Linux they are packages of your distro, one for each language. For English:
+
+| Distro | Command |
+| --- | --- |
+| Fedora | `sudo dnf install hunspell-en-US` |
+| Debian, Ubuntu | `sudo apt install hunspell-en-us` |
+| Arch Linux | `sudo pacman -S hunspell hunspell-en_us` |
+
+Then start Qroku anew and choose your languages under **Settings → Editor → Check the spelling**. Windows and macOS bring theirs along:
+more languages are in the system's own settings.
 
 ### Android
 
