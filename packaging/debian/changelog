@@ -1,3 +1,11 @@
+qroku (0.5.1-1) unstable; urgency=medium
+
+  * In a wide window the formatting bar shows all of its buttons and no longer scrolls
+  * Preview: bold text that ends in a bracket or colon at the end of a line shows without its asterisks
+  * Notebooks, tags and notes in the lists no longer touch each other
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Sat, 02 Jan 2027 19:10:39 +0700
+
 qroku (0.5.0-1) unstable; urgency=medium
 
   * Line numbers beside Markdown, if switched on

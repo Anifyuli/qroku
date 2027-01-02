@@ -1418,12 +1418,13 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            spacing: 4 // the pills never touch
             model: win.folders
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ThinBar {}
             footer: ColumnLayout {
                 width: folderList.width - folderList.gap
-                spacing: 0
+                spacing: 4
                 visible: win.tags.length > 0
                 Label {
                     text: qsTr("Tags"); color: win.m3.primary; font.weight: Font.Medium
@@ -2208,7 +2209,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     Layout.leftMargin: 8
                     clip: true
-                    spacing: 2
+                    spacing: 4
                     bottomMargin: win.sp(88) // clear of the button
                     model: win.notes
                     boundsBehavior: Flickable.StopAtBounds
@@ -2779,29 +2780,29 @@ ApplicationWindow {
                 }
                 Flickable { // formatting bar
                     id: toolBar
-                    readonly property real low: win.sp(48) + (tools.implicitWidth > width || toolPull.spread ? 10 : 0) // the scroll bar goes below the buttons
+                    readonly property real low: !win.narrow ? tools.implicitHeight : win.sp(48) + (tools.implicitWidth > width || toolPull.spread ? 10 : 0) // the scroll bar goes below the buttons
                     readonly property bool tall: toolPull.spread && tools.implicitHeight > toolPull.full
                     visible: win.mode !== "view"
                     Layout.fillWidth: true
                     implicitHeight: toolPull.spread ? low + (toolPull.full - low) * toolPull.pulled : low
-                    contentWidth: toolPull.spread ? width : tools.width
+                    contentWidth: toolPull.spread || !win.narrow ? width : tools.width
                     contentHeight: toolPull.spread ? tools.height : height
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     flickableDirection: toolPull.spread ? Flickable.VerticalFlick : Flickable.HorizontalFlick
-                    interactive: !toolPull.spread || (tall && toolPull.pulled === 1)
+                    interactive: win.narrow && !toolPull.spread || (tall && toolPull.pulled === 1)
                     Connections { target: toolPull; function onSpreadChanged() { toolBar.contentX = 0; toolBar.contentY = 0 } }
                     Pull { id: pullBar; parent: toolBar; enabled: win.narrow && !(toolBar.tall && toolPull.opened) } // what is taller scrolls
-                    WheelHandler { enabled: !toolPull.spread; orientation: Qt.Vertical; onWheel: (e) => parent.contentX = Math.max(0, Math.min(parent.contentWidth - parent.width, parent.contentX - e.angleDelta.y / 2)) }
-                    ScrollBar.horizontal: ThinBar { visible: !toolPull.spread }
+                    WheelHandler { enabled: win.narrow && !toolPull.spread; orientation: Qt.Vertical; onWheel: (e) => parent.contentX = Math.max(0, Math.min(parent.contentWidth - parent.width, parent.contentX - e.angleDelta.y / 2)) }
+                    ScrollBar.horizontal: ThinBar { visible: win.narrow && !toolPull.spread }
                     ScrollBar.vertical: ThinBar { visible: toolBar.tall }
                     Flow {
                         id: tools
                         readonly property int columns: Math.max(1, Math.floor((toolBar.width - 24) / win.sp(48)))
                         leftPadding: toolPull.spread ? Math.floor((toolBar.width - columns * win.sp(48)) / 2) : 8
-                        width: toolPull.spread ? leftPadding + columns * win.sp(48) + 1 : undefined // without a width: one row
-                        component Tool: IconButton { focusPolicy: Qt.NoFocus } // keeps the phone's keyboard up
-                        component Split: Item { visible: !toolPull.spread; width: 9; height: win.sp(48); Rectangle { anchors.centerIn: parent; width: 1; height: win.sp(24); color: win.m3.outlineVariant } }
+                        width: toolPull.spread ? leftPadding + columns * win.sp(48) + 1 : win.narrow ? undefined : toolBar.width // without a width: one row. A wide window shows all, in a second row if need be
+                        component Tool: IconButton { focusPolicy: Qt.NoFocus; implicitWidth: win.sp(win.narrow ? 48 : 36); implicitHeight: win.sp(win.narrow ? 48 : 40); icon.width: win.sp(win.narrow ? 24 : 20); icon.height: win.sp(win.narrow ? 24 : 20) } // no focus: keeps the phone's keyboard up
+                        component Split: Item { visible: !toolPull.spread; width: 9; height: win.sp(win.narrow ? 48 : 40); Rectangle { anchors.centerIn: parent; width: 1; height: win.sp(24); color: win.m3.outlineVariant } }
                         Tool { name: "undo"; tip: qsTr("Undo"); enabled: win.writer.canUndo; onClicked: win.writer.undo() }
                         Tool { name: "redo"; tip: qsTr("Redo"); enabled: win.writer.canRedo; onClicked: win.writer.redo() }
                         Tool { name: "add_photo_alternate"; tip: qsTr("Add a photo"); onClicked: win.phone ? photoMenu.popup(this, 0, -photoMenu.height) : win.pickPhoto()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 · 2 January 2027
+
+### Fixed
+- In a wide window the formatting bar shows all of its buttons, in a second row if need be, and no longer scrolls
+- Preview: bold, italic and struck text that ends in a bracket, colon or full stop at the end of a line no longer shows its `**`
+- Notebooks, tags and notes in the lists no longer touch each other when one is chosen and the next one is pointed at
+
 ## 0.5.0 · 2 January 2027
 
 ### New

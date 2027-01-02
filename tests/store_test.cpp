@@ -170,6 +170,9 @@ static void testRender()
     is("# T\n\n**b** *i* ~~s~~ `c` &copy; \\*", "T\nb i s c © *");
     CHECK(format("**b** x", "b").fontWeight() > QFont::Medium && format("~~s~~", "s").fontStrikeOut() && format("***x***", "x").fontItalic());
     is("Set\n===\n\nx\n\n---\n\ny", "Set\nx\n\ny");
+    for (const char *md : {"1. **Money (crypto)**  \n   - one", "**Money (crypto)**\nnext", "**Note:**\nnext", "**Note:**<br>next", "a<br>**(Note)** b", "*Why?*\nnext", "- ~~gone.~~\n  next"}) // the line's end is no part of it
+        if (const QString got = text(md); got.contains('*') || got.contains('~') || got.contains(" \u2028") || got.contains("\u2028 ")) ++wrong, qWarning("%s gives %s", md, qPrintable(got));
+    CHECK(format("1. **Money (crypto)**  \n   - one", "crypto").fontWeight() > QFont::Medium);
     is("one\ntwo\\\nthree<br>four", "one\ntwo\nthree\nfour"); // a line's end shows, as in Joplin
     is("| a | b |\n|:--|--:|\n| ==x== | H~2~O |", text("| a | b |\n|:--|--:|\n| x | H2O |"));
 

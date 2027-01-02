@@ -138,8 +138,8 @@ public:
             static const Re definition("^\\s{0,3}:\\s+(.*)$");
             if (const auto m = definition.match(l); m.hasMatch() && !out.isEmpty()) {
                 QString &term = out.last();
-                if (term.endsWith(Break)) { term.chop(1); term = block('t') + term; }
-                out << "" << block('d') + inlines(m.captured(1)) + (follows(i) ? QString(Break) : QString());
+                if (term.endsWith(Break)) { term.chop(2); term = block('t') + term; }
+                out << "" << block('d') + inlines(m.captured(1)) + (follows(i) ? QString(' ') + Break : QString());
                 continue;
             }
 
@@ -160,7 +160,7 @@ public:
             if (follows(i)) { // "\\" or two spaces at the end say the same
                 while (l.endsWith(' ')) l.chop(1);
                 if (l.endsWith('\\') && !l.endsWith("\\\\")) l.chop(1);
-                l += Break;
+                l += QString(' ') + Break; // the space: or "(x)**" would end nothing, with a sign right after it
             }
             out << lead + inlines(l);
             if (last) { centred = false; out << ""; }
@@ -441,7 +441,7 @@ private:
     bool html(const QRegularExpressionMatch &m, QStringList &open, QString &out)
     {
         const QString name = m.captured(2).toLower(), attributes = m.captured(3);
-        if (name == "br") { out += Break; return true; }
+        if (name == "br") { out += QString(' ') + Break + ' '; return true; }
         if (name == "img") { // on a line of its own Qt would drop it
             const auto value = [&](const QString &key) {
                 const auto v = Re("(?:^|\\s)" + key + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'/]+))", Ci).match(attributes);
@@ -538,10 +538,11 @@ void apply(QTextDocument &doc, QTextBlock b, const QList<QTextCharFormat> &forma
             }
             cuts << Cut{i, i + 1, false};
         } else if (c == Break) {
-            // A space comes after it where the source had a line's end.
-            int to = i + 1;
+            // Spaces stand around it: source() put them there, or the source had a line's end.
+            int from = i, to = i + 1;
+            while (from > 0 && text[from - 1] == ' ') --from;
             while (to < text.size() && text[to] == ' ') ++to;
-            cuts << Cut{i, to, to < text.size()};
+            cuts << Cut{from, to, to < text.size()};
             i = to - 1;
         } else if (c == Block) {
             const int end = int(text.indexOf(BlockEnd, i));
